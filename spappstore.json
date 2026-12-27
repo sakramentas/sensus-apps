@@ -19,17 +19,27 @@
     {
       "id": "0x000000BA",
       "name": "Files",
-      "version": "0.1.2-beta",
-      "versionCode": 3,
-      "summary": "Simulator only. Browse the file tree over a temporary SMB connection, export the inventory or copy files to USB.",
+      "version": "0.1.3-beta",
+      "versionCode": 4,
+      "summary": "Simulator only. Check local network addresses, browse the folder tree over SMB, export or copy to USB.",
       "author": "AYastrebov, sakramentas",
-      "url": "packages/0x000000BA-0.1.2-beta.zip",
-      "size": 112276,
-      "sha256": "773434b4e981576a33dc46f4871dad924afc74a4660d67dbcffbfcc7f58c6d8e",
+      "url": "packages/0x000000BA-0.1.3-beta.zip",
+      "size": 115995,
+      "sha256": "ea38d5f2d7beae255b532ba766d525f9d28620bb4fe2ad3da3ec2c127ad2f2be",
       "ihu": [
         "3.2"
       ],
       "versions": [
+        {
+          "version": "0.1.2-beta",
+          "versionCode": 3,
+          "url": "packages/0x000000BA-0.1.2-beta.zip",
+          "size": 112276,
+          "sha256": "773434b4e981576a33dc46f4871dad924afc74a4660d67dbcffbfcc7f58c6d8e",
+          "ihu": [
+            "3.2"
+          ]
+        },
         {
           "version": "0.1.1-beta",
           "versionCode": 2,

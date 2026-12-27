@@ -1,0 +1,916 @@
+diff --git a/apps/files/Cargo.lock b/apps/files/Cargo.lock
+index 6c73a37..8dbbe43 100644
+--- a/apps/files/Cargo.lock
++++ b/apps/files/Cargo.lock
+@@ -49,7 +49,7 @@ dependencies = [
+
+ [[package]]
+ name = "files"
+-version = "0.1.2"
++version = "0.1.3"
+ dependencies = [
+  "sensus-share",
+ ]
+diff --git a/apps/files/Cargo.toml b/apps/files/Cargo.toml
+index dcf2eff..927027e 100644
+--- a/apps/files/Cargo.toml
++++ b/apps/files/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "files"
+-version = "0.1.2"
++version = "0.1.3"
+ edition = "2021"
+ license = "MIT"
+ publish = false
+diff --git a/apps/files/README.md b/apps/files/README.md
+index cf927a4..5b6e493 100644
+--- a/apps/files/README.md
++++ b/apps/files/README.md
+@@ -1,6 +1,6 @@
+ # Files
+
+-A file manager for Volvo Sensus head units (IHU). **Beta: it has run in a PC simulator only, not in a car.**
++A file manager for Volvo Sensus head units (IHU). **0.1.3-beta · IHU 3.2 · simulator only.**
+
+ > [!CAUTION]
+ > Unofficial software can permanently damage a head unit. You use this at your own risk, and only while parked.
+@@ -20,7 +20,7 @@ All from the PC simulator, with made-up files.
+
+ Connect the parked car and the iPhone to the same trusted Wi-Fi network. The phone must be able to reach the selected address on TCP port 445. This is a direct connection to the unit. No USB export, computer, cloud account or additional iPhone app is needed.
+
+-1. In **Files** on the unit, open **Places → Share tree**. If more than one IP appears, use **Next IP** to select the address on the same subnet as your phone. Tap **Start**.
++1. In **Files** on the unit, open **Places → Share tree**. Compare **IP range** with the IPv4 address under **Settings → Wi-Fi → ⓘ** on your iPhone. Use **Next IP** to pick a matching range, then **Start**. After changing networks tap **Refresh**.
+ 2. Leave Files visible. On iPhone, open **Files → Browse → … → Connect to Server** and enter the address shown on the unit, including `smb://` and `/Sensus`. If the phone shows a list of shares, choose **Sensus**.
+ 3. Choose **Registered User**. Enter `files` and the temporary password on the car display. Use only this password. Each start generates a new one.
+ 4. Open folders to see their contents. Refresh or reopen a folder after changes. Tap **Stop sharing** on the unit to disconnect.
+@@ -35,7 +35,17 @@ The screenshots use simulated addresses and example credentials. Use the values
+
+ **Privacy.** File names may reveal sensitive information. SMB 2.0.2/2.1 signs messages but does not encrypt this traffic. Use a network you control. Sharing is off at launch. Only the chosen private IPv4 address is bound. The first authenticated phone's IP is retained for the session. The session ends after ten minutes, five unsuccessful sign-ins, loss of the address, or when the app is hidden or closed. The app makes no outgoing connections and changes no firewall or system share settings.
+
+-**If it does not connect.** Error `10013` means access was denied by the unit. Error `10048` means the port is busy. A waiting screen confirms only that the local socket opened. Network isolation or an inbound filter may still prevent a connection. Check that both devices are on the same Wi-Fi subnet. For diagnostics, the log records whether the listener started, a TCP client arrived and a signed session was established. Keep names, passwords and addresses out of bug reports.
++**Network check in 0.1.3-beta.** A working browser and a Wi-Fi symbol do not tell Files which IPv4 address it can use. If the phone provides the hotspot, use the address on the car display. If the car provides the hotspot, check the iPhone appears under connected devices. Both setups require a local path to the unit. Mobile data alone cannot provide that path.
++
++| Screen | What happened |
++|---|---|
++| Sharing is off (110002) | Files could not find a usable private IPv4 address. It has not tried port 445 yet. **IPv4 table** and **Adapters** show the number of address entries or an API error. Wait for a lease and tap **Retry**. |
++| 10013 or 10048 | The unit denied access to port 445 or the port was busy, respectively. |
++| Ready to connect | The local port opened. If it stays here, check the IP range and whether the network allows devices to communicate. |
++| Client detected | A local TCP connection reached Files. Sign-in has yet to complete. |
++| Connected | A signed SMB session is active. |
++
++Retry and Refresh only check addresses. Neither starts sharing. For support, report the stage, the reason and the two counts or errors. Keep passwords, addresses and personal information out of screenshots.
+
+ [Apple's instructions for connecting to a file server](https://support.apple.com/guide/iphone/iphe9aff429a/ios)
+
+@@ -43,6 +53,8 @@ The screenshots use simulated addresses and example credentials. Use the values
+
+ The `share/` crate implements a subset of SMB2 for browsing. Its catalog interface exposes directory iteration, metadata and capacity. Windows CE uses one search handle per open directory, with bounded TCP frames, three connections and up to 32 handles per connection. IPC$ serves only the in-memory share list. The local account uses NTLMv2 with a fresh random challenge per connection and requires SMB signing. This is an experimental implementation with no SMB3, guest mode, ACL editing, alternate short names, live notifications or file reads.
+
++The IP picker uses both GetIpAddrTable and GetAdaptersInfo on a worker. The first reads binary addresses, the second reads adapter address strings. Both APIs are optional. When sources disagree on a valid mask for an IP, the smaller subnet wins. Only real host addresses on a private IPv4 subnet with a contiguous mask are candidates. The unit checks again before binding and verifies the address and mask every five seconds.
++
+ The simulator maps the requested TCP port to an ephemeral loopback port only when explicitly started with `--share-loopback`. It never opens a LAN listener. The protocol tests use synthetic data. The network tests run the ARM executable with simulated Windows APIs and real TCP traffic over loopback. They cannot establish that the actual unit accepts inbound connections or that the iPhone client supports this server.
+
+ ## USB shortcuts
+diff --git a/apps/files/app.conf b/apps/files/app.conf
+index 0b570fe..5c1dc7f 100644
+--- a/apps/files/app.conf
++++ b/apps/files/app.conf
+@@ -4,10 +4,10 @@ PartNumber      = 99000186AA
+ ApplicationName = Files
+ Category        = 3
+ ViewProcess     = files.exe
+-Version         = 3              ; what units compare: raise it with every release
+-VersionName     = 0.1.2-beta
++Version         = 4              ; what units compare: raise it with every release
++VersionName     = 0.1.3-beta
+ MemoryKB        = 32768          ; a photo takes most of it
+ AudioPriority   = 1
+ Author          = AYastrebov, sakramentas
+-Summary         = Simulator only. Browse the file tree over a temporary SMB connection, export the inventory or copy files to USB.
++Summary         = Simulator only. Check local network addresses, browse the folder tree over SMB, export or copy to USB.
+ IHU             = 3.2            ; built for the 3.0's processor too, but nobody has tried it there
+diff --git a/apps/files/qml/Share.qml b/apps/files/qml/Share.qml
+index b1e8ee0..d6136db 100644
+--- a/apps/files/qml/Share.qml
++++ b/apps/files/qml/Share.qml
+@@ -11,11 +11,13 @@ Rectangle {
+     signal command(string message)
+     property string mode: ""
+     property var addresses: []
++    property var ranges: []
+     property int current: 0
+     property int remaining: 0
+     property string password: ""
+     property int status: 0
+     property string problem: ""
++    property string diagnostics: ""
+     readonly property string selected: addresses[current] || ""
+     readonly property bool live: mode === "live"
+     readonly property bool ready: mode === "choose"
+@@ -30,8 +32,9 @@ Rectangle {
+     function reset() {
+         password = ""; mode = ""; current = 0; remaining = 0;
+         status = 0; addresses = []; problem = "";
++        ranges = []; diagnostics = "";
+     }
+-    function fail(n) {
++    function fail(n, report) {
+         reset();
+         var reasons = {
+             "8": "Not enough memory to start sharing.",
+@@ -41,20 +44,36 @@ Rectangle {
+             "10048": "TCP port 445 is already in use.",
+             "10049": "The selected address is no longer available.",
+             "110001": "Could not generate a secure password.",
+-            "110002": "Join a private Wi-Fi network and try again.",
++            "110002": "Files cannot see a usable private IPv4 address. Check the network and retry.",
+             "110003": "The 10-minute session has ended. Start again for a new password.",
+             "110004": "Too many failed sign-ins. Start again for a new password.",
+             "110005": "The network address changed. Check your Wi-Fi.",
+             "110006": "Check the date and time on the unit."
+         };
++        if (n === 110002 && report && report.reason) {
++            var why = {
++                empty: "Windows returned no IPv4 addresses to Files. Check Wi-Fi and retry.",
++                loopback: "Files sees only the unit's loopback address. Wi-Fi may still be connected.",
++                unassigned: "No IPv4 address has been assigned to a usable adapter yet. Wait and retry.",
++                linkLocal: "Files sees a self-assigned address. Check that the router assigned an IPv4 address.",
++                nonPrivate: "Files sees no private LAN address. Check the network on both devices.",
++                hostOnly: "A private address has a /32 mask. It has no local subnet for the phone.",
++                mask: "Files found a private address without a usable subnet mask.",
++                reserved: "The reported IPv4 address is reserved for the network or broadcast.",
++                unavailable: "Both Windows network queries failed. Check the codes below."
++            };
++            var result = function (value) { return value < 0 ? "error " + (-value) : String(value); };
++            reasons["110002"] = why[report.reason] || reasons["110002"];
++            diagnostics = "IPv4 table  " + result(report.table) + "     •     Adapters  " + result(report.adapters);
++        }
+         problem = (reasons[String(n)] || "Could not start the network session.") + " (" + n + ")";
+         mode = "error";
+     }
+     function take(r) {
+         if (r.is === "network") {
+             if (mode !== "search") return;
+-            if (r.error || !r.ips || r.ips.length === 0) { fail(r.error || 110002); return; }
+-            addresses = r.ips; mode = "choose";
++            if (r.error || !r.ips || r.ips.length === 0) { fail(r.error || 110002, r); return; }
++            addresses = r.ips; ranges = r.ranges || []; mode = "choose";
+         } else if (r.end) {
+             if (r.error) fail(r.error);
+             else reset();
+@@ -81,7 +100,8 @@ Rectangle {
+                 width: parent.width; height: 44
+                 Text {
+                     anchors.verticalCenter: parent.verticalCenter
+-                    text: sheet.live ? (sheet.status === 2 ? "Connected" : sheet.status === 3 ? "Check your sign-in" : "Ready to connect")
++                    text: sheet.live ? (sheet.status === 2 ? "Connected" : sheet.status === 3 ? "Check your sign-in"
++                        : sheet.status === 4 ? "Client detected" : "Ready to connect")
+                         : sheet.mode === "error" ? "Sharing is off" : "Share tree"
+                     color: "#ffffff"; font.pixelSize: 33
+                 }
+@@ -93,7 +113,7 @@ Rectangle {
+             }
+             Text {
+                 width: parent.width
+-                text: sheet.ready ? "Share names, sizes and dates over trusted Wi-Fi. No file contents or USB drives."
++                text: sheet.ready ? "Use trusted Wi-Fi. Check your phone’s IP is in range. Only names, sizes and dates are shared."
+                     : sheet.live ? "On iPhone, open Files and choose Connect to Server. Sign in as a Registered User."
+                     : sheet.mode === "error" ? sheet.problem
+                     : sheet.mode === "stopping" ? "Closing connections…" : sheet.mode === "starting" ? "Starting SMB…" : "Checking network addresses…"
+@@ -101,28 +121,35 @@ Rectangle {
+             }
+             Rectangle {
+                 width: parent.width; height: fields.height + (sheet.compact ? 20 : 34)
+-                visible: sheet.ready || sheet.live; color: "#151515"; radius: 9
++                visible: sheet.ready || sheet.live || sheet.diagnostics !== ""; color: "#151515"; radius: 9
+                 Column {
+                     id: fields
+                     width: parent.width - 36
+                     anchors.centerIn: parent
+                     spacing: sheet.compact ? 3 : 12
++                    Text {
++                        visible: sheet.diagnostics !== ""
++                        width: fields.width; font.pixelSize: 22; color: "#ffac5f"
++                        text: sheet.diagnostics; textFormat: Text.PlainText; wrapMode: Text.WordWrap
++                    }
+                     Repeater {
+-                        model: sheet.live ? 3 : 1
++                        model: sheet.live ? 3 : (sheet.ready ? 2 : 0)
+                         delegate: Item {
+                             width: fields.width; height: sheet.compact ? 34 : 40
+                             Text {
+                                 anchors.verticalCenter: parent.verticalCenter
+-                                text: index === 0 ? (sheet.live ? "Server" : "Local IP") : index === 1 ? "User" : "Password"
++                                text: index === 0 ? (sheet.live ? "Server" : "Local IP")
++                                    : !sheet.live ? "IP range" : index === 1 ? "User" : "Password"
+                                 color: "#aaa"; font.pixelSize: 23
+                             }
+                             Text {
+                                 anchors.verticalCenter: parent.verticalCenter
+                                 x: 142; width: parent.width - x
+-                                text: index === 0 ? (sheet.live ? "smb://" + sheet.selected + "/Sensus" : sheet.selected) : index === 1 ? "files" : sheet.password
++                                text: index === 0 ? (sheet.live ? "smb://" + sheet.selected + "/Sensus" : sheet.selected)
++                                    : !sheet.live ? (sheet.ranges[sheet.current] || "") : index === 1 ? "files" : sheet.password
+                                 textFormat: Text.PlainText
+                                 color: index === 2 ? "#ffac5f" : "#ffffff"
+-                                font.pixelSize: index === 0 ? 24 : 27
++                                font.pixelSize: index === 0 ? 24 : sheet.live ? 27 : 22
+                                 font.letterSpacing: index === 2 ? 2 : 0
+                             }
+                         }
+@@ -133,19 +160,26 @@ Rectangle {
+                 visible: !sheet.compact && (sheet.ready || sheet.live)
+                 width: parent.width; wrapMode: Text.WordWrap; color: "#bbb"; font.pixelSize: 22
+                 text: sheet.live ? "Keep Files open. Leaving this screen ends sharing."
+-                    : "Select the IP on your phone’s network. SMB signs the data without encrypting it."
++                    : "On iPhone, open Settings → Wi-Fi and tap the info button for your network. SMB signs data without encrypting it."
+             }
+             Row {
+-                spacing: 14
++                spacing: 12
+                 anchors.right: parent.right
+                 Button {
+                     objectName: "shareCancel"
++                    width: 134
+                     visible: !sheet.live && !sheet.waiting
+-                    label: sheet.mode === "error" ? "OK" : "Cancel"
++                    label: sheet.mode === "error" ? "Close" : "Cancel"
+                     onTapped: sheet.reset()
+                 }
+                 Button {
+-                    objectName: "nextIp"; label: "Next IP"
++                    objectName: "refreshIp"; width: 148
++                    visible: sheet.ready || sheet.mode === "error"
++                    label: sheet.ready ? "Refresh" : "Retry"
++                    onTapped: { sheet.reset(); sheet.begin(); }
++                }
++                Button {
++                    objectName: "nextIp"; label: "Next IP"; width: 144
+                     visible: sheet.ready && sheet.addresses.length > 1
+                     onTapped: sheet.current = (sheet.current + 1) % sheet.addresses.length
+                 }
+diff --git a/apps/files/src/lan.rs b/apps/files/src/lan.rs
+new file mode 100644
+index 0000000..fadbd1c
+--- /dev/null
++++ b/apps/files/src/lan.rs
+@@ -0,0 +1,239 @@
++// SPDX-License-Identifier: MIT
++//! IPv4 discovery on CE. Work on snapshots only. Neither reader needs a socket.
++use alloc::{format, string::String, vec::Vec};
++use core::net::Ipv4Addr;
++
++#[derive(Copy, Clone, Debug, PartialEq)]
++pub struct Interface {
++    // As in sockaddr_in, the bytes in memory are in network order.
++    pub ip: u32,
++    pub mask: u32,
++}
++fn dotted(value: u32) -> Ipv4Addr {
++    Ipv4Addr::from(value.to_ne_bytes())
++}
++impl Interface {
++    pub fn address(self) -> String {
++        format!("{}", dotted(self.ip))
++    }
++    pub fn range(self) -> String {
++        let first = u32::from_be(self.ip & self.mask) + 1;
++        let last = u32::from_be(self.ip | !self.mask) - 1;
++        format!("{} – {}", Ipv4Addr::from(first), Ipv4Addr::from(last))
++    }
++    pub fn accepts(self, other: u32) -> bool {
++        dotted(other).is_private()
++            && self.ip != other
++            && other & self.mask == self.ip & self.mask
++            && other & !self.mask != 0
++            && other | self.mask != u32::MAX
++    }
++}
++
++#[derive(Default)]
++pub struct Snapshot {
++    pub choices: Vec<Interface>,
++    pub reason: &'static str,
++}
++
++// An address may appear in only one API. Never assume a mask or expand the
++// allowed subnet when two valid observations disagree.
++impl Snapshot {
++    pub fn collect(table: &[Interface], adapters: &[Interface]) -> Self {
++        let mut s = Self {
++            reason: "empty",
++            ..Self::default()
++        };
++        let mut rank = 0;
++        for &i in table.iter().chain(adapters) {
++            let addr = dotted(i.ip);
++            let bits = i.mask.count_ones();
++            let (priority, reason) = if addr.is_loopback() {
++                (1, "loopback")
++            } else if addr.is_unspecified() {
++                (2, "unassigned")
++            } else if addr.is_link_local() {
++                (3, "linkLocal")
++            } else if !addr.is_private() {
++                (4, "nonPrivate")
++            } else if bits == 32 {
++                (5, "hostOnly")
++            } else if !(8..=30).contains(&bits)
++                || u32::from_be(i.mask).leading_ones() != bits
++                || !dotted(i.ip & i.mask).is_private()
++                || !dotted(i.ip | !i.mask).is_private()
++            {
++                (6, "mask")
++            } else if i.ip & !i.mask == 0 || i.ip | i.mask == u32::MAX {
++                (7, "reserved")
++            } else {
++                if let Some(prev) = s.choices.iter_mut().find(|p| p.ip == i.ip) {
++                    if prev.mask.count_ones() < bits {
++                        *prev = i;
++                    }
++                } else {
++                    s.choices.push(i);
++                }
++                continue;
++            };
++            if priority > rank {
++                rank = priority;
++                s.reason = reason;
++            }
++        }
++        s
++    }
++}
++
++const INVALID_DATA: u32 = 13;
++const LIMIT: usize = 256;
++type Rows = Result<Vec<Interface>, u32>;
++
++// GetIpAddrTable returns a DWORD count followed by 24-byte MIB_IPADDRROWs.
++pub fn table(raw: &[u32]) -> Rows {
++    let (&count, rows) = raw.split_first().ok_or(INVALID_DATA)?;
++    if count as usize > LIMIT || count as usize > rows.len() / 6 {
++        return Err(INVALID_DATA);
++    }
++    Ok(rows
++        .chunks_exact(6)
++        .take(count as usize)
++        .map(|r| Interface {
++            ip: r[0],
++            mask: r[2],
++        })
++        .collect())
++}
++
++// GetAdaptersInfo writes an in-buffer linked list. Use offsets for the 32-bit
++// CE ABI (iptypes.h), independent of host pointer width and time_t. Never
++// dereference a returned pointer. Convert to a checked index in the snapshot.
++const TYPE: usize = 4 + 4 + 260 + 132 + 4 + 8 + 4;
++const IP_LIST: usize = TYPE + 4 + 4 + 4;
++const IP_ADDR_STRING: usize = 4 + 16 + 16 + 4;
++fn word(bytes: &[u8]) -> u32 {
++    u32::from_le_bytes(bytes[..4].try_into().unwrap())
++}
++fn ip_text(field: &[u8]) -> Option<u32> {
++    let end = field.iter().position(|&b| b == 0)?;
++    let addr = core::str::from_utf8(&field[..end])
++        .ok()?
++        .parse::<Ipv4Addr>()
++        .ok()?;
++    Some(u32::from_ne_bytes(addr.octets()))
++}
++pub fn adapters(raw: &[u8], base: u32) -> Rows {
++    let mut out = Vec::new();
++    let mut seen = Vec::new();
++    let mut slice = |ptr: u32, len: usize| {
++        let i = ptr.checked_sub(base).ok_or(INVALID_DATA)? as usize;
++        if i % 4 != 0 || seen.len() >= LIMIT || seen.contains(&i) {
++            return Err(INVALID_DATA);
++        }
++        seen.push(i);
++        raw.get(i..).and_then(|s| s.get(..len)).ok_or(INVALID_DATA)
++    };
++    let mut adapter = base;
++    while adapter != 0 {
++        let header = slice(adapter, IP_LIST)?;
++        let mut at = adapter.checked_add(IP_LIST as u32).ok_or(INVALID_DATA)?;
++        adapter = word(header);
++        // Exclude PPP, loopback, SLIP and cellular adapters.
++        if matches!(word(&header[TYPE..]), 23 | 24 | 28 | 243 | 244) {
++            continue;
++        }
++        while at != 0 {
++            let row = slice(at, IP_ADDR_STRING)?;
++            at = word(row);
++            if row[4] == 0 {
++                continue;
++            }
++            let ip = ip_text(&row[4..20]).ok_or(INVALID_DATA)?;
++            let mask = ip_text(&row[20..36]).unwrap_or(0);
++            out.push(Interface { ip, mask });
++        }
++    }
++    Ok(out)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    fn address(ip: &str, mask: &str) -> Interface {
++        let parse = |s: &str| u32::from_ne_bytes(s.parse::<Ipv4Addr>().unwrap().octets());
++        Interface {
++            ip: parse(ip),
++            mask: parse(mask),
++        }
++    }
++    fn row(data: &mut [u8], at: usize, ip: &str, mask: &str) {
++        data[at + 4..at + 4 + ip.len()].copy_from_slice(ip.as_bytes());
++        data[at + 20..at + 20 + mask.len()].copy_from_slice(mask.as_bytes());
++    }
++
++    #[test]
++    fn recovers_adapter_only_address_and_preserves_tight_mask() {
++        let phone = address("172.20.10.2", "255.255.255.240");
++        let broken = address("172.20.10.2", "0.0.0.0");
++        let broad = address("172.20.10.2", "255.255.255.0");
++        let table = table(&[1, broken.ip, 4, broken.mask, 1, 0, 0]).unwrap();
++        assert_eq!(Snapshot::collect(&table, &[phone]).choices, vec![phone]);
++        assert_eq!(Snapshot::collect(&[phone], &[broad]).choices, vec![phone]);
++        assert_eq!(Snapshot::collect(&[broad], &[phone]).choices, vec![phone]);
++        assert_eq!(phone.address(), "172.20.10.2");
++        assert_eq!(phone.range(), "172.20.10.1 – 172.20.10.14");
++        let allowed = |a| phone.accepts(u32::from_ne_bytes([172, 20, 10, a]));
++        assert!(allowed(1) && allowed(14));
++        for x in [0, 2, 15, 16, 19, 255] {
++            assert!(!allowed(x));
++        }
++    }
++
++    #[test]
++    fn distinguishes_missing_ips_from_excluded_ips() {
++        assert_eq!(Snapshot::collect(&[], &[]).reason, "empty");
++        for (ip, mask, why) in [
++            ("127.0.0.1", "255.0.0.0", "loopback"),
++            ("0.0.0.0", "0.0.0.0", "unassigned"),
++            ("169.254.12.43", "255.255.0.0", "linkLocal"),
++            ("100.64.0.8", "255.255.255.0", "nonPrivate"),
++            ("172.32.0.5", "255.255.255.0", "nonPrivate"),
++            ("192.168.1.8", "255.255.255.255", "hostOnly"),
++            ("192.168.1.8", "255.0.0.0", "mask"),
++            ("10.0.0.2", "255.0.255.0", "mask"),
++            ("10.0.0.2", "255.255.255.254", "mask"),
++            ("192.168.1.255", "255.255.255.0", "reserved"),
++            ("192.168.1.0", "255.255.255.0", "reserved"),
++        ] {
++            let s = Snapshot::collect(&[], &[address(ip, mask)]);
++            assert!(s.choices.is_empty());
++            assert_eq!(s.reason, why);
++        }
++    }
++
++    #[test]
++    fn walks_32_bit_adapter_and_address_links_inside_buffer_only() {
++        let base: u32 = 0x12000000;
++        let mut data = vec![0u8; 1500];
++        data[..4].copy_from_slice(&(base + 640).to_le_bytes());
++        data[416..420].copy_from_slice(&23u32.to_le_bytes()); // PPP
++        row(&mut data, 428, "10.0.0.5", "255.255.255.0");
++        data[1056..1060].copy_from_slice(&6u32.to_le_bytes());
++        data[1068..1072].copy_from_slice(&(base + 1280).to_le_bytes());
++        row(&mut data, 1068, "192.168.43.1", "255.255.255.0");
++        row(&mut data, 1280, "172.20.10.2", "255.255.255.240");
++        assert_eq!(
++            adapters(&data, base).unwrap(),
++            vec![
++                address("192.168.43.1", "255.255.255.0"),
++                address("172.20.10.2", "255.255.255.240")
++            ]
++        );
++        for malformed in [base + 1068, base - 4, base + 1401, base + 1496, u32::MAX] {
++            data[1068..1072].copy_from_slice(&malformed.to_le_bytes());
++            assert_eq!(adapters(&data, base), Err(INVALID_DATA));
++        }
++        assert!(table(&[2, 1, 0, 0, 0, 0, 0]).is_err());
++        assert!(table(&[]).is_err());
++    }
++}
+diff --git a/apps/files/src/lib.rs b/apps/files/src/lib.rs
+index 2d4eb50..fa443b5 100644
+--- a/apps/files/src/lib.rs
++++ b/apps/files/src/lib.rs
+@@ -175,8 +175,9 @@ fn look(f: Vec<Wide>) {
+
+ fn next_look() {
+     let Some((f, own, disk)) = app(|a| { if a.looking || a.looks.is_empty() { return None } let d = a.disk?; a.looking = true; Some((a.looks.remove(0), a.own.clone(), d)) }) else { return };
++    let kind = if f[0] == wide("network") { "network" } else { "list" };
+     let begun = unit::background(move |_| see(&disk, &Rules { own }, &f), |n| if let News::Done(j) = n { app(|a| a.looking = false); reply(j) });
+-    if begun.is_none() { app(|a| a.looking = false); reply(trouble("list", &[], 8)) }
++    if begun.is_none() { app(|a| a.looking = false); reply(trouble(kind, &[], 8)) }
+ }
+
+ fn trouble(is: &str, path: &[u16], error: u32) -> Json { let mut j = Json::default(); j.raw(&format!("{{\"is\":\"{is}\",\"path\":")).text(path).raw(&format!(",\"error\":{error}}}")); j }
+diff --git a/apps/files/src/network.rs b/apps/files/src/network.rs
+index 0f2d99d..2e2b7dc 100644
+--- a/apps/files/src/network.rs
++++ b/apps/files/src/network.rs
+@@ -64,73 +64,98 @@ impl Library {
+     }
+ }
+
+-#[derive(Copy, Clone, PartialEq)]
+-struct Interface {
+-    ip: u32,
+-    mask: u32,
+-}
+-fn private(ip: u32) -> bool {
+-    matches!(
+-        ip.to_ne_bytes(),
+-        [10, _, _, _] | [172, 16..=31, _, _] | [192, 168, _, _]
+-    )
+-}
+-impl Interface {
+-    fn address(self) -> String {
+-        let [a, b, c, d] = self.ip.to_ne_bytes();
+-        format!("{a}.{b}.{c}.{d}")
+-    }
+-    fn accepts(self, other: u32) -> bool {
+-        private(other)
+-            && self.ip != other
+-            && other & self.mask == self.ip & self.mask
+-            && other & !self.mask != 0
+-            && other | self.mask != BAD
+-    }
+-}
+-fn addresses() -> Result<Vec<Interface>> {
+-    let api = Library::open("iphlpapi.dll\0")?;
+-    let table: extern "C" fn(*mut u32, *mut u32, i32) -> u32 =
++#[path = "lan.rs"]
++mod lan;
++use lan::{Interface, Snapshot};
++
++type Rows = Result<Vec<Interface>>;
++fn read_table(api: &Library) -> Rows {
++    let get: extern "C" fn(*mut u32, *mut u32, i32) -> u32 =
+         unsafe { transmute(api.get("GetIpAddrTable\0")?) };
+-    // Count + CE MIB_IPADDRROWs of 24 bytes, network order for address and mask.
+-    let mut data = vec![0u32; 1 + 6 * 64];
++    let mut data = vec![0u32; 1 + 6 * 256];
+     let mut size = data.len() as u32 * 4;
+-    let rc = table(data.as_mut_ptr(), &mut size, 0);
+-    if rc != 0 {
+-        return Err(rc);
++    match get(data.as_mut_ptr(), &mut size, 0) {
++        232 => Ok(Vec::new()), // ERROR_NO_DATA
++        0 => lan::table(data.get(..(size / 4) as usize).ok_or(13u32)?),
++        code => Err(code),
+     }
+-    let mut result = Vec::new();
+-    for row in data[1..].chunks_exact(6).take(data[0] as usize) {
+-        let i = Interface {
+-            ip: row[0],
+-            mask: row[2],
+-        };
+-        let mask = u32::from_be(i.mask);
+-        if private(i.ip)
+-            && (8..=30).contains(&mask.leading_ones())
+-            && mask.count_ones() == mask.leading_ones()
+-            && !result.contains(&i)
+-        {
+-            result.push(i)
+-        }
++}
++fn read_adapters(api: &Library) -> Rows {
++    let get: extern "C" fn(*mut u8, *mut u32) -> u32 =
++        unsafe { transmute(api.get("GetAdaptersInfo\0")?) };
++    let mut buf = vec![0u8; 8192];
++    let mut size = buf.len() as u32;
++    let mut rc = get(buf.as_mut_ptr(), &mut size);
++    if matches!(rc, 111 | 122) && size > buf.len() as u32 && size <= 65536 {
++        buf.resize(size as usize, 0);
++        rc = get(buf.as_mut_ptr(), &mut size);
+     }
+-    if result.is_empty() {
+-        Err(NO_ADDRESS)
+-    } else {
+-        Ok(result)
++    match rc {
++        232 => Ok(Vec::new()), // ERROR_NO_DATA
++        0 if size == 0 => Ok(Vec::new()),
++        0 => lan::adapters(buf.get(..size as usize).ok_or(13u32)?, buf.as_ptr() as u32),
++        code => Err(code),
+     }
+ }
++struct Discovery {
++    lan: Snapshot,
++    table: i32,
++    adapters: i32,
++}
++fn discover() -> Result<Discovery> {
++    let api = Library::open("iphlpapi.dll\0")?;
++    let table = read_table(&api);
++    let adapters = read_adapters(&api);
++    // Only counts or API error codes go to diagnostics. Never record addresses.
++    let count = |rows: &Rows| match rows {
++        Ok(v) => v.len() as i32,
++        Err(e) => -((*e).min(i32::MAX as u32) as i32),
++    };
++    let lan = Snapshot::collect(
++        table.as_deref().unwrap_or_default(),
++        adapters.as_deref().unwrap_or_default(),
++    );
++    Ok(Discovery {
++        lan,
++        table: count(&table),
++        adapters: count(&adapters),
++    })
++}
++
+ pub fn options() -> Json {
+     let mut j = Json::default();
+-    match addresses() {
+-        Ok(list) => {
++    match discover() {
++        Ok(Discovery {
++            lan,
++            table,
++            adapters,
++        }) => {
++            if lan.choices.is_empty() {
++                let reason = if table < 0 && adapters < 0 {
++                    "unavailable"
++                } else {
++                    lan.reason
++                };
++                crate::log(&format!(
++                    "[files] no LAN IPv4: {reason} table {table} adapters {adapters}"
++                ));
++                j.raw(&format!("{{\"is\":\"network\",\"error\":{NO_ADDRESS},\"reason\":\"{reason}\",\"table\":{table},\"adapters\":{adapters}}}"));
++                return j;
++            }
+             j.raw("{\"is\":\"network\",\"ips\":[");
+-            for (i, item) in list.iter().enumerate() {
++            for (i, item) in lan.choices.iter().enumerate() {
+                 if i != 0 {
+                     j.raw(",");
+                 }
+                 j.text(&wide(&item.address()));
+             }
++            j.raw("],\"ranges\":[");
++            for (i, item) in lan.choices.iter().enumerate() {
++                if i != 0 {
++                    j.raw(",");
++                }
++                j.text(&wide(&item.range()));
++            }
+             j.raw("]}");
+         }
+         Err(code) => {
+@@ -330,7 +355,9 @@ impl Client<'_> {
+ }
+
+ pub fn run(d: Ce, ip: &[u16], pw: &str, line: &Line) -> Result<()> {
+-    let chosen = addresses()?
++    let chosen = discover()?
++        .lan
++        .choices
+         .into_iter()
+         .find(|i| wide(&i.address()) == ip)
+         .ok_or(NO_ADDRESS)?;
+@@ -368,7 +395,7 @@ pub fn run(d: Ce, ip: &[u16], pw: &str, line: &Line) -> Result<()> {
+             return Err(EXPIRED);
+         }
+         if t.wrapping_sub(checked) >= 5000 {
+-            if !addresses().is_ok_and(|ips| ips.contains(&chosen)) {
++            if !discover().is_ok_and(|s| s.lan.choices.contains(&chosen)) {
+                 return Err(LOST);
+             }
+             checked = t
+@@ -385,6 +412,8 @@ pub fn run(d: Ce, ip: &[u16], pw: &str, line: &Line) -> Result<()> {
+             2
+         } else if failures > 0 {
+             3
++        } else if seen && !connected {
++            4 // TCP reached this listener, no completed sign-in yet
+         } else {
+             1
+         };
+diff --git a/apps/files/tests/files.rs b/apps/files/tests/files.rs
+index 74d1ae5..efd9420 100644
+--- a/apps/files/tests/files.rs
++++ b/apps/files/tests/files.rs
+@@ -1,6 +1,7 @@
+ // SPDX-License-Identifier: MIT
+ //! src/files.rs on a PC, in a folder of its own that plays the unit: \UH10, \UH20, \HDD3\Qt\app\data\files, \SD.
+ extern crate alloc;
++#[path = "../src/lan.rs"] mod lan;
+ #[path = "../src/files.rs"] #[allow(dead_code)] mod files;
+ use files::*;
+ use std::{cell::{Cell, RefCell}, fs, io::{Read, Write}, path::PathBuf};
+diff --git a/apps/files/tests/network.py b/apps/files/tests/network.py
+index 35619ea..a0b01d1 100644
+--- a/apps/files/tests/network.py
++++ b/apps/files/tests/network.py
+@@ -15,14 +15,15 @@ import smbclient
+ app = Path(__file__).resolve().parents[1]
+ sim = app.parents[1] / "sim/ihu-tile-sim.py"
+
+-def check(root):
++def check(root, net, addresses):
++    local_ip = addresses[-1]
+     sd = root / 'SD' / 'Qt'
+     sd.mkdir(parents=True)
+     (sd / 'café 🚙.txt').write_text("no content on the wire")
+     (sd / 'empty').mkdir()
+     (root / 'UH10').mkdir()
+     proc = subprocess.Popen([str(sim), str(app / 'build/pkg/files.exe'), '--id', '0xBA', '--root', str(root),
+-                             '--state', '0,3', '--share-loopback','--live','asked','--exit-after','90'],
++                             '--net', net, '--state', '0,3', '--share-loopback','--live','asked','--exit-after','90'],
+                             text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+     q = queue.Queue()
+     def hear():
+@@ -43,7 +44,7 @@ def check(root):
+         proc.stdin.write(json.dumps(msg) + '\n')
+         proc.stdin.flush()
+     def start():
+-        ask("share\n10.20.30.40")
++        ask("share\n" + local_ip)
+         reply = until(lambda r: r['is']=='share' and ('password' in r or r.get('end')))
+         assert 'password' in reply,reply.get('error')
+         return ports[-1],reply['password']
+@@ -58,7 +59,7 @@ def check(root):
+     try:
+         until(lambda r: r['is']=='places')
+         ask('network')
+-        assert until(lambda r: r['is']=='network')['ips']==['192.168.50.8','10.20.30.40']
++        assert until(lambda r: r['is']=='network')['ips'] == addresses
+         ask("share\n0.0.0.0")
+         ended(110002)
+         assert not ports
+@@ -67,6 +68,7 @@ def check(root):
+         # A truncated frame cannot block the next connection or the Stop button.
+         with socket.create_connection(('127.0.0.1',port)) as idle:
+             idle.sendall(b'\0\0')
++            until(lambda r: r.get('state') == 4)
+             kwargs=dict(username='files',password=password,port=port,connection_timeout=20,auth_protocol='ntlm',connection_cache=cache)
+             base=r'\\127.0.0.1\Sensus'
+             names=smbclient.listdir(base,**kwargs)
+@@ -76,7 +78,7 @@ def check(root):
+             assert set(smbclient.listdir(base+r'\SD\Qt', **kwargs))=={'café 🚙.txt','empty'}
+             (sd/'fresh.txt').touch()
+             assert 'fresh.txt' in smbclient.listdir(base+r'\SD\Qt', **kwargs)
+-            print('PASS ARM signed SMB over TCP, real directory cursor, live updates',flush=True)
++            print('PASS', net, 'ARM signed SMB over TCP, real directory cursor, live updates',flush=True)
+             ask('stop')
+             ended()
+             stopped(port)
+@@ -89,12 +91,14 @@ def check(root):
+         stopped(other)
+         for log in root.rglob('*.log'):
+             data=log.read_bytes()
+-            assert all(s.encode() not in data for s in (password,second,'10.20.30.40','fresh.txt'))
++            assert all(s.encode() not in data for s in (password,second,local_ip,'fresh.txt'))
+         print('PASS invalid bind, stop with idle client, password rotation, private logs')
+     finally:
+         proc.terminate()
+         proc.wait(timeout=10)
+         smbclient.reset_connection_cache(connection_cache=cache,fail_on_error=False)
+
+-with tempfile.TemporaryDirectory() as tmp:
+-    check(Path(tmp))
++for mode, ips in [('unit', ['192.168.50.8', '10.20.30.40']),
++                  ('phone-ap', ['172.20.10.2']), ('car-ap', ['192.168.43.1'])]:
++    with tempfile.TemporaryDirectory() as tmp:
++        check(Path(tmp), mode, ips)
+diff --git a/apps/files/tests/run.py b/apps/files/tests/run.py
+index b233ad0..eb14132 100644
+--- a/apps/files/tests/run.py
++++ b/apps/files/tests/run.py
+@@ -37,7 +37,13 @@ SCENES = {
+     'memory': ('--fail memory --state 0.3,3 --signal 2.5,asked,list|\\UH10 --exit-after 8', 3, ['[files] out of memory, or failed twice']),
+     'thread': ('--fail thread --state 0.3,3 --signal 1,asked,list|\\UH10 --signal 2,asked,delete|\\UH10\\x --exit-after 4', 0, ['no thread', '"error":8', '"end":true']),
+     'full': ('--free 1 --state 0.3,3 --signal 1,asked,copy|\\UH10|\\SD\\big.bin --exit-after 3', 0, ['error 112']),
+-    'no-address': ('--net offline --state 0.3,3 --signal 1,asked,network --exit-after 3', 0, ['"is":"network","error":110002']),
++    'net-thread': ('--fail thread --state 0.3,3 --signal 1,asked,network --exit-after 3', 0, ['"is":"network","path":"","error":8']),
++    'no-address': ('--net offline --state 0.3,3 --signal 1,asked,network --exit-after 3', 0, ['"is":"network","error":110002,"reason":"empty"']),
++    'no-mask': ('--net no-mask --state 0.3,3 --signal 1,asked,network --exit-after 3', 0, ['"reason":"mask","table":2,"adapters":1']),
++    'no-lan': ('--net no-lan --state 0.3,3 --signal 1,asked,network --exit-after 3', 0, ['"reason":"nonPrivate","table":2,"adapters":1']),
++    'restricted': ('--net restricted --state 0.3,3 --signal 1,asked,network --exit-after 3', 0, ['"reason":"unavailable","table":-5,"adapters":-5']),
++    'phone-ap': ('--net phone-ap --state 0.3,3 --signal 1,asked,network --exit-after 3', 0, ['"ips":["172.20.10.2"]', '172.20.10.1 – 172.20.10.14']),
++    'car-ap': ('--net car-ap --state 0.3,3 --signal 1,asked,network --exit-after 3', 0, ['"ips":["192.168.43.1"]', '192.168.43.1 – 192.168.43.254']),
+     'no-random': ('--fail random --state 0.3,3 --signal 1,asked,share|192.168.50.8 --exit-after 3', 0, ['"is":"share","end":true,"error":110001']),
+     'no-sockets': ('--without ws2.dll --state 0.3,3 --signal 1,asked,share|192.168.50.8 --exit-after 3', 0, ['"is":"share","end":true,"error":126']),
+     'share-expiry': ('--net share-expiry --share-loopback --state 0.3,3 --signal 1,asked,share|192.168.50.8 --exit-after 4', 0, ['local share: listening', '"is":"share","end":true,"error":110003']),
+@@ -66,7 +72,7 @@ def scene(name):
+     log = p.stdout + p.stderr
+     (out / name / 'log.txt').write_text(re.sub(r'"password":"[^"]+"', '"password":"[hidden]"', log))
+     bad = [ln for ln in log.splitlines() if re.search('PROBLEM|ERROR|NOT |panick', ln)] + [f'exit code {p.returncode}'] * (p.returncode != code)
+-    if name in ('no-address','no-random','no-sockets') and ('"password"' in log or 'local share: listening' in log): bad.append('unexpected listener')
++    if name in ('no-address','no-random','no-sockets','no-mask','no-lan','restricted','phone-ap','car-ap') and ('"password"' in log or 'local share: listening' in log): bad.append('unexpected listener')
+     if name == 'hidden-share' and log.count('local share: listening') != 1: bad.append('restarted without permission')
+     bad += [f'no {t!r} in the log' for t in want if t not in log]
+     if name in ('a9', 'a15') and ((root / 'UH10/a.txt').read_text() != 'secret-name' or (root / 'UH10/marked').exists() or (root / 'UH10/deep/b').read_bytes() != b'b' * 5000): bad.append('the copy differs')
+@@ -121,7 +127,7 @@ def page():
+     qInstallMessageHandler(lambda kind, _, text: said.append(text))
+     # not before: Qt loads in a second thread, and its message would wait for this one for ever
+     item.setProperty('base', 'file://' + str(root))
+-    unit = subprocess.Popen([str(SIM), str(pkg / 'files.exe'), '--id', '0xBA', '--root', str(root), '--live', 'asked', '--state', '0.3,3'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
++    unit = subprocess.Popen([str(SIM), str(pkg / 'files.exe'), '--id', '0xBA', '--root', str(root), '--live', 'asked', '--net', 'renew', '--state', '0.3,3'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+     lines, log = [], (out / 'page/log.txt').open('w')
+
+     def hear():
+@@ -205,11 +211,19 @@ def page():
+         full(); shot('full-places')
+         tap('shareTree')
+         panel = find('shareSheet')
++        until('initial loopback', lambda: panel.property('mode') == 'error')
++        expect('no misleading Wi-Fi message', 'loopback' in panel.property('problem'), True)
++        expect('no IP or secret disclosed', panel.property('password'), '')
++        tile(); shot('share-discovery'); tap('refreshIp')
+         until('local addresses', lambda: panel.property('mode') == 'choose')
+         expect('only discovery before Start', asks[-1], 'network')
+         tap('nextIp')
+         expect('second IP', panel.property('selected'), '10.20.30.40')
+-        tile(); shot('choose-address'); tap('shareCancel')
++        tile(); shot('choose-address')
++        tap('refreshIp')
++        until('refresh addresses', lambda: panel.property('mode') == 'choose')
++        expect('selection after refresh', panel.property('selected'), '192.168.50.8')
++        tap('shareCancel')
+         expect('stayed private', (panel.isVisible(), asks[-1]), (False, 'network'))
+         tap('shareTree')
+         until('choose IP again', lambda: panel.property('mode') == 'choose')
+diff --git a/sim/ihu-tile-sim.py b/sim/ihu-tile-sim.py
+index 0d889bd..8d933f5 100755
+--- a/sim/ihu-tile-sim.py
++++ b/sim/ihu-tile-sim.py
+@@ -372,18 +372,46 @@ class TileSim(S.Sim):
+     # Files's optional server. The simulator never opens a LAN listener: only
+     # an ephemeral host loopback port, and only with --share-loopback.
+     def n_GetIpAddrTable(self, table, n, *_):
+-        disconnected = self.o.net == 'lost-ip' and hasattr(self, 'local_ip')
+-        rows = [] if disconnected or self.o.net == 'offline' else ['127.0.0.1', '192.168.50.8', '10.20.30.40']
++        net = self.o.net
++        self.ip_queries = getattr(self, 'ip_queries', 0) + 1
++        local = ('127.0.0.1', '255.0.0.0')
++        lan = ('192.168.50.8', '255.255.255.0')
++        if net == 'offline' or (net == 'lost-ip' and hasattr(self, 'local_ip')): rows = []
++        elif net == 'phone-ap' or (net == 'renew' and self.ip_queries == 1): rows = [local]
++        elif net == 'car-ap': rows = [('192.168.43.1', '255.255.255.0')]
++        elif net == 'no-mask': rows = [local, (lan[0], '0.0.0.0')]
++        elif net == 'no-lan': rows = [local, ('100.64.0.20', '255.255.255.0')]
++        elif net == 'restricted': return 5
++        else: rows = [local, lan, ('10.20.30.40', '255.255.255.0')]
+         data = struct.pack('<I', len(rows))
+-        for i, ip in enumerate(rows):
+-            data += struct.pack('<4sI4sIII', socket.inet_aton(ip), i, socket.inet_aton('255.255.255.0'), 1, 65535, 0)
++        for i, (ip, mask) in enumerate(rows):
++            data += struct.pack('<4sI4sIII', socket.inet_aton(ip), i, socket.inet_aton(mask), 1, 65535, 0)
+         if self.r32(n) < len(data): return 122
+         self.wr(table, data); self.w32(n, len(data))
+         return 0
+
++    def n_GetAdaptersInfo(self, p, n, *_):
++        net = self.o.net
++        if net == 'restricted': return 5
++        if net == 'offline' or (net == 'lost-ip' and hasattr(self, 'local_ip')): return 232
++        if net == 'renew' and self.ip_queries == 1: return 232
++        if net == 'car-ap': return 50     # Still usable via the IP table.
++        if net == 'phone-ap': ips = [('172.20.10.2', '255.255.255.240')]
++        elif net == 'no-lan': ips = [('169.254.90.5', '255.255.0.0')]
++        elif net == 'no-mask': ips = [('192.168.50.8', '')]
++        else: ips = [('192.168.50.8', '255.255.255.0')]
++        size = 12000 if net == 'phone-ap' else 640
++        if self.r32(n) < size: self.w32(n, size); return 111
++        data = bytearray(size)
++        struct.pack_into('<I', data, 416, 6)
++        for i, (ip, mask) in enumerate(ips):
++            struct.pack_into('<I16s16sI', data, 428 + 40 * i, 0, ip.encode(), mask.encode(), 0)
++        self.wr(p, bytes(data)); self.w32(n, len(data))
++        return 0
++
+     def n_bind(self, s, a, n, *_):
+         ip = socket.inet_ntoa(self.rd(a + 4, 4))
+-        if n != 16 or ip not in ['192.168.50.8', '10.20.30.40'] or self.rd(a + 2, 2) != struct.pack('>H', 445):
++        if n != 16 or ip not in ['192.168.50.8', '10.20.30.40', '172.20.10.2', '192.168.43.1'] or self.rd(a + 2, 2) != struct.pack('>H', 445):
+             self.problem('invalid SMB bind'); return self.fail(10049)
+         if not self.o.share_loopback or self.o.net == 'blocked': return self.fail(10013)
+         self.socks[s].bind(('127.0.0.1', 0))
+@@ -399,7 +427,7 @@ class TileSim(S.Sim):
+         try: conn, _ = self.socks[s].accept()
+         except BlockingIOError: return self.fail(10035)
+         conn.setblocking(False)
+-        peer = self.local_ip.rsplit('.', 1)[0] + '.19'
++        peer = '172.20.10.1' if self.o.net == 'phone-ap' else self.local_ip.rsplit('.', 1)[0] + '.19'
+         self.wr(a, struct.pack('<HH4s8x', 2, 4567, socket.inet_aton(peer)))
+         self.w32(n, 16); self.socks[conn.fileno()] = conn
+         return conn.fileno()
+@@ -1064,7 +1092,7 @@ def main():
+     ap.add_argument('--free', type=int, default=8000, metavar='MB', help='what every volume says is free')
+     ap.add_argument('--without', action='append', default=[], metavar='DLL', help='a DLL that cannot be loaded')
+     ap.add_argument('--share-loopback', action='store_true', help='map the Files test listener to an ephemeral 127.0.0.1 port')
+-    ap.add_argument('--net', choices=('unit', 'blocked', 'offline', 'share-expiry', 'lost-ip', 'wrong', 'silent', 'wide', 'names', 'half', 'slow', 'cut'), default='unit',
++    ap.add_argument('--net', choices=('unit', 'blocked', 'offline', 'share-expiry', 'lost-ip', 'phone-ap', 'car-ap', 'renew', 'no-mask', 'no-lan', 'restricted', 'wrong', 'silent', 'wide', 'names', 'half', 'slow', 'cut'), default='unit',
+                     help='unit: connections pass once the app has asked as the unit wants it. blocked: never. offline: no names. wrong: another server answers. silent: nothing comes back. '
+                     'wide: a firewall rule for one program does not count. names: nor for the lookup. half: the first address is refused, the second is dead, until all programs may. slow: names take a minute. cut: the line breaks after the first part of the answer')
+     ap.add_argument('--fail', action='append', default=[], choices=('memory', 'disk', 'paint', 'signal', 'message', 'thread', 'random', 'full', 'move', 'list', 'slow'),
