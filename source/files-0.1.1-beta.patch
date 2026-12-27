@@ -1,0 +1,954 @@
+diff --git a/apps/files/Cargo.lock b/apps/files/Cargo.lock
+index 77d7ebf..5ad386f 100644
+--- a/apps/files/Cargo.lock
++++ b/apps/files/Cargo.lock
+@@ -4,4 +4,4 @@ version = 4
+
+ [[package]]
+ name = "files"
+-version = "0.1.0"
++version = "0.1.1"
+diff --git a/apps/files/Cargo.toml b/apps/files/Cargo.toml
+index 0b30f5c..5b8f404 100644
+--- a/apps/files/Cargo.toml
++++ b/apps/files/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "files"
+-version = "0.1.0"
++version = "0.1.1"
+ edition = "2021"
+ license = "MIT"
+ publish = false
+diff --git a/apps/files/README.md b/apps/files/README.md
+index 13b45e3..7b2957a 100644
+--- a/apps/files/README.md
++++ b/apps/files/README.md
+@@ -5,13 +5,9 @@ A file manager for Volvo Sensus head units (IHU). **Beta: it has run in a PC sim
+ > [!CAUTION]
+ > Unofficial software can permanently damage a head unit. You use this at your own risk, and only while parked.
+
+-| Places | A USB stick | Copy, move, delete |
++| Places | Copy to USB | Inventory |
+ |---|---|---|
+-| ![Places](https://github.com/AYastrebov/sensus-slint/raw/main/images/files-places.png) | ![A USB stick](https://github.com/AYastrebov/sensus-slint/raw/main/images/files-stick.png) | ![Chosen files](https://github.com/AYastrebov/sensus-slint/raw/main/images/files-chosen.png) |
+-
+-| A picture | Copying | Open tile |
+-|---|---|---|
+-| ![A picture](https://github.com/AYastrebov/sensus-slint/raw/main/images/files-picture.png) | ![Copying](https://github.com/AYastrebov/sensus-slint/raw/main/images/files-copy.png) | ![Open tile](https://github.com/AYastrebov/sensus-slint/raw/main/images/files-tile.png) |
++| ![Places](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-places.png) | ![Select a file and a folder](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-usb.png) | ![Saved report](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-inventory.png) |
+
+ All from the PC simulator, with made-up files.
+
+@@ -20,6 +16,22 @@ All from the PC simulator, with made-up files.
+ - Copies from anywhere to a USB stick or to **My files**, a folder of its own on the unit's hard disk.
+ - Moves, deletes and makes folders **only on USB sticks and in My files**. Everything else is view only: `src/files.rs` refuses it, whatever the page asks.
+
++## USB shortcuts
++
++**Tree to USB** on Places walks the unit from `\` and writes `Files-tree.jsonl` at the top of the stick. It skips every USB mount. It reads directory records only. It never opens a file to read its contents for this report. File names and paths can be private. Keep the report separate from support logs.
++
++**Copy to USB** appears when you select one or more files or folders on the unit with the circles, or open a file, even if Files cannot preview it. It makes a copy of each selection at the top of the stick. Use **All folders** to select something at the root. The originals stay in place.
++
++With one stick the action starts immediately. With several, use **Next USB** to check the mount name and free space, then **Save tree** or **Copy here**. Wait for completion before unplugging. **Stop** cancels a running job. The app refuses to use internal storage as a fallback.
++
++### Reading the inventory
++
++Each UTF-8 line is a JSON object with a `type` and a full `path`. Records follow the order reported by the disk, with each directory followed by its descendants.
++
++- `root` identifies the format. `folder` and `file` give the name, depth, size in bytes, raw attribute mask, read-only, hidden, system and archive flags, and CE object ID as reported. A file also gives its extension. Dates cover creation, last access and last write. Each has a UTC value and a string with the original 100 ns ticks since 1601. Unknown dates are null. File systems may omit or round timestamps and IDs.
++- `subtree` totals all descendants of that folder. `summary` closes the file with the total counts and bytes, `excludedUsb`, the error count and `complete`. The screen's 5,000-entry limit does not apply to the inventory. The disk may change while the scan is running.
++- A directory that cannot be listed yields an `error` with its path and code. Check for `complete: true` in the final summary. A path too long for a CE search gives code 206. An unsafe directory name gives 100001. The scan continues with the other branches. An interrupted or failed USB write does not publish a finished inventory.
++
+ ## How to use it
+
+ 1. Tap a place, then folders and files, to open them.
+@@ -43,11 +55,13 @@ There is no renaming, no search, and no turning of photos by what the camera not
+
+ ## Install
+
+-With [Homebrew](https://github.com/aaayd/SPAppstore) on the unit: **Repositories**, **Add repository**, type `AYastrebov/sensus-apps`, **Add**, then the **Branch** button under it and `beta`. Then **Apps**, **Files**, **Install**. It is listed for the IHU 3.2.
+-Read [what to know first](https://github.com/AYastrebov/sensus-apps#readme). For a first try use a stick whose files you have elsewhere too.
++With [Homebrew](https://github.com/aaayd/SPAppstore) on the unit: **Repositories**, **Add repository**, type `sakramentas/sensus-apps`, **Add**, then the **Branch** button under it and `beta`. Then **Apps**, **Files**, **Install**. It is listed for the IHU 3.2.
++Read [what to know first](https://github.com/sakramentas/sensus-apps#readme). For a first try use a stick whose files you have elsewhere too.
+
+ ## Building
+
++This fork starts from [Files 0.1.0-beta](https://github.com/AYastrebov/sensus-slint/tree/files-0.1.0-beta/apps/files) at commit 90818baf39e9fcc4151c835953830fca6aa58032. The bundled tag includes the app, shared host sources, SDK files, packaging tools and simulator needed below.
++
+ On Linux, with clang, lld, llvm, make, rustup, Python 3 and uv:
+
+ ```sh
+diff --git a/apps/files/app.conf b/apps/files/app.conf
+index fc1c5a0..33403f5 100644
+--- a/apps/files/app.conf
++++ b/apps/files/app.conf
+@@ -4,10 +4,10 @@ PartNumber      = 99000186AA
+ ApplicationName = Files
+ Category        = 3
+ ViewProcess     = files.exe
+-Version         = 1              ; what units compare: raise it with every release
+-VersionName     = 0.1.0-beta
++Version         = 2              ; what units compare: raise it with every release
++VersionName     = 0.1.1-beta
+ MemoryKB        = 32768          ; a photo takes most of it
+ AudioPriority   = 1
+-Author          = AYastrebov
+-Summary         = Beta, not yet tried in a car. Shows the unit's folders and USB sticks, with pictures and texts. Copies, moves and deletes on sticks and in its own folder only.
++Author          = AYastrebov, sakramentas
++Summary         = Simulator only. Export the unit's folder tree and file metadata to USB, or copy selected files and folders to a stick.
+ IHU             = 3.2            ; built for the 3.0's processor too, but nobody has tried it there
+diff --git a/apps/files/qml/main.qml b/apps/files/qml/main.qml
+index 5b459e9..95f1933 100644
+--- a/apps/files/qml/main.qml
++++ b/apps/files/qml/main.qml
+@@ -22,6 +22,9 @@ Item {
+
+     property string base: "file://"         // in front of a path; the tests have the unit's folders elsewhere
+     property var places: []
++    readonly property var sticks: places.filter(function (p) { return p.kind === "usb"; })
++    property var usbRequest: null
++    property int usbIndex: 0
+     property string path: ""                // the open folder, whole; "" shows the places
+     property string entry: ""                 // the place through which it was opened: there "back" leaves it
+     property var rows: []                   // [name, folder, size, date, hidden]
+@@ -47,6 +50,10 @@ Item {
+
+     function take(r) {
+         if (r.is === "places") {
++            if (usbRequest) {
++                usbRequest = null;
++                say("USB sticks changed. Choose the destination again.");
++            }
+             places = r.rows;
+             // the stick has been pulled out
+             var stick = volume(path), there = places.some(function (p) { return volume(p.path) === stick; });
+@@ -76,7 +83,17 @@ Item {
+         } else if (r.is === "job") {
+             if (!r.end) { job = r; return; }
+             job = null;
+-            var done = { copy: "Copied ", move: "Moved ", "delete": "Deleted " }[r.what] + count(r.files, "file");
++            if (r.what === "tree") {
++                if (r.stopped) { say("Stopped. No inventory saved."); return; }
++                notice.title = r.error ? "Tree export failed" : r.skipped ? "Tree saved with gaps" : "System tree saved";
++                notice.body = r.error ? reason(r.error) : r.output + "\n" + count(r.files, "file") + ", " + count(r.folders, "folder")
++                    + (r.skipped ? ". See " + count(r.skipped, "error") + " in the inventory." : ".");
++                notice.visible = true;
++                return;
++            }
++            var done = { usb: "Copied ", copy: "Copied ", move: "Moved ", "delete": "Deleted " }[r.what] + count(r.files, "file");
++            if (r.what === "usb" && r.output && !r.skipped && !r.error && !r.stopped)
++                done = (r.files ? done : "Copied") + " to " + r.output;
+             if (r.what === "delete" && !r.files && !r.stopped && !r.error) done = "Deleted";            // empty folders
+             if (r.what !== "delete" && carry) {                       // what has arrived is not put there again
+                 var rest = carry.items.slice(r.items);
+@@ -88,7 +105,9 @@ Item {
+                     + (r.skipped ? " " + count(r.skipped, "file") + " stayed where " + (r.skipped === 1 ? "it was: " : "they were, the first is ") + r.first : "");
+                 notice.visible = true;
+             } else say(r.stopped ? "Stopped. " + done : done);
+-            if (path !== "") load();
++            if (r.what === "usb") {
++                if (!r.error && !r.stopped && !r.skipped) choose({});
++            } else if (path !== "") load();
+         }
+     }
+
+@@ -154,13 +173,39 @@ Item {
+     }
+     function tap(row) {
+         if (loading) return;
+-        if (pickedCount > 0) pick(row[0]);
++        if (pickedCount > 0) {
++            if (pickable(row)) pick(row[0]);
++        }
+         else if (row[1]) go(join(path, row[0]));
+         else if (!carry) { opening = join(path, row[0]); loading = true; asked("open\n" + opening); }
+     }
+     function lift(move) { carry = { move: move, items: chosen(), from: path }; choose({}); }
+     function put() { start(carry.move ? "move" : "copy", [path].concat(carry.items)); }
+-    function start(what, fields) { if (what === "delete" ? !fields.length : fields.length < 2) return; job = { what: what, files: 0, of: 0, permille: 0 }; asked([what].concat(fields).join("\n")); }
++    function pickable(row) {
++        return !carry && !(path === "\\" && row[1] && /^UH[0-9]+$/i.test(row[0]));
++    }
++    function toUsb(what, items) {
++        if (job || usbRequest || loading || carry) return;
++        if (!sticks.length) {
++            say("Connect a USB stick first");
++            asked("places");
++            return;
++        }
++        usbIndex = 0;
++        usbRequest = { what: what, items: items };
++        if (sticks.length === 1) sendUsb();
++    }
++    function sendUsb() {
++        var request = usbRequest, stick = sticks[usbIndex];
++        usbRequest = null;
++        if (request && stick) start(request.what, [stick.path].concat(request.items));
++    }
++    function start(what, fields) {
++        if (job || fields.length < (what === "delete" || what === "tree" ? 1 : 2)) return;
++        toast.text = "";
++        job = { what: what, files: 0, of: 0, permille: 0 };
++        asked([what].concat(fields).join("\n"));
++    }
+
+     Timer { id: hush; interval: 5000; onTriggered: toast.text = "" }
+
+@@ -211,6 +256,19 @@ Item {
+                 anchors.right: parent.right; anchors.rightMargin: 10
+                 y: 8
+                 spacing: 10
++                Button {
++                    objectName: "treeUsb"
++                    visible: root.path === "" && !root.carry
++                    width: 204; label: "Tree to USB"; base: "#96501f"
++                    onTapped: root.toUsb("tree", [])
++                }
++                Button {
++                    objectName: "copyUsb"
++                    visible: !root.carry && (root.view !== null || root.pickedCount > 0) && !/^UH[0-9]+$/i.test(root.volume(root.path))
++                    live: !root.loading
++                    width: 210; label: "Copy to USB"; base: "#96501f"
++                    onTapped: root.toUsb("usb", root.view ? [root.view.path] : root.chosen())
++                }
+                 Button { objectName: "turn"; width: 84; visible: root.view !== null && root.view.kind === "picture" && root.view.fits; picture: "pics/turn.png"; base: "#303030"; onTapped: root.turned = (root.turned + 90) % 360 }
+                 Button { objectName: "newFolder"; width: 84; visible: root.into && !root.view && root.error === ""; live: !root.loading; picture: "pics/new.png"; base: "#303030"; onTapped: { root.loading = true; root.asked("folder\n" + root.path); } }
+                 Button { objectName: "fullScreen"; width: 84; visible: !root.full; picture: "pics/full.png"; base: "#303030"; onTapped: root.wantsFullScreen() }
+@@ -253,7 +311,7 @@ Item {
+                 id: line
+                 property var row: root.rows[index] || ["", 0, 0, "", 0]
+                 property bool on: root.pickedCount > 0 && root.picked["/" + row[0]] === true
+-                property bool pickable: root.carry === null && root.path !== "\\"
++                property bool pickable: root.pickable(row)
+                 width: ListView.view.width; height: root.rowHeight
+                 color: on ? "#4a2a10" : touch.pressed || root.made !== "" && row[0] === root.made ? "#303030" : "#181818"
+                 Rectangle {
+@@ -357,7 +415,7 @@ Item {
+                 anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
+                 spacing: 10
+                 visible: root.carry === null
+-                Button { objectName: "all"; live: !root.loading; width: 90; label: "All"; onTapped: root.pickAll() }
++                Button { objectName: "all"; visible: root.path !== "\\"; live: !root.loading; width: 90; label: "All"; onTapped: root.pickAll() }
+                 Button { objectName: "copy"; live: !root.loading; width: 130; label: "Copy"; base: "#1f7f48"; onTapped: root.lift(false) }
+                 Button { objectName: "move"; live: !root.loading; width: 130; visible: root.into; label: "Move"; base: "#1f7f48"; onTapped: root.lift(true) }
+                 Button { objectName: "delete"; live: !root.loading; width: 130; visible: root.into; label: "Delete"; base: "#a83232"; onTapped: root.deleting = true }
+@@ -395,12 +453,24 @@ Item {
+             Button { objectName: "keep"; label: "Keep"; onTapped: root.deleting = false }
+             Button { objectName: "sure"; label: "Delete"; base: "#a83232"; onTapped: { root.deleting = false; root.start("delete", root.chosen()); } }
+         }
++        Panel {
++            objectName: "usbPicker"
++            visible: root.usbRequest !== null
++            title: "Choose a USB stick"
++            property var destination: root.sticks[root.usbIndex] || null
++            body: destination ? destination.name + "  " + destination.path
++                + (destination.size ? "  (" + root.size(destination.free) + " free)" : "") : ""
++            Button { objectName: "usbCancel"; label: "Cancel"; onTapped: root.usbRequest = null }
++            Button { objectName: "usbNext"; label: "Next USB"; width: 180; onTapped: root.usbIndex = (root.usbIndex + 1) % root.sticks.length }
++            Button { objectName: "usbSave"; label: root.usbRequest && root.usbRequest.what === "tree" ? "Save tree" : "Copy here"; width: 184; base: "#96501f"; onTapped: root.sendUsb() }
++        }
+         Panel {
+             objectName: "job"
+             visible: root.job !== null
+-            title: !root.job ? "" : { copy: "Copying", move: "Moving", "delete": "Deleting" }[root.job.what]
+-            body: root.job && root.job.of ? root.job.files + " of " + root.count(root.job.of, "file") + ". Leave the stick in." : "Looking what there is. Leave the stick in."
+-            part: root.job ? root.job.permille / 1000 : -1
++            title: !root.job ? "" : { tree: "Saving the system tree", usb: "Copying to USB", copy: "Copying", move: "Moving", "delete": "Deleting" }[root.job.what]
++            body: root.job && root.job.what === "tree" ? root.count(root.job.files, "file") + ", " + root.count(root.job.of, "folder") + ". Leave the stick in."
++                : root.job && root.job.of ? root.job.files + " of " + root.count(root.job.of, "file") + ". Leave the stick in." : "Looking what there is. Leave the stick in."
++            part: root.job && root.job.what !== "tree" ? root.job.permille / 1000 : -1
+             Button { objectName: "stop"; label: "Stop"; onTapped: root.asked("stop") }
+         }
+         Panel {
+diff --git a/apps/files/src/ce.rs b/apps/files/src/ce.rs
+index 7f754fe..036afe8 100644
+--- a/apps/files/src/ce.rs
++++ b/apps/files/src/ce.rs
+@@ -66,7 +66,11 @@ impl Ce {
+     }
+     fn entry(f: &Found) -> Entry {
+         let name: Wide = f.name.iter().copied().take_while(|c| *c != 0).collect();
+-        Entry { name, dir: f.marks & 0x10 != 0, hidden: f.marks & 2 != 0, size: (f.high as u64) << 32 | f.low as u64, time: (f.written[1] as u64) << 32 | f.written[0] as u64 }
++        let ticks = |t: [u32; 2]| (t[1] as u64) << 32 | t[0] as u64;
++        Entry {
++            name, dir: f.marks & 0x10 != 0, size: (f.high as u64) << 32 | f.low as u64,
++            attributes: f.marks, oid: f.id, created: ticks(f.made), accessed: ticks(f.used), time: ticks(f.written),
++        }
+     }
+     /// The unit's own time zone, for showing a time
+     pub fn local(&self, time: u64) -> u64 {
+diff --git a/apps/files/src/files.rs b/apps/files/src/files.rs
+index 3316451..0e46e1a 100644
+--- a/apps/files/src/files.rs
++++ b/apps/files/src/files.rs
+@@ -10,7 +10,19 @@ use core::cmp::Ordering;
+ pub type Wide = Vec<u16>;
+ pub fn wide(s: &str) -> Wide { s.encode_utf16().collect() }
+
+-pub struct Entry { pub name: Wide, pub dir: bool, pub hidden: bool, pub size: u64, /** 100 ns since 1601, UTC; 0: not known */ pub time: u64 }
++#[path = "inventory.rs"] mod inventory;
++
++pub struct Entry {
++    pub name: Wide,
++    pub dir: bool,
++    pub size: u64,
++    pub attributes: u32,
++    pub oid: u32,
++    // UTC, in 100 ns since 1601. Zero means unknown.
++    pub created: u64,
++    pub accessed: u64,
++    pub time: u64,
++}
+
+ /// Errors are the system's numbers, or one of those below.
+ pub trait Disk {
+@@ -144,9 +156,14 @@ pub fn folder<D: Disk>(d: &D, dir: &[u16]) -> Result<(Vec<Entry>, bool), u32> {
+
+ /// "2026-12-26 18:20", nothing if it is not known
+ pub fn date(time: u64) -> alloc::string::String {
++    let Some((year, month, day, hour, min)) = calendar(time) else { return Default::default() };
++    format!("{year:04}-{month:02}-{day:02} {hour:02}:{min:02}")
++}
++
++fn calendar(time: u64) -> Option<(u32, u32, u32, u32, u32)> {
+     let minutes = time / 600_000_000;
+     let (days, m) = ((minutes / 1440) as u32, (minutes % 1440) as u32);
+-    if time == 0 || days > 400_000 { return Default::default() }
++    if time == 0 || days > 400_000 { return None }
+     // days since 1601-01-01, the first day of 400 years that repeat; counted from March on, the odd day is the last one
+     let z = days + 306; // days since 1600-03-01
+     let (era, doe) = (z / 146_097, z % 146_097);
+@@ -154,15 +171,18 @@ pub fn date(time: u64) -> alloc::string::String {
+     let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+     let mp = (5 * doy + 2) / 153;
+     let (day, month) = (doy - (153 * mp + 2) / 5 + 1, if mp < 10 { mp + 3 } else { mp - 9 });
+-    format!("{:04}-{month:02}-{day:02} {:02}:{:02}", 1600 + era * 400 + yoe + (month <= 2) as u32, m / 60, m % 60)
++    Some((1600 + era * 400 + yoe + (month <= 2) as u32, month, day, m / 60, m % 60))
+ }
+
+ /* ---- copy, move, delete ---- */
+
+-#[derive(Clone, Copy, PartialEq, Debug)] pub enum What { Copy, Move, Delete }
++#[derive(Clone, Copy, PartialEq, Debug)] pub enum What { Copy, Move, Delete, Tree, Usb }
+ #[derive(Default, Debug)] pub struct Report {
+     /// Files done
+     pub files: u32,
++    pub folders: u32,
++    /// The completed inventory or the destination of a USB copy.
++    pub output: Wide,
+     /// Files that could not be read or taken away, and were left where they are
+     pub skipped: u32,
+     /// Items that are finished, from the first on: whoever tries again leaves them out
+@@ -180,6 +200,17 @@ struct Work<'a, D: Disk, W: Watch> { d: &'a D, w: &'a W, what: What, report: Rep
+ /// Why it ends: an error, or 0 when the user stopped it
+ type Step = Result<(), u32>;
+
++/// Keep only one entry per open directory. An error listing the source is
++/// recoverable (Some), a failure in the callback or Stop must propagate (Err).
++fn visit<D: Disk>(d: &D, dir: &[u16], mut child: impl FnMut(Entry) -> Step) -> Result<Option<u32>, u32> {
++    let mut step = Ok(());
++    let result = d.list(dir, &mut |e| {
++        step = child(e);
++        step.is_ok()
++    });
++    step.map(|_| result.err())
++}
++
+ impl<D: Disk, W: Watch> Work<'_, D, W> {
+     fn go_on(&self) -> Step { if self.w.stopped() { Err(0) } else { Ok(()) } }
+     fn tell(&self) {
+@@ -193,7 +224,11 @@ impl<D: Disk, W: Watch> Work<'_, D, W> {
+         self.go_on()?;
+         if deep > DEEPEST { return Err(TOO_LONG) }
+         if !e.dir { self.files += 1; self.bytes += e.size; return Ok(()) }
+-        for c in self.children(path).unwrap_or_default() { self.weigh(&join(path, &c.name), &c, deep + 1)? }
++        if path.len() + 2 > LONGEST { return Err(TOO_LONG) }
++        visit(self.d, path, |c| {
++            if !good_name(&c.name) { return Err(PROTECTED) }
++            self.weigh(&join(path, &c.name), &c, deep + 1)
++        })?; // copy reports unreadable directories when it reaches them
+         Ok(())
+     }
+
+@@ -201,10 +236,24 @@ impl<D: Disk, W: Watch> Work<'_, D, W> {
+         self.go_on()?;
+         if deep > DEEPEST || to.len() > LONGEST { return Err(TOO_LONG) }
+         if !e.dir { return self.copy_file(from, e, to) }
+-        let Ok(inside) = self.children(from) else { self.skip(from); return Ok(()) };
++        if from.len() + 2 > LONGEST { return Err(TOO_LONG) }
+         self.d.mkdir(to)?;
+-        for c in inside { self.copy(&join(from, &c.name), &c, &join(to, &c.name), deep + 1)? }
+-        Ok(())
++        match visit(self.d, from, |c| {
++            if !good_name(&c.name) { return Err(PROTECTED) }
++            self.copy(&join(from, &c.name), &c, &join(to, &c.name), deep + 1)
++        }) {
++            Ok(None) => Ok(()),
++            Ok(Some(_)) => {
++                self.skip(from);
++                let _ = self.d.rmdir(to); // only succeeds if nothing arrived
++                Ok(())
++            }
++            Err(code) => {
++                // Only roll back a top-level folder we actually created.
++                if deep == 0 { self.undo(to, 0) }
++                Err(code)
++            }
++        }
+     }
+
+     fn copy_file(&mut self, from: &[u16], e: &Entry, to: &[u16]) -> Step {
+@@ -213,6 +262,12 @@ impl<D: Disk, W: Watch> Work<'_, D, W> {
+         if part.len() > LONGEST { return Err(TOO_LONG) }
+         let Ok(mut source) = self.d.open(from) else { self.skip(from); self.done += e.size; return Ok(()) };
+         let mut target = match self.d.create(&part) {
++            Err(EXISTS | 183) if self.what == What::Usb => {
++                // A previous .ihupart may be the only copy the owner has.
++                let (dir, name) = split(&part).ok_or(PROTECTED)?;
++                part = free_name(self.d, dir, name, false)?;
++                self.d.create(&part)?
++            }
+             Err(EXISTS | 183) => { self.d.unlink(&part)?; self.d.create(&part)? } // left by a copy that lost its power
+             t => t?,
+         };
+@@ -273,8 +328,18 @@ impl<D: Disk, W: Watch> Work<'_, D, W> {
+
+ /// `items` are whole paths, `to` a folder; not used by Delete. All of it is checked before anything is changed.
+ pub fn work<D: Disk, W: Watch>(d: &D, w: &W, rules: &Rules, what: What, items: &[Wide], to: &[u16]) -> Report {
++    let usb = what == What::Usb;
++    if usb || what == What::Tree {
++        // The shortcuts only ever write to the root of an attached USB stick.
++        if !rules.accepts(to) || !matches!(split(to), Some(([SLASH], name)) if is_stick(name)) {
++            return Report { error: PROTECTED, ..Default::default() };
++        }
++        if !d.stat(to).is_some_and(|e| e.dir) { return Report { error: GONE, ..Default::default() } }
++        if what == What::Tree { return inventory::export(d, w, to) }
++    }
+     let mut k = Work { d, w, what, report: Report::default(), files: 0, bytes: 0, done: 0, buffer: Vec::new(), refused: 0 };
+     if let Err(e) = all(&mut k, rules, items, to) { if e == 0 { k.report.stopped = true } else { k.report.error = e } }
++    if usb && k.report.items > 0 && items.len() > 1 { k.report.output = to.to_vec() }
+     k.report
+ }
+
+@@ -282,7 +347,7 @@ fn all<D: Disk, W: Watch>(k: &mut Work<D, W>, rules: &Rules, items: &[Wide], to:
+     let mut found = Vec::new();
+     for path in items {
+         let (dir, name) = split(path).ok_or(PROTECTED)?;
+-        if k.what != What::Copy && !rules.gives(path) { return Err(PROTECTED) }
++        if matches!(k.what, What::Move | What::Delete) && !rules.gives(path) { return Err(PROTECTED) }
+         if k.what != What::Delete {
+             if !rules.accepts(to) { return Err(PROTECTED) }
+             if within(to, path) { return Err(INSIDE) }
+@@ -310,12 +375,12 @@ fn all<D: Disk, W: Watch>(k: &mut Work<D, W>, rules: &Rules, items: &[Wide], to:
+         if !far { k.d.rename(path, &target)?; k.report.files += 1; k.report.items += 1; continue }
+         // an item arrives as a whole or not at all, but for files that cannot be read
+         let before = (k.report.files, k.report.skipped);
+-        if let Err(e) = k.copy(path, e, &target, 0) {
+-            k.undo(&target, 0);
++        if let Err(code) = k.copy(path, e, &target, 0) {
+             (k.report.files, k.report.skipped) = before;
+-            return Err(e);
++            return Err(code);
+         }
+         if k.what == What::Move { k.take_away(path, &target) }
++        if k.what == What::Usb && found.len() == 1 && k.report.skipped == 0 { k.report.output = target }
+         k.report.items += 1;
+         if k.refused != 0 { return Err(k.refused) }
+     }
+diff --git a/apps/files/src/inventory.rs b/apps/files/src/inventory.rs
+new file mode 100644
+index 0000000..916d0ed
+--- /dev/null
++++ b/apps/files/src/inventory.rs
+@@ -0,0 +1,165 @@
++// SPDX-License-Identifier: MIT
++//! One UTF-8 JSON object per line. Walk the directory handles in depth-first order:
++//! no screen limit, no list of all names in RAM, no opening the files we describe.
++use super::{calendar, free_name, good_name, is_stick, join, visit, wide, Disk, Entry, Json, Report, Step,
++            Watch, FULL, LONGEST, PART, PROTECTED, TOO_LONG};
++use alloc::{format, string::String};
++use core::fmt::Write;
++
++const BUFFER: usize = 32 * 1024;
++const NAME: &str = "Files-tree.jsonl";
++
++struct Tree<'a, D: Disk, W: Watch> {
++    disk: &'a D,
++    watch: &'a W,
++    file: &'a mut D::File,
++    pending: String,
++    quoted: Json,
++    report: &'a mut Report,
++    bytes: u64,
++    excluded: u32,
++}
++
++// Raw FILETIME is a string so readers using double precision keep every tick.
++fn stamp(out: &mut String, key: &str, ticks: u64) {
++    write!(out, ",\"{key}Utc\":").unwrap();
++    if let Some((y, m, d, h, min)) = calendar(ticks) {
++        write!(out, "\"{y:04}-{m:02}-{d:02}T{h:02}:{min:02}:{:02}.{:07}Z\"",
++               ticks / 10_000_000 % 60, ticks % 10_000_000).unwrap();
++    } else {
++        out.push_str("null");
++    }
++    write!(out, ",\"{key}Ticks\":\"{ticks}\"").unwrap();
++}
++
++impl<D: Disk, W: Watch> Tree<'_, D, W> {
++    // Both buffers are reused. Formatting into a String cannot fail.
++    fn text(&mut self, name: &[u16]) {
++        self.quoted.0.clear();
++        self.quoted.text(name);
++        self.pending.extend(char::decode_utf16(self.quoted.0.iter().copied()).map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER)));
++    }
++
++    fn record(&mut self, kind: &str, path: &[u16]) {
++        write!(self.pending, "{{\"type\":\"{kind}\",\"path\":").unwrap();
++        self.text(path);
++    }
++
++    fn flush(&mut self) -> Step {
++        if !self.pending.is_empty() {
++            self.disk.write(self.file, self.pending.as_bytes())?;
++            self.pending.clear();
++        }
++        Ok(())
++    }
++
++    fn line(&mut self) -> Step {
++        if self.watch.stopped() { return Err(0) }
++        self.pending.push_str("}\n");
++        if self.pending.len() >= BUFFER { self.flush()? }
++        Ok(())
++    }
++
++    fn issue(&mut self, path: &[u16], code: u32) -> Step {
++        self.report.skipped += 1;
++        self.record("error", path);
++        write!(self.pending, ",\"code\":{code}").unwrap();
++        self.line()
++    }
++
++    fn describe(&mut self, path: &[u16], depth: u32, e: &Entry) -> Step {
++        self.record(if e.dir { "folder" } else { "file" }, path);
++        write!(self.pending, ",\"depth\":{depth},\"name\":").unwrap();
++        self.text(&e.name);
++        if e.dir {
++            self.report.folders += 1;
++        } else {
++            self.report.files += 1;
++            self.bytes = self.bytes.saturating_add(e.size);
++            let ext = e.name.iter().rposition(|&c| c == b'.' as u16).filter(|&i| i > 0)
++                .map_or(&[][..], |i| &e.name[i + 1..]);
++            self.pending.push_str(",\"extension\":");
++            self.text(ext);
++        }
++        let a = e.attributes;
++        write!(self.pending, ",\"bytes\":{},\"attributes\":{a},\"oid\":{}", e.size, e.oid).unwrap();
++        write!(self.pending, ",\"readOnly\":{},\"hidden\":{},\"system\":{},\"archive\":{}",
++               a & 1 != 0, a & 2 != 0, a & 4 != 0, a & 32 != 0).unwrap();
++        stamp(&mut self.pending, "created", e.created);
++        stamp(&mut self.pending, "accessed", e.accessed);
++        stamp(&mut self.pending, "modified", e.time);
++        self.line()?;
++        self.watch.progress(self.report.files, self.report.folders, 0);
++        Ok(())
++    }
++
++    fn entry(&mut self, parent: &[u16], depth: u32, e: Entry) -> Step {
++        if depth == 0 && e.dir && is_stick(&e.name) {
++            self.excluded += 1;
++            return Ok(());
++        }
++        let path = join(parent, &e.name);
++        self.describe(&path, depth + 1, &e)?;
++        if !e.dir { return Ok(()) }
++        if !good_name(&e.name) { return self.issue(&path, PROTECTED) }
++        // FindFirstFileW needs room for the extra backslash and wildcard.
++        if path.len() + 2 > LONGEST { return self.issue(&path, TOO_LONG) }
++        self.walk(&path, depth + 1)
++    }
++
++    fn walk(&mut self, path: &[u16], depth: u32) -> Step {
++        if self.watch.stopped() { return Err(0) }
++        let before = (self.report.files, self.report.folders, self.bytes, self.report.skipped);
++        if let Some(code) = visit(self.disk, path, |e| self.entry(path, depth, e))? {
++            if depth == 0 && self.report.files == 0 && self.report.folders == 0 { return Err(code) }
++            self.issue(path, code)?;
++        }
++        self.record(if depth == 0 { "summary" } else { "subtree" }, path);
++        write!(self.pending, ",\"files\":{},\"folders\":{},\"bytes\":{},\"errors\":{}",
++               self.report.files - before.0, self.report.folders - before.1,
++               self.bytes - before.2, self.report.skipped - before.3).unwrap();
++        if depth == 0 {
++            write!(self.pending, ",\"complete\":{},\"excludedUsb\":{}", self.report.skipped == 0, self.excluded).unwrap();
++        }
++        self.line()
++    }
++}
++
++fn save<D: Disk, W: Watch>(d: &D, w: &W, to: &[u16], report: &mut Report) -> Step {
++    if w.stopped() { return Err(0) }
++    if d.space(to).is_some_and(|(free, _)| free == 0) { return Err(FULL) }
++    let dest = free_name(d, to, &wide(NAME), false)?;
++    let part = free_name(d, to, &wide(&format!("{NAME}{PART}")), false)?;
++    let mut file = d.create(&part)?;
++    let result = (|| {
++        let mut tree = Tree {
++            disk: d, watch: w, file: &mut file, pending: String::with_capacity(BUFFER + 4096), quoted: Json::default(),
++            report, bytes: 0, excluded: 0,
++        };
++        let root = wide("\\");
++        tree.record("root", &root);
++        tree.pending.push_str(",\"depth\":0,\"format\":\"Files-tree/1\",\"contents\":false");
++        tree.line()?;
++        tree.walk(&root, 0)?;
++        tree.flush()?;
++        d.finish(file, 0)?;
++        if w.stopped() { return Err(0) }
++        d.rename(&part, &dest)
++    })();
++    if result.is_err() {
++        // Only this job's CREATE_NEW succeeded here. Never remove an older export.
++        let _ = d.unlink(&part);
++    } else {
++        report.output = dest;
++    }
++    result
++}
++
++pub(super) fn export<D: Disk, W: Watch>(d: &D, w: &W, to: &[u16]) -> Report {
++    let mut report = Report::default();
++    if let Err(code) = save(d, w, to, &mut report) {
++        report.stopped = code == 0;
++        report.error = code;
++    }
++    report
++}
+diff --git a/apps/files/src/lib.rs b/apps/files/src/lib.rs
+index ec26adf..44f3190 100644
+--- a/apps/files/src/lib.rs
++++ b/apps/files/src/lib.rs
+@@ -6,6 +6,8 @@
+ //!   open PATH                    -> {"is":"open","path","kind":"picture|text|other", ...} or "error"
+ //!   folder PATH                  -> a list with "made", the new folder's name
+ //!   copy|move TO ITEM...         -> {"is":"job","what","files","of","permille"} now and then, with "end":true the last
++//!   tree STICK                   -> a job with file/folder counts and the final inventory path
++//!   usb STICK ITEM...            -> copy straight to an attached USB root
+ //!   delete ITEM...               -> the same
+ //!   stop
+ //!
+@@ -83,10 +85,15 @@ fn app<T>(f: impl FnOnce(&mut App) -> T) -> T { f(&mut APP.0.borrow_mut()) }
+ static OF: AtomicU32 = AtomicU32::new(0);
+ static FILES: AtomicU32 = AtomicU32::new(0);
+ static WORKING: AtomicBool = AtomicBool::new(false);
+-struct Eye<'a>(&'a Line);
++struct Eye<'a>(&'a Line, What);
+ impl Watch for Eye<'_> {
+     fn stopped(&self) -> bool { self.0.stopped() }
+-    fn progress(&self, files: u32, of: u32, permille: u32) { FILES.store(files, Relaxed); OF.store(of, Relaxed); self.0.progress(permille + 1) }
++    fn progress(&self, files: u32, of: u32, permille: u32) {
++        FILES.store(files, Relaxed);
++        OF.store(of, Relaxed);
++        // No total for an inventory. Wake the page as the counts change.
++        self.0.progress(if self.1 == What::Tree { files + of + 1 } else { permille + 1 })
++    }
+ }
+
+ /// own: the folder for the user's files on the unit
+@@ -133,7 +140,11 @@ fn reply(j: Json) {
+
+ fn ask(f: Vec<Wide>) {
+     let is = |s: &str| f[0] == wide(s);
+-    let what = if is("copy") { What::Copy } else if is("move") { What::Move } else if is("delete") { What::Delete } else if is("stop") {
++    if is("tree") {
++        if f.len() != 2 { return ended(What::Tree, &files::Report { error: files::PROTECTED, ..Default::default() }) }
++        return start(What::Tree, Vec::new(), f[1].clone());
++    }
++    let what = if is("usb") { What::Usb } else if is("copy") { What::Copy } else if is("move") { What::Move } else if is("delete") { What::Delete } else if is("stop") {
+         return app(|a| if let Some(j) = &a.job { j.stop() });
+     } else { return look(f) };
+     let skip = if what == What::Delete { 1 } else { 2 };
+@@ -174,7 +185,7 @@ fn see(d: &Ce, rules: &Rules, f: &[Wide]) -> Json {
+     j.raw(",\"rows\":[");
+     for (i, e) in rows.iter().enumerate() {
+         if i > 0 { j.raw(","); }
+-        j.raw("[").text(&e.name).raw(&format!(",{},{},\"{}\",{}]", e.dir as u8, e.size, files::date(d.local(e.time)), e.hidden as u8));
++        j.raw("[").text(&e.name).raw(&format!(",{},{},\"{}\",{}]", e.dir as u8, e.size, files::date(d.local(e.time)), ((e.attributes & 2) != 0) as u8));
+     }
+     j.raw("]}");
+     j
+@@ -222,12 +233,12 @@ fn places(d: &Ce, rules: &Rules) -> Json {
+
+ /* ---- working ---- */
+
+-fn name(what: What) -> &'static str { match what { What::Copy => "copy", What::Move => "move", What::Delete => "delete" } }
++fn name(what: What) -> &'static str { match what { What::Copy => "copy", What::Move => "move", What::Delete => "delete", What::Tree => "tree", What::Usb => "usb" } }
+
+ fn ended(what: What, r: &files::Report) {
+     let mut j = Json::default();
+     j.raw(&format!("{{\"is\":\"job\",\"end\":true,\"what\":\"{}\",\"files\":{},\"items\":{},\"skipped\":{},\"error\":{},\"stopped\":{},\"first\":", name(what), r.files, r.items, r.skipped, r.error, r.stopped))
+-        .text(&r.first).raw("}");
++        .text(&r.first).raw(&format!(",\"folders\":{},\"output\":", r.folders)).text(&r.output).raw("}");
+     reply(j)
+ }
+
+@@ -237,12 +248,12 @@ fn start(what: What, items: Vec<Wide>, to: Wide) {
+     OF.store(0, Relaxed);
+     FILES.store(0, Relaxed);
+     WORKING.store(true, Relaxed);
+-    let task = unit::background(move |line| { let r = files::work(&disk, &Eye(line), &Rules { own }, what, &items, &to); WORKING.store(false, Release); r }, move |n| match n {
++    let task = unit::background(move |line| { let r = files::work(&disk, &Eye(line, what), &Rules { own }, what, &items, &to); WORKING.store(false, Release); r }, move |n| match n {
+         News::Progress(p) => {
+             let t = unsafe { GetTickCount() };
+             if app(|a| t.wrapping_sub(a.told) < 200 || { a.told = t; false }) { return }
+             let mut j = Json::default();
+-            j.raw(&format!("{{\"is\":\"job\",\"what\":\"{}\",\"files\":{},\"of\":{},\"permille\":{}}}", name(what), FILES.load(Relaxed), OF.load(Relaxed), p.saturating_sub(1)));
++            j.raw(&format!("{{\"is\":\"job\",\"what\":\"{}\",\"files\":{},\"of\":{},\"permille\":{}}}", name(what), FILES.load(Relaxed), OF.load(Relaxed), if what == What::Tree { 0 } else { p.saturating_sub(1) }));
+             reply(j)
+         }
+         News::Done(r) => {
+diff --git a/apps/files/tests/files.rs b/apps/files/tests/files.rs
+index 30d2a5a..74d1ae5 100644
+--- a/apps/files/tests/files.rs
++++ b/apps/files/tests/files.rs
+@@ -5,13 +5,13 @@ extern crate alloc;
+ use files::*;
+ use std::{cell::{Cell, RefCell}, fs, io::{Read, Write}, path::PathBuf};
+
+-struct Pc { root: PathBuf, free: Cell<u64>, /** error of the n-th write from now */ bad_write: Cell<Option<(u32, u32)>>, unreadable: RefCell<String>, renames: Cell<u32>, changes: Cell<u32>, /** a file that grows when the next one is made */ grows: Cell<Option<&'static str>>, /** this cannot be deleted */ stuck: Cell<&'static str> }
++struct Pc { opened: Cell<u32>, fail_flush: Cell<bool>, root: PathBuf, free: Cell<u64>, /** error of the n-th write from now */ bad_write: Cell<Option<(u32, u32)>>, unreadable: RefCell<String>, renames: Cell<u32>, changes: Cell<u32>, /** a file that grows when the next one is made */ grows: Cell<Option<&'static str>>, /** this cannot be deleted */ stuck: Cell<&'static str> }
+ impl Pc {
+     fn new(name: &str) -> Pc {
+         let root = std::env::temp_dir().join(format!("ihu-files-{}-{name}", std::process::id()));
+         let _ = fs::remove_dir_all(&root);
+         for d in ["UH10", "UH20", "HDD3/Qt/app/data/files", "SD/Qt"] { fs::create_dir_all(root.join(d)).unwrap() }
+-        Pc { root, free: Cell::new(1 << 40), bad_write: Cell::new(None), unreadable: RefCell::new("-".into()), renames: Cell::new(0), changes: Cell::new(0), grows: Cell::new(None), stuck: Cell::new("-") }
++        Pc { opened: Cell::new(0), fail_flush: Cell::new(false), root, free: Cell::new(1 << 40), bad_write: Cell::new(None), unreadable: RefCell::new("-".into()), renames: Cell::new(0), changes: Cell::new(0), grows: Cell::new(None), stuck: Cell::new("-") }
+     }
+     fn at(&self, p: &[u16]) -> PathBuf { let s = String::from_utf16(p).unwrap(); self.root.join(s.trim_start_matches('\\').replace('\\', "/")) }
+     fn put(&self, p: &str, b: impl AsRef<[u8]>) { let p = self.at(&wide(p)); fs::create_dir_all(p.parent().unwrap()).unwrap(); fs::write(p, b).unwrap() }
+@@ -21,25 +21,26 @@ impl Pc {
+         fn walk(d: &std::path::Path, from: &std::path::Path, out: &mut Vec<String>) { for e in fs::read_dir(d).unwrap() { let p = e.unwrap().path(); out.push(p.strip_prefix(from).unwrap().display().to_string()); if p.is_dir() { walk(&p, from, out) } } }
+         let (mut v, d) = (vec![], self.at(&wide(p))); walk(&d, &d, &mut v); v.sort(); v
+     }
+-    fn entry(p: &std::path::Path) -> Option<Entry> { let m = fs::metadata(p).ok()?; Some(Entry { name: wide(p.file_name()?.to_str()?), dir: m.is_dir(), hidden: false, size: if m.is_dir() { 0 } else { m.len() }, time: 1 }) }
++    fn entry(p: &std::path::Path) -> Option<Entry> { let m = fs::metadata(p).ok()?; Some(Entry { name: wide(p.file_name()?.to_str()?), dir: m.is_dir(), attributes: if m.is_dir() { 16 } else { 32 }, oid: 7, created: 116444736000000000, accessed: 0, size: if m.is_dir() { 0 } else { m.len() }, time: 1 }) }
+ }
+ impl Drop for Pc { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.root); } }
+ fn code<T>(r: std::io::Result<T>) -> Result<T, u32> { r.map_err(|e| match e.kind() { std::io::ErrorKind::NotFound => 2, std::io::ErrorKind::AlreadyExists => EXISTS, _ => 5 }) }
+ impl Disk for Pc {
+     type File = fs::File;
+     fn list(&self, dir: &[u16], each: &mut dyn FnMut(Entry) -> bool) -> Result<(), u32> {
++        if self.at(dir).ends_with(&*self.unreadable.borrow()) { return Err(5) }
+         for e in code(fs::read_dir(self.at(dir)))? { if !each(Pc::entry(&e.unwrap().path()).unwrap()) { break } }
+         Ok(())
+     }
+     fn stat(&self, p: &[u16]) -> Option<Entry> { Pc::entry(&self.at(p)) }
+-    fn open(&self, p: &[u16]) -> Result<fs::File, u32> { if self.at(p).ends_with(&*self.unreadable.borrow()) { return Err(5) } code(fs::File::open(self.at(p))) }
++    fn open(&self, p: &[u16]) -> Result<fs::File, u32> { self.opened.set(self.opened.get() + 1); if self.at(p).ends_with(&*self.unreadable.borrow()) { return Err(5) } code(fs::File::open(self.at(p))) }
+     fn read(&self, f: &mut fs::File, to: &mut [u8]) -> Result<usize, u32> { code(f.read(to)) }
+     fn create(&self, p: &[u16]) -> Result<fs::File, u32> { self.changes.set(self.changes.get() + 1); if let Some(g) = self.grows.take() { self.put(g, "longer than before") } code(fs::File::create_new(self.at(p))) }
+     fn write(&self, f: &mut fs::File, b: &[u8]) -> Result<(), u32> {
+         if let Some((n, e)) = self.bad_write.get() { if n == 0 { return Err(e) } self.bad_write.set(Some((n - 1, e))) }
+         code(f.write_all(b))
+     }
+-    fn finish(&self, _: fs::File, _: u64) -> Result<(), u32> { Ok(()) }
++    fn finish(&self, _: fs::File, _: u64) -> Result<(), u32> { if self.fail_flush.get() { Err(1167) } else { Ok(()) } }
+     fn mkdir(&self, p: &[u16]) -> Result<(), u32> { self.changes.set(self.changes.get() + 1); code(fs::create_dir(self.at(p))) }
+     fn unlink(&self, p: &[u16]) -> Result<(), u32> { self.changes.set(self.changes.get() + 1); if self.at(p).ends_with(self.stuck.get()) { return Err(19) } code(fs::remove_file(self.at(p))) }
+     fn rmdir(&self, p: &[u16]) -> Result<(), u32> { self.changes.set(self.changes.get() + 1); code(fs::remove_dir(self.at(p))) }
+@@ -202,6 +203,10 @@ fn text(w: &[u16]) -> String { String::from_utf16_lossy(w) }
+     let (rows, more) = folder(&d, &wide("\\UH20")).unwrap();
+     assert_eq!((rows.len(), more), (MOST, true));
+     assert!(folder(&d, &wide("\\UH90")).is_err());
++    fs::rename(d.root.join("UH20"), d.root.join("Windows")).unwrap();
++    let inventory = run(&d, What::Tree, &[], "\\UH10");
++    assert_eq!((inventory.files, inventory.skipped, inventory.error), (MOST as u32 + 1, 0, 0));
++    assert_eq!(fs::read_to_string(d.at(&inventory.output)).unwrap().matches(r#""type":"file""#).count(), MOST + 1);
+ }
+ #[test] fn dates() {
+     let at = |unix: u64| date((unix + 11_644_473_600) * 10_000_000);
+@@ -240,3 +245,96 @@ fn text(w: &[u16]) -> String { String::from_utf16_lossy(w) }
+     j.text(&[34, 92, 10, 0xd83d, 0xde00, 0xd800, 97, 0xdc00]);
+     assert_eq!(String::from_utf16(&j.0).unwrap(), "\"\\\"\\\\\\u000a😀\\ud800a\\udc00\"");
+ }
++
++#[test] fn inventory_lists_metadata_without_reading_files_or_usb_contents() {
++    let d = Pc::new("tree");
++    d.put("\\SD\\Qt\\Ж😀.ini", "not in the inventory");
++    d.put("\\UH10\\secret", "x");
++    d.put("\\UH20\\ignore\\me", "x");
++    d.put("\\Windows\\empty.bin", "");
++    let huge = d.root.join("Windows/media.dat");
++    fs::File::create(&huge).unwrap().set_len((1 << 33) + 37).unwrap();
++    let before = d.tree("\\SD");
++    let r = run(&d, What::Tree, &[], "\\UH10");
++    assert_eq!((r.error, r.stopped, r.files, r.skipped), (0, false, 3, 0));
++    assert_eq!(text(&r.output), "\\UH10\\Files-tree.jsonl");
++    let buf = fs::read_to_string(d.at(&r.output)).unwrap();
++    assert_eq!(d.opened.get(), 0);
++    assert_eq!(d.tree("\\SD"), before);
++    assert!(buf.contains(r#""path":"\\SD\\Qt\\Ж😀.ini","depth":3"#));
++    assert!(buf.contains(r#""extension":"ini","bytes":20,"attributes":32,"oid":7"#));
++    assert!(buf.contains(r#""createdUtc":"1970-01-01T00:00:00.0000000Z","createdTicks":"116444736000000000","accessedUtc":null"#));
++    assert!(buf.contains(r#""modifiedUtc":"1601-01-01T00:00:00.0000001Z""#));
++    assert!(buf.contains(r#""type":"subtree","path":"\\Windows","files":2,"folders":0,"bytes":8589934629,"errors":0"#));
++    assert!(buf.lines().last().unwrap().contains(r#""complete":true,"excludedUsb":2"#));
++    assert!(!buf.contains("not in the inventory") && !buf.contains("UH10") && !buf.contains("UH20"));
++    d.put("\\UH10\\Files-tree.jsonl.ihupart", "prior");
++    let second = run(&d, What::Tree, &[], "\\UH10");
++    assert_eq!(text(&second.output), "\\UH10\\Files-tree (2).jsonl");
++    assert_eq!(fs::read_to_string(d.at(&r.output)).unwrap(), buf);
++    assert_eq!(d.get("\\UH10\\Files-tree.jsonl.ihupart").unwrap(), b"prior");
++}
++
++#[test] fn usb_shortcuts_require_an_attached_usb_root() {
++    let d = Pc::new("roots");
++    d.put("\\SD\\set.ini", "ready");
++    d.put("\\UH10\\notes\\a", "no");
++    d.put("\\UH3", "not a disk");
++    for what in [What::Tree, What::Usb] {
++        for to in ["", "\\", "\\SD", "\\UH", "\\UH10\\..\\SD", "\\UH10\\notes", "\\HDD3\\Qt\\app\\data\\files"] {
++            assert_eq!(run(&d, what, &["\\SD\\set.ini"], to).error, PROTECTED);
++        }
++        for to in ["\\UH3", "\\UH42"] {
++            assert_eq!(run(&d, what, &["\\SD\\set.ini"], to).error, GONE);
++        }
++    }
++    assert_eq!(d.changes.get(), 0);
++    d.put("\\SD\\Qt\\nested\\f", [0, 255, 1]);
++    d.put("\\UH20\\set.ini", "old");
++    d.put("\\UH20\\set (2).ini.ihupart", "old part");
++    let r = run(&d, What::Usb, &["\\SD\\set.ini", "\\SD\\Qt"], "\\UH20");
++    assert_eq!((r.error, r.files, r.items, r.skipped), (0, 2, 2, 0));
++    assert_eq!(d.get("\\UH20\\set.ini").unwrap(), b"old");
++    assert_eq!(d.get("\\UH20\\set (2).ini.ihupart").unwrap(), b"old part");
++    assert_eq!(d.get("\\UH20\\set (2).ini").unwrap(), b"ready");
++    assert_eq!(d.get("\\UH20\\Qt\\nested\\f"), d.get("\\SD\\Qt\\nested\\f"));
++    let r = run(&d, What::Usb, &["\\SD\\Qt"], "\\UH20");
++    assert_eq!(text(&r.output), "\\UH20\\Qt (2)");
++}
++
++#[test] fn inventory_continues_past_unreadable_and_deep_folders() {
++    let d = Pc::new("tree-errors");
++    d.put("\\SD\\locked\\private", "private");
++    *d.unreadable.borrow_mut() = "SD/locked".into();
++    d.put(&format!("\\SD{}\\inside", "\\d".repeat(66)), "visible beyond depth 64");
++    d.put(&format!("\\SD{}\\beyond", "\\z".repeat(128)), "no room for the wildcard");
++    d.put("\\SD\\Qt\\ok", "ok");
++    let r = run(&d, What::Tree, &[], "\\UH20");
++    assert_eq!((r.files, r.skipped, r.error), (2, 2, 0));
++    let buf = fs::read_to_string(d.at(&r.output)).unwrap();
++    assert!(buf.contains(r#""type":"error","path":"\\SD\\locked","code":5"#));
++    assert!(buf.contains(r#""code":206"#));
++    assert!(!buf.contains("private") && buf.contains("inside") && !buf.contains("beyond"));
++    assert!(buf.contains(r#""errors":2,"complete":false"#));
++}
++
++#[test] fn inventory_cleans_up_on_stop_full_drive_or_failed_flush() {
++    let d = Pc::new("tree-stop");
++    d.put("\\UH10\\Files-tree.jsonl", "old");
++    for n in 0..128 { d.put(&format!("\\SD\\file{n}"), "x") }
++    let old = d.tree("\\UH10");
++    let r = work(&d, &Eye { stop_after: Some(120), ..Eye::default() }, &rules(), What::Tree, &[], &wide("\\UH10"));
++    assert!(r.stopped && r.output.is_empty() && r.files > 70);
++    assert_eq!(d.tree("\\UH10"), old);
++    d.free.set(0);
++    assert_eq!(run(&d, What::Tree, &[], "\\UH10").error, FULL);
++    d.free.set(1 << 30);
++    d.bad_write.set(Some((1, FULL)));
++    assert_eq!(run(&d, What::Tree, &[], "\\UH10").error, FULL);
++    assert_eq!(d.tree("\\UH10"), old);
++    d.bad_write.set(None);
++    d.fail_flush.set(true);
++    assert_eq!(run(&d, What::Tree, &[], "\\UH10").error, 1167);
++    assert_eq!(d.tree("\\UH10"), old);
++    assert_eq!(d.get("\\UH10\\Files-tree.jsonl").unwrap(), b"old");
++}
+diff --git a/apps/files/tests/run.py b/apps/files/tests/run.py
+index 5219b1f..46d9391 100644
+--- a/apps/files/tests/run.py
++++ b/apps/files/tests/run.py
+@@ -254,11 +254,57 @@ def page():
+         # the stick is pulled out while its folder is open
+         tap('back'); place('USB stick'); stick.rename(root / 'gone')
+         until('gone', lambda: item.property('path') == ''); expect('gone', (find('toast').property('text'), js('places')[0]['name']), ('The USB stick is gone', 'My files'))
++        tap('treeUsb')
++        expect('no implicit destination', (js('job'), find('toast').property('text')), (None, 'Connect a USB stick first'))
++        until('no stick', lambda: not js('sticks'))
+         (root / 'gone').rename(root / 'UH20'); until('another', lambda: js('places')[0]['name'] == 'USB stick')
+         place('Maps'); shutil.rmtree(root / 'HDD2'); tap('back'); place('Maps'); expect('no folder', find('empty').property('text'), 'It is no longer there'); shot('full-error')
+         tap('again'); until('the same answer again', ready); expect('no folder', find('empty').property('text'), 'It is no longer there')
+         tap('back'); place('All folders'); expect('all folders', rows()[:2], ['HDD3', 'SD']); row('SD'); until('SD', lambda: 'deep' in rows()); tap('back'); until('root', lambda: 'HDD3' in rows())
+         tap('back'); expect('back at the places', item.property('path'), '')
++
++        # Real CE calls in the ARM program. Include a hidden file and an empty folder.
++        stick = root / 'UH20'
++        (root / 'SD/.hidden.ini').write_bytes(b'this must stay private')
++        (root / 'SD/empty').mkdir()
++        tap('treeUsb')
++        until('inventory finished', lambda: idle() and seen(find('notice')), 60)
++        report = stick / 'Files-tree.jsonl'
++        expect('inventory UI', find('notice').property('title'), 'System tree saved')
++        shot('full-inventory'); tap('ok')
++        records = [json.loads(line) for line in report.read_text(encoding='utf8').splitlines()]
++        entries = {r['path']: r for r in records if r['type'] in ('file', 'folder')}
++        actual = {'\\' + str(f.relative_to(root)).replace('/', '\\') for f in root.rglob('*') if not f.is_relative_to(stick)}
++        expect('all internal paths only', set(entries), actual)
++        expect('no file contents', 'this must stay private' in report.read_text(), False)
++        sample = entries['\\SD\\.hidden.ini']
++        expect('CE hidden file', [sample[k] for k in ('hidden','extension','bytes','depth','attributes')], [True,'ini',22,2,34])
++        expect('CE times', sample['modifiedUtc'][:19], time.strftime('%Y-%m-%dT%H:%M:%S',time.gmtime((root / 'SD/.hidden.ini').stat().st_mtime)))
++        expect('empty folder', entries['\\SD\\empty']['type'], 'folder')
++        expect('complete', (records[-1]['type'], records[-1]['complete'], records[-1]['excludedUsb']), ('summary', True, 1))
++        expect('summary counts', records[-1]['files'] + records[-1]['folders'], len(actual))
++        # No inventory bytes in the program's regular logs.
++        for f in [*stick.glob('Files*.log'), *(root / 'HDD3/homebrew').rglob('*.log')]:
++            expect('log privacy', b'.hidden.ini' in f.read_bytes(), False)
++        (root / 'SD/.hidden.ini').unlink(); (root / 'SD/empty').rmdir()
++        place('Settings of the unit')
++        row('deep', True); row('a.txt', True); shot('full-to-usb'); tap('copyUsb')
++        until('copied to USB', idle)
++        for name in ['a.txt','deep/b']:
++            expect('copied file or tree', (stick / name).read_bytes(), (root / 'SD' / name).read_bytes())
++        row('big.bin'); until('binary file', lambda: js('view') and js('view')['kind'] == 'other')
++        shot('full-binary')
++        (root / 'UH30').mkdir()
++        until('two sticks', lambda: len(js('sticks')) == 2)
++        tap('copyUsb'); expect('choose USB', seen(find('usbPicker')), True)
++        tap('usbNext'); shot('full-usb-choice'); tap('usbSave')
++        until('copied from preview', idle)
++        expect('only chosen USB', (stick / 'big.bin').exists(), False)
++        expect('binary unchanged', (root / 'UH30/big.bin').read_bytes(), (root / 'SD/big.bin').read_bytes())
++        tap('back'); tap('back')
++        tap('treeUsb'); tap('usbCancel')
++        expect('cancelled choice', (js('job'), js('usbRequest')), (None, None))
++        expect('no parts left', list(root.rglob('*.ihupart')), [])
+     except TimeoutError: pass
+     expect('only what was asked for is written to', sorted(str(f.relative_to(root)) for f in (root / 'SD').rglob('*')), ['SD/a.txt', 'SD/big.bin', 'SD/deep', 'SD/deep/b'])
+     unit.stdin.close(); unit.kill(); unit.wait(); log.flush()
+diff --git a/apps/files/tests/shots.py b/apps/files/tests/shots.py
+index 598757c..534664c 100644
+--- a/apps/files/tests/shots.py
++++ b/apps/files/tests/shots.py
+@@ -101,6 +101,17 @@ def open_(path):
+ view.show()
+ until(lambda: replies)
+ shot('files-tile', 0); shot('files-places', 1)
++page.toUsb('tree', [])
++until(lambda: any(r.get('end') and r.get('output') for r in replies))
++shot('files-inventory', 1)
++page.findChild(object, 'notice').setProperty('visible', False)
++(stick / 'Files-tree.jsonl').unlink()
++put('SD/Qt/Settings/Display.ini', 'night=1', 5)
++put('SD/Qt/Translations/menu.txt', 'Files', 10)
++put('SD/Qt/defaults.xml', '<defaults/>', 12)
++page.setProperty('entry', '\\SD'); open_('\\SD\\Qt')
++page.pick('Settings'); page.pick('defaults.xml')
++shot('files-usb', 1); page.back()
+ page.setProperty('entry', '\\UH10'); open_('\\UH10'); shot('files-stick', 1)
+ open_('\\UH10\\Photos')
+ for i in (0, 2, 3): page.pick(f'Lake {i + 1}.jpg')
