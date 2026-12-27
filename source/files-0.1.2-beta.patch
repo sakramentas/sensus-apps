@@ -1,0 +1,3401 @@
+diff --git a/apps/files/Cargo.lock b/apps/files/Cargo.lock
+index 5ad386f..6c73a37 100644
+--- a/apps/files/Cargo.lock
++++ b/apps/files/Cargo.lock
+@@ -2,6 +2,145 @@
+ # It is not intended for manual editing.
+ version = 4
+
++[[package]]
++name = "block-buffer"
++version = "0.10.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3078c7629b62d3f0439517fa394996acacc5cbc91c5a20d8c658e77abd503a71"
++dependencies = [
++ "generic-array",
++]
++
++[[package]]
++name = "cfg-if"
++version = "1.0.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
++
++[[package]]
++name = "cpufeatures"
++version = "0.2.17"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "59ed5838eebb26a2bb2e58f6d5b5316989ae9d08bab10e0e6d103e656d1b0280"
++dependencies = [
++ "libc",
++]
++
++[[package]]
++name = "crypto-common"
++version = "0.1.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "78c8292055d1c1df0cce5d180393dc8cce0abec0a7102adb6c7b1eef6016d60a"
++dependencies = [
++ "generic-array",
++ "typenum",
++]
++
++[[package]]
++name = "digest"
++version = "0.10.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292"
++dependencies = [
++ "block-buffer",
++ "crypto-common",
++ "subtle",
++]
++
+ [[package]]
+ name = "files"
+-version = "0.1.1"
++version = "0.1.2"
++dependencies = [
++ "sensus-share",
++]
++
++[[package]]
++name = "generic-array"
++version = "0.14.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "85649ca51fd72272d7821adaf274ad91c288277713d9c18820d8499a7ff69e9a"
++dependencies = [
++ "typenum",
++ "version_check",
++]
++
++[[package]]
++name = "hmac"
++version = "0.12.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6c49c37c09c17a53d937dfbb742eb3a961d65a994e6bcdcf37e7399d0cc8ab5e"
++dependencies = [
++ "digest",
++]
++
++[[package]]
++name = "libc"
++version = "0.2.192"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
++
++[[package]]
++name = "md-5"
++version = "0.10.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d89e7ee0cfbedfc4da3340218492196241d89eefb6dab27de5df917a6d2e78cf"
++dependencies = [
++ "cfg-if",
++ "digest",
++]
++
++[[package]]
++name = "md4"
++version = "0.10.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7da5ac363534dce5fabf69949225e174fbf111a498bf0ff794c8ea1fba9f3dda"
++dependencies = [
++ "digest",
++]
++
++[[package]]
++name = "sensus-share"
++version = "0.1.0"
++dependencies = [
++ "hmac",
++ "md-5",
++ "md4",
++ "sha2",
++ "subtle",
++ "zeroize",
++]
++
++[[package]]
++name = "sha2"
++version = "0.10.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283"
++dependencies = [
++ "cfg-if",
++ "cpufeatures",
++ "digest",
++]
++
++[[package]]
++name = "subtle"
++version = "2.6.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
++
++[[package]]
++name = "typenum"
++version = "1.20.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
++
++[[package]]
++name = "version_check"
++version = "0.9.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
++
++[[package]]
++name = "zeroize"
++version = "1.9.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
+diff --git a/apps/files/Cargo.toml b/apps/files/Cargo.toml
+index 5b8f404..dcf2eff 100644
+--- a/apps/files/Cargo.toml
++++ b/apps/files/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "files"
+-version = "0.1.1"
++version = "0.1.2"
+ edition = "2021"
+ license = "MIT"
+ publish = false
+@@ -13,3 +13,8 @@ opt-level = 2
+ lto = true
+ codegen-units = 1
+ [workspace]
++members = ["share"]
++resolver = "2"
++
++[dependencies]
++sensus-share = { path = "share" }
+diff --git a/apps/files/Makefile b/apps/files/Makefile
+index 02f9244..46f0bb8 100644
+--- a/apps/files/Makefile
++++ b/apps/files/Makefile
+@@ -36,8 +36,8 @@ build/entry.o: $(IHU_SDK)/crt/entry.s | build
+ build: ; mkdir -p build
+ $(QT)/libihu_qt.a: $(SHARED)/qt.imports | build
+ 	python3 $(IHU_SDK)/tools/ihu-cxximports.py $< --lib $(QT) --tmp build/imports
+-$(RUST): rustflags.py $(wildcard src/*.rs) ../slint-showcase/src/unit.rs Cargo.toml Cargo.lock armv7-ihu-ce7.json .cargo/config.toml
+-	CARGO_ENCODED_RUSTFLAGS="$$(python3 rustflags.py)" cargo build --release
++$(RUST): rustflags.py $(wildcard src/*.rs share/src/*.rs) share/Cargo.toml ../slint-showcase/src/unit.rs Cargo.toml Cargo.lock armv7-ihu-ce7.json .cargo/config.toml
++	CARGO_ENCODED_RUSTFLAGS="$$(python3 rustflags.py)" cargo build --release --locked
+ $(EXE): $(OBJ) $(RUST) $(QT)/libihu_qt.a
+ 	$(LD) /machine:arm /filealign:0x1000 /subsystem:windows /entry:ihu_arm_entry /nodefaultlib /base:0x10000 /Brepro /map:build/files.map \
+ 	  /merge:.rdata=.data /out:$@ $(OBJ) $(RUST) $(QT)/libihu_qt.a $(QT)/Qt5Core.lib $(QT)/Qt5Gui.lib $(QT)/Qt5Quick.lib \
+@@ -47,10 +47,16 @@ $(EXE): $(OBJ) $(RUST) $(QT)/libihu_qt.a
+ 	python3 $(ROOT)/tools/ihu-a9-check.py $@
+ test: pkg
+ 	uv run --no-project --python 3.13 --with PySide6-Essentials tests/run.py $(PKG) build/test $(ONLY)
++# Run native tests from the parent so the CE-only Cargo target does not apply.
++test-share: pkg
++	cd .. && RUSTUP_TOOLCHAIN=$$(cd files && rustup show active-toolchain | cut -d' ' -f1) cargo test --locked --manifest-path files/Cargo.toml -p sensus-share
++	cd .. && RUSTUP_TOOLCHAIN=$$(cd files && rustup show active-toolchain | cut -d' ' -f1) cargo build --locked --manifest-path files/Cargo.toml -p sensus-share --example fixture
++	uv run --no-project --with smbprotocol==1.18.0 --with pysmb==1.2.15 tests/protocol.py target/debug/examples/fixture
++	uv run --no-project --with smbprotocol==1.18.0 tests/network.py
+ # pictures for the README: copy them to images/ at the root
+ shots: pkg
+ 	uv run --no-project --python 3.13 --with PySide6-Essentials tests/shots.py $(PKG) build/shots
+ dist: pkg
+ 	mkdir -p dist && rm -f dist/files-$(VERSION).zip
+ 	cd $(PKG) && zip -qrX $(CURDIR)/dist/files-$(VERSION).zip . && ls -l $(CURDIR)/dist
+-.PHONY: pkg test shots dist
++.PHONY: pkg test test-share shots dist
+diff --git a/apps/files/README.md b/apps/files/README.md
+index 7b2957a..cf927a4 100644
+--- a/apps/files/README.md
++++ b/apps/files/README.md
+@@ -16,6 +16,35 @@ All from the PC simulator, with made-up files.
+ - Copies from anywhere to a USB stick or to **My files**, a folder of its own on the unit's hard disk.
+ - Moves, deletes and makes folders **only on USB sticks and in My files**. Everything else is view only: `src/files.rs` refuses it, whatever the page asks.
+
++## Browse the tree on iPhone
++
++Connect the parked car and the iPhone to the same trusted Wi-Fi network. The phone must be able to reach the selected address on TCP port 445. This is a direct connection to the unit. No USB export, computer, cloud account or additional iPhone app is needed.
++
++1. In **Files** on the unit, open **Places → Share tree**. If more than one IP appears, use **Next IP** to select the address on the same subnet as your phone. Tap **Start**.
++2. Leave Files visible. On iPhone, open **Files → Browse → … → Connect to Server** and enter the address shown on the unit, including `smb://` and `/Sensus`. If the phone shows a list of shares, choose **Sensus**.
++3. Choose **Registered User**. Enter `files` and the temporary password on the car display. Use only this password. Each start generates a new one.
++4. Open folders to see their contents. Refresh or reopen a folder after changes. Tap **Stop sharing** on the unit to disconnect.
++
++| Choose an address | Connect from Files |
++|---|---|
++| ![Select a local IP](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-share.png) | ![Sample connection screen with mock credentials](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-connect.png) |
++
++The screenshots use simulated addresses and example credentials. Use the values on your own display.
++
++**What the phone can see.** The server lists names, sizes and dates on demand. It excludes USB mounts, reparse points and names outside the supported CE path format. The client can hide some entries, including dot files. Opening, previewing or downloading file contents is disabled. For the actual bytes, use **Copy to USB** on the unit. The share cannot create, modify or remove anything.
++
++**Privacy.** File names may reveal sensitive information. SMB 2.0.2/2.1 signs messages but does not encrypt this traffic. Use a network you control. Sharing is off at launch. Only the chosen private IPv4 address is bound. The first authenticated phone's IP is retained for the session. The session ends after ten minutes, five unsuccessful sign-ins, loss of the address, or when the app is hidden or closed. The app makes no outgoing connections and changes no firewall or system share settings.
++
++**If it does not connect.** Error `10013` means access was denied by the unit. Error `10048` means the port is busy. A waiting screen confirms only that the local socket opened. Network isolation or an inbound filter may still prevent a connection. Check that both devices are on the same Wi-Fi subnet. For diagnostics, the log records whether the listener started, a TCP client arrived and a signed session was established. Keep names, passwords and addresses out of bug reports.
++
++[Apple's instructions for connecting to a file server](https://support.apple.com/guide/iphone/iphe9aff429a/ios)
++
++## Implementation and verification
++
++The `share/` crate implements a subset of SMB2 for browsing. Its catalog interface exposes directory iteration, metadata and capacity. Windows CE uses one search handle per open directory, with bounded TCP frames, three connections and up to 32 handles per connection. IPC$ serves only the in-memory share list. The local account uses NTLMv2 with a fresh random challenge per connection and requires SMB signing. This is an experimental implementation with no SMB3, guest mode, ACL editing, alternate short names, live notifications or file reads.
++
++The simulator maps the requested TCP port to an ephemeral loopback port only when explicitly started with `--share-loopback`. It never opens a LAN listener. The protocol tests use synthetic data. The network tests run the ARM executable with simulated Windows APIs and real TCP traffic over loopback. They cannot establish that the actual unit accepts inbound connections or that the iPhone client supports this server.
++
+ ## USB shortcuts
+
+ **Tree to USB** on Places walks the unit from `\` and writes `Files-tree.jsonl` at the top of the stick. It skips every USB mount. It reads directory records only. It never opens a file to read its contents for this report. File names and paths can be private. Keep the report separate from support logs.
+@@ -67,7 +96,8 @@ On Linux, with clang, lld, llvm, make, rustup, Python 3 and uv:
+ ```sh
+ make -C ../../OpenIHU/sdk libs     # once
+ make                               # build/pkg, the package
+-make test                          # 12 PASS lines, about a minute; ONLY="page logic" for some
++make test                          # 18 groups. Use ONLY="page logic" for a subset
++make test-share                    # protocol tests and live loopback clients against the ARM executable
+ make dist                          # the package as a zip
+ ```
+
+diff --git a/apps/files/THIRD-PARTY.md b/apps/files/THIRD-PARTY.md
+index 963415e..45614b9 100644
+--- a/apps/files/THIRD-PARTY.md
++++ b/apps/files/THIRD-PARTY.md
+@@ -28,3 +28,359 @@ The program also contains Rust's `core`, `alloc` and `compiler_builtins`, used h
+ the text above, with "Copyright (c) The Rust Project Contributors" (https://github.com/rust-lang/rust). Parts of `compiler_builtins` are from
+ LLVM's compiler-rt (University of Illinois/NCSA or MIT, Copyright (c) 2009-2016 by the contributors listed in its CREDITS.TXT) and from
+ musl by way of the crate `libm` (MIT, Copyright (c) 2018 Jorge Aparicio; Copyright (c) 2005-2020 Rich Felker, et al.).
++
++## SMB dependencies
++
++The following notices cover Cargo dependencies used in the SMB component and its build. Versions are pinned in `Cargo.lock`.
++
++### block-buffer-0.10.4
++
++```text
++Copyright (c) 2018-2019 The RustCrypto Project Developers
++
++Permission is hereby granted, free of charge, to any
++person obtaining a copy of this software and associated
++documentation files (the "Software"), to deal in the
++Software without restriction, including without
++limitation the rights to use, copy, modify, merge,
++publish, distribute, sublicense, and/or sell copies of
++the Software, and to permit persons to whom the Software
++is furnished to do so, subject to the following
++conditions:
++
++The above copyright notice and this permission notice
++shall be included in all copies or substantial portions
++of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
++ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
++TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
++PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
++SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
++CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
++OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
++IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
++DEALINGS IN THE SOFTWARE.
++```
++
++### cfg-if-1.0.5
++
++```text
++Copyright (c) 2014 Alex Crichton
++
++Permission is hereby granted, free of charge, to any
++person obtaining a copy of this software and associated
++documentation files (the "Software"), to deal in the
++Software without restriction, including without
++limitation the rights to use, copy, modify, merge,
++publish, distribute, sublicense, and/or sell copies of
++the Software, and to permit persons to whom the Software
++is furnished to do so, subject to the following
++conditions:
++
++The above copyright notice and this permission notice
++shall be included in all copies or substantial portions
++of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
++ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
++TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
++PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
++SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
++CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
++OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
++IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
++DEALINGS IN THE SOFTWARE.
++```
++
++### cpufeatures-0.2.17
++
++```text
++Copyright (c) 2020-2025 The RustCrypto Project Developers
++
++Permission is hereby granted, free of charge, to any
++person obtaining a copy of this software and associated
++documentation files (the "Software"), to deal in the
++Software without restriction, including without
++limitation the rights to use, copy, modify, merge,
++publish, distribute, sublicense, and/or sell copies of
++the Software, and to permit persons to whom the Software
++is furnished to do so, subject to the following
++conditions:
++
++The above copyright notice and this permission notice
++shall be included in all copies or substantial portions
++of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
++ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
++TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
++PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
++SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
++CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
++OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
++IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
++DEALINGS IN THE SOFTWARE.
++```
++
++### crypto-common-0.1.7
++
++```text
++Copyright (c) 2021 RustCrypto Developers
++
++Permission is hereby granted, free of charge, to any
++person obtaining a copy of this software and associated
++documentation files (the "Software"), to deal in the
++Software without restriction, including without
++limitation the rights to use, copy, modify, merge,
++publish, distribute, sublicense, and/or sell copies of
++the Software, and to permit persons to whom the Software
++is furnished to do so, subject to the following
++conditions:
++
++The above copyright notice and this permission notice
++shall be included in all copies or substantial portions
++of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
++ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
++TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
++PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
++SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
++CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
++OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
++IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
++DEALINGS IN THE SOFTWARE.
++```
++
++### digest-0.10.7, hmac-0.12.1
++
++```text
++Copyright (c) 2017 Artyom Pavlov
++
++Permission is hereby granted, free of charge, to any
++person obtaining a copy of this software and associated
++documentation files (the "Software"), to deal in the
++Software without restriction, including without
++limitation the rights to use, copy, modify, merge,
++publish, distribute, sublicense, and/or sell copies of
++the Software, and to permit persons to whom the Software
++is furnished to do so, subject to the following
++conditions:
++
++The above copyright notice and this permission notice
++shall be included in all copies or substantial portions
++of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
++ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
++TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
++PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
++SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
++CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
++OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
++IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
++DEALINGS IN THE SOFTWARE.
++```
++
++### generic-array-0.14.7
++
++```text
++The MIT License (MIT)
++
++Copyright (c) 2015 Bartłomiej Kamiński
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
++```
++
++### md-5-0.10.6, sha2-0.10.9
++
++```text
++Copyright (c) 2006-2009 Graydon Hoare
++Copyright (c) 2009-2013 Mozilla Foundation
++Copyright (c) 2016 Artyom Pavlov
++
++Permission is hereby granted, free of charge, to any
++person obtaining a copy of this software and associated
++documentation files (the "Software"), to deal in the
++Software without restriction, including without
++limitation the rights to use, copy, modify, merge,
++publish, distribute, sublicense, and/or sell copies of
++the Software, and to permit persons to whom the Software
++is furnished to do so, subject to the following
++conditions:
++
++The above copyright notice and this permission notice
++shall be included in all copies or substantial portions
++of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
++ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
++TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
++PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
++SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
++CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
++OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
++IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
++DEALINGS IN THE SOFTWARE.
++```
++
++### md4-0.10.2
++
++```text
++Copyright (c) 2016 bacher09, Artyom Pavlov
++
++Permission is hereby granted, free of charge, to any
++person obtaining a copy of this software and associated
++documentation files (the "Software"), to deal in the
++Software without restriction, including without
++limitation the rights to use, copy, modify, merge,
++publish, distribute, sublicense, and/or sell copies of
++the Software, and to permit persons to whom the Software
++is furnished to do so, subject to the following
++conditions:
++
++The above copyright notice and this permission notice
++shall be included in all copies or substantial portions
++of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
++ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
++TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
++PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
++SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
++CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
++OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
++IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
++DEALINGS IN THE SOFTWARE.
++```
++
++### subtle-2.6.1
++
++```text
++Copyright (c) 2016-2017 Isis Agora Lovecruft, Henry de Valence. All rights reserved.
++Copyright (c) 2016-2024 Isis Agora Lovecruft. All rights reserved.
++
++Redistribution and use in source and binary forms, with or without
++modification, are permitted provided that the following conditions are
++met:
++
++1. Redistributions of source code must retain the above copyright
++notice, this list of conditions and the following disclaimer.
++
++2. Redistributions in binary form must reproduce the above copyright
++notice, this list of conditions and the following disclaimer in the
++documentation and/or other materials provided with the distribution.
++
++3. Neither the name of the copyright holder nor the names of its
++contributors may be used to endorse or promote products derived from
++this software without specific prior written permission.
++
++THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS
++IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
++TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
++PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
++HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
++SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED
++TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
++PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
++LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
++NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
++SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++```
++
++### typenum-1.20.1
++
++```text
++The MIT License (MIT)
++
++Copyright (c) 2014 Paho Lurie-Gregg
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
++```
++
++### version_check-0.9.5
++
++```text
++The MIT License (MIT)
++Copyright (c) 2017-2018 Sergio Benitez
++
++Permission is hereby granted, free of charge, to any person obtaining a copy of
++this software and associated documentation files (the "Software"), to deal in
++the Software without restriction, including without limitation the rights to
++use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
++the Software, and to permit persons to whom the Software is furnished to do so,
++subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
++FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
++COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
++IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
++CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
++```
++
++### zeroize-1.9.2
++
++```text
++Copyright (c) 2018-2026 The RustCrypto Project Developers
++
++Permission is hereby granted, free of charge, to any
++person obtaining a copy of this software and associated
++documentation files (the "Software"), to deal in the
++Software without restriction, including without
++limitation the rights to use, copy, modify, merge,
++publish, distribute, sublicense, and/or sell copies of
++the Software, and to permit persons to whom the Software
++is furnished to do so, subject to the following
++conditions:
++
++The above copyright notice and this permission notice
++shall be included in all copies or substantial portions
++of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
++ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
++TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
++PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
++SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
++CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
++OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
++IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
++DEALINGS IN THE SOFTWARE.
++```
+diff --git a/apps/files/app.conf b/apps/files/app.conf
+index 33403f5..0b570fe 100644
+--- a/apps/files/app.conf
++++ b/apps/files/app.conf
+@@ -4,10 +4,10 @@ PartNumber      = 99000186AA
+ ApplicationName = Files
+ Category        = 3
+ ViewProcess     = files.exe
+-Version         = 2              ; what units compare: raise it with every release
+-VersionName     = 0.1.1-beta
++Version         = 3              ; what units compare: raise it with every release
++VersionName     = 0.1.2-beta
+ MemoryKB        = 32768          ; a photo takes most of it
+ AudioPriority   = 1
+ Author          = AYastrebov, sakramentas
+-Summary         = Simulator only. Export the unit's folder tree and file metadata to USB, or copy selected files and folders to a stick.
++Summary         = Simulator only. Browse the file tree over a temporary SMB connection, export the inventory or copy files to USB.
+ IHU             = 3.2            ; built for the 3.0's processor too, but nobody has tried it there
+diff --git a/apps/files/host/host.cpp b/apps/files/host/host.cpp
+index e001806..c83e9b7 100644
+--- a/apps/files/host/host.cpp
++++ b/apps/files/host/host.cpp
+@@ -20,6 +20,7 @@ void app_start(const wchar_t *own, int n);
+ void app_ask(const wchar_t *what, int n);
+ void app_poll(void);
+ void app_end(void);
++void app_visible(int shown);
+ }
+ static QString text(const wchar_t *s) { return QString::fromWCharArray((const ushort_t *)s, (int)ihu_wcslen(s)); }
+
+@@ -183,6 +184,7 @@ private:
+     }
+     if (visible == shown) return;
+     shown = visible;
++    app_visible(shown);
+     ihu_log(shown ? L"[host] shown" : L"[host] hidden");
+     if (!shown) { view->as<QWindow>()->hide(); return; }
+     view->as<QWindow>()->show();
+diff --git a/apps/files/qml/Share.qml b/apps/files/qml/Share.qml
+new file mode 100644
+index 0000000..b1e8ee0
+--- /dev/null
++++ b/apps/files/qml/Share.qml
+@@ -0,0 +1,165 @@
++// SPDX-License-Identifier: MIT
++// Only Start can request a listener. The host stops it even if QML is hidden.
++import QtQuick 2.0
++
++Rectangle {
++    id: sheet
++    objectName: "shareSheet"
++    anchors.fill: parent
++    visible: mode !== ""
++    color: "#ed101010"
++    signal command(string message)
++    property string mode: ""
++    property var addresses: []
++    property int current: 0
++    property int remaining: 0
++    property string password: ""
++    property int status: 0
++    property string problem: ""
++    readonly property string selected: addresses[current] || ""
++    readonly property bool live: mode === "live"
++    readonly property bool ready: mode === "choose"
++    readonly property bool waiting: mode === "starting" || mode === "stopping"
++    readonly property bool compact: height < 500
++
++    function begin() {
++        if (mode !== "") return;
++        mode = "search";
++        command("network");
++    }
++    function reset() {
++        password = ""; mode = ""; current = 0; remaining = 0;
++        status = 0; addresses = []; problem = "";
++    }
++    function fail(n) {
++        reset();
++        var reasons = {
++            "8": "Not enough memory to start sharing.",
++            "126": "A required network library is missing on this unit.",
++            "127": "This unit is missing a required network function.",
++            "10013": "The unit denied access to TCP port 445.",
++            "10048": "TCP port 445 is already in use.",
++            "10049": "The selected address is no longer available.",
++            "110001": "Could not generate a secure password.",
++            "110002": "Join a private Wi-Fi network and try again.",
++            "110003": "The 10-minute session has ended. Start again for a new password.",
++            "110004": "Too many failed sign-ins. Start again for a new password.",
++            "110005": "The network address changed. Check your Wi-Fi.",
++            "110006": "Check the date and time on the unit."
++        };
++        problem = (reasons[String(n)] || "Could not start the network session.") + " (" + n + ")";
++        mode = "error";
++    }
++    function take(r) {
++        if (r.is === "network") {
++            if (mode !== "search") return;
++            if (r.error || !r.ips || r.ips.length === 0) { fail(r.error || 110002); return; }
++            addresses = r.ips; mode = "choose";
++        } else if (r.end) {
++            if (r.error) fail(r.error);
++            else reset();
++        } else if (mode === "starting" || live) {
++            if (r.password) password = r.password;
++            remaining = r.left; status = r.state; mode = "live";
++        }
++    }
++    function clock(t) { return Math.floor(t/60) + ":" + (t%60 < 10 ? "0" : "") + (t%60); }
++
++    MouseArea { anchors.fill: parent }
++    Rectangle {
++        anchors.centerIn: parent
++        width: parent.width - 52
++        height: content.height + (sheet.compact ? 36 : 64)
++        radius: 14
++        color: "#262626"
++        Column {
++            id: content
++            width: parent.width - 56
++            anchors.centerIn: parent
++            spacing: sheet.compact ? 12 : 23
++            Item {
++                width: parent.width; height: 44
++                Text {
++                    anchors.verticalCenter: parent.verticalCenter
++                    text: sheet.live ? (sheet.status === 2 ? "Connected" : sheet.status === 3 ? "Check your sign-in" : "Ready to connect")
++                        : sheet.mode === "error" ? "Sharing is off" : "Share tree"
++                    color: "#ffffff"; font.pixelSize: 33
++                }
++                Text {
++                    anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
++                    text: sheet.live ? sheet.clock(sheet.remaining) : sheet.ready ? "10 minutes" : ""
++                    color: "#ff993f"; font.pixelSize: 28
++                }
++            }
++            Text {
++                width: parent.width
++                text: sheet.ready ? "Share names, sizes and dates over trusted Wi-Fi. No file contents or USB drives."
++                    : sheet.live ? "On iPhone, open Files and choose Connect to Server. Sign in as a Registered User."
++                    : sheet.mode === "error" ? sheet.problem
++                    : sheet.mode === "stopping" ? "Closing connections…" : sheet.mode === "starting" ? "Starting SMB…" : "Checking network addresses…"
++                color: "#cdcdcd"; font.pixelSize: sheet.compact ? 23 : 25; wrapMode: Text.WordWrap
++            }
++            Rectangle {
++                width: parent.width; height: fields.height + (sheet.compact ? 20 : 34)
++                visible: sheet.ready || sheet.live; color: "#151515"; radius: 9
++                Column {
++                    id: fields
++                    width: parent.width - 36
++                    anchors.centerIn: parent
++                    spacing: sheet.compact ? 3 : 12
++                    Repeater {
++                        model: sheet.live ? 3 : 1
++                        delegate: Item {
++                            width: fields.width; height: sheet.compact ? 34 : 40
++                            Text {
++                                anchors.verticalCenter: parent.verticalCenter
++                                text: index === 0 ? (sheet.live ? "Server" : "Local IP") : index === 1 ? "User" : "Password"
++                                color: "#aaa"; font.pixelSize: 23
++                            }
++                            Text {
++                                anchors.verticalCenter: parent.verticalCenter
++                                x: 142; width: parent.width - x
++                                text: index === 0 ? (sheet.live ? "smb://" + sheet.selected + "/Sensus" : sheet.selected) : index === 1 ? "files" : sheet.password
++                                textFormat: Text.PlainText
++                                color: index === 2 ? "#ffac5f" : "#ffffff"
++                                font.pixelSize: index === 0 ? 24 : 27
++                                font.letterSpacing: index === 2 ? 2 : 0
++                            }
++                        }
++                    }
++                }
++            }
++            Text {
++                visible: !sheet.compact && (sheet.ready || sheet.live)
++                width: parent.width; wrapMode: Text.WordWrap; color: "#bbb"; font.pixelSize: 22
++                text: sheet.live ? "Keep Files open. Leaving this screen ends sharing."
++                    : "Select the IP on your phone’s network. SMB signs the data without encrypting it."
++            }
++            Row {
++                spacing: 14
++                anchors.right: parent.right
++                Button {
++                    objectName: "shareCancel"
++                    visible: !sheet.live && !sheet.waiting
++                    label: sheet.mode === "error" ? "OK" : "Cancel"
++                    onTapped: sheet.reset()
++                }
++                Button {
++                    objectName: "nextIp"; label: "Next IP"
++                    visible: sheet.ready && sheet.addresses.length > 1
++                    onTapped: sheet.current = (sheet.current + 1) % sheet.addresses.length
++                }
++                Button {
++                    objectName: "shareStart"; visible: sheet.ready
++                    label: "Start"; base: "#96501f"
++                    onTapped: { sheet.mode = "starting"; sheet.command("share\n" + sheet.selected); }
++                }
++                Button {
++                    objectName: "shareStop"; visible: sheet.live || sheet.waiting
++                    label: "Stop sharing"; width: 216; base: "#99392f"; live: sheet.mode !== "stopping"
++                    onTapped: { sheet.mode = "stopping"; sheet.password = ""; sheet.command("stop"); }
++                }
++            }
++        }
++    }
++}
+diff --git a/apps/files/qml/main.qml b/apps/files/qml/main.qml
+index 95f1933..ce3e654 100644
+--- a/apps/files/qml/main.qml
++++ b/apps/files/qml/main.qml
+@@ -49,8 +49,17 @@ Item {
+     onReplyChanged: if (reply !== "") take(JSON.parse(reply))
+
+     function take(r) {
++        if (r.is === "network" || r.is === "share") {
++            share.take(r);
++            if (r.password) reply = "";
++            return;
++        }
+         if (r.is === "places") {
+-            if (usbRequest) {
++            // A job refreshes free space after completion. Keep the picker
++            // open if the mounts have not changed while that reply was in flight.
++            var nextSticks = r.rows.filter(function (p) { return p.kind === "usb"; });
++            if (usbRequest && (nextSticks.length !== sticks.length ||
++                    nextSticks.some(function (s, i) { return s.path !== sticks[i].path; }))) {
+                 usbRequest = null;
+                 say("USB sticks changed. Choose the destination again.");
+             }
+@@ -246,7 +255,7 @@ Item {
+                 Text {
+                     width: parent.width
+                     text: root.view ? root.size(root.view.bytes) + (root.view.date ? ", " + root.view.date : "")
+-                        : root.path === "" ? "USB sticks and the unit's own folders"
++                        : root.path === "" ? "Unit and USB"
+                         : root.space !== "" && root.path === root.entry ? root.space + (root.into ? "" : ", view only") : root.path + (root.into || root.loading ? "" : ", view only")
+                     textFormat: Text.PlainText; elide: Text.ElideLeft; color: "#a0a0a0"; font.pixelSize: 22
+                 }
+@@ -256,6 +265,12 @@ Item {
+                 anchors.right: parent.right; anchors.rightMargin: 10
+                 y: 8
+                 spacing: 10
++                Button {
++                    objectName: "shareTree"
++                    visible: root.path === "" && !root.carry
++                    width: 176; label: "Share tree"; base: "#394757"
++                    onTapped: share.begin()
++                }
+                 Button {
+                     objectName: "treeUsb"
+                     visible: root.path === "" && !root.carry
+@@ -473,6 +488,10 @@ Item {
+             part: root.job && root.job.what !== "tree" ? root.job.permille / 1000 : -1
+             Button { objectName: "stop"; label: "Stop"; onTapped: root.asked("stop") }
+         }
++        Share {
++            id: share
++            onCommand: root.asked(arguments[0])
++        }
+         Panel {
+             id: notice
+             objectName: "notice"
+diff --git a/apps/files/share/Cargo.toml b/apps/files/share/Cargo.toml
+new file mode 100644
+index 0000000..6c85e59
+--- /dev/null
++++ b/apps/files/share/Cargo.toml
+@@ -0,0 +1,14 @@
++[package]
++name = "sensus-share"
++version = "0.1.0"
++edition = "2021"
++license = "MIT"
++publish = false
++
++[dependencies]
++hmac = { version = "0.12.1", default-features = false }
++md-5 = { version = "0.10.6", default-features = false }
++md4 = { version = "0.10.2", default-features = false }
++sha2 = { version = "0.10.9", default-features = false, features = ["force-soft"] }
++subtle = { version = "2.6", default-features = false }
++zeroize = { version = "1.8", default-features = false, features = ["alloc"] }
+diff --git a/apps/files/share/examples/fixture.rs b/apps/files/share/examples/fixture.rs
+new file mode 100644
+index 0000000..b20df56
+--- /dev/null
++++ b/apps/files/share/examples/fixture.rs
+@@ -0,0 +1,97 @@
++// SPDX-License-Identifier: MIT
++//! Loopback only, for protocol tests. No host files are served.
++use sensus_share::{Catalog, Entry, Session, MAX_FRAME};
++use std::{
++    io::{self, Read, Write},
++    net::{TcpListener, TcpStream},
++    time::Duration,
++};
++struct Fixture;
++fn wide(s: &str) -> Vec<u16> {
++    s.encode_utf16().collect()
++}
++fn row(name: &str, dir: bool, size: u64) -> Entry {
++    Entry {
++        name: wide(name),
++        dir,
++        size,
++        modified: 133700000000000000,
++        ..Default::default()
++    }
++}
++impl Catalog for Fixture {
++    type Cursor = std::vec::IntoIter<Result<Entry, u32>>;
++    fn stat(&self, p: &[u16]) -> Result<Entry, u32> {
++        let (parent, leaf) = String::from_utf16_lossy(p)
++            .rsplit_once('\\')
++            .map(|(p, n)| (wide(if p.is_empty() { "\\" } else { p }), wide(n)))
++            .unwrap();
++        self.list(&parent)?
++            .flatten()
++            .find(|e| e.name == leaf)
++            .ok_or(sensus_share::NO_FILE)
++    }
++    fn list(&self, p: &[u16]) -> Result<Self::Cursor, u32> {
++        let rows = match &String::from_utf16_lossy(p)[..] {
++            "\\" => vec![
++                row("SD", true, 0),
++                row("UH10", true, 0),
++                row("HDD3", true, 0),
++            ],
++            "\\SD" => vec![row("navegação 🚙.ini", false, 133), row("empty", true, 0)],
++            "\\SD\\empty" => vec![],
++            "\\HDD3" => (0..5011)
++                .map(|i| row(&format!("item-{i:04}.dat"), false, 9_000_000_000))
++                .collect(),
++            _ => return Err(sensus_share::NO_FILE),
++        };
++        Ok(rows.into_iter().map(Ok).collect::<Vec<_>>().into_iter())
++    }
++}
++fn serve(mut s: TcpStream) -> io::Result<()> {
++    s.set_read_timeout(Some(Duration::from_secs(15)))?;
++    let mut rng = std::fs::File::open("/dev/urandom")?;
++    let mut nonce = [0; 16];
++    rng.read_exact(&mut nonce)?;
++    let mut session = Session::new(
++        [1; 16],
++        nonce,
++        116444736000000000 + std::time::UNIX_EPOCH.elapsed().unwrap().as_secs() * 10_000_000,
++    );
++    while !session.closed() {
++        let mut n = [0; 4];
++        s.read_exact(&mut n)?;
++        let n = u32::from_be_bytes(n) as usize;
++        if n > MAX_FRAME {
++            break;
++        }
++        let mut packet = vec![0; n];
++        s.read_exact(&mut packet)?;
++        let result = session.handle(&packet, "fixture-only", &Fixture);
++        if std::env::var_os("TRACE").is_some() {
++            eprintln!(
++                "op {:?} status {:?}",
++                packet.get(12),
++                result.as_ref().map(|r| r.get(8..12))
++            )
++        }
++        let Ok(b) = result else { break };
++        if !b.is_empty() {
++            s.write_all(&(b.len() as u32).to_be_bytes())?;
++            s.write_all(&b)?
++        }
++    }
++    if session.closed() {
++        s.set_read_timeout(Some(Duration::from_millis(1500)))?;
++        let _ = s.read(&mut [0; 1]);
++    }
++    Ok(())
++}
++fn main() -> io::Result<()> {
++    let l = TcpListener::bind("127.0.0.1:0")?;
++    println!("{}", l.local_addr()?.port());
++    for s in l.incoming().flatten() {
++        let _ = serve(s);
++    }
++    Ok(())
++}
+diff --git a/apps/files/share/src/auth.rs b/apps/files/share/src/auth.rs
+new file mode 100644
+index 0000000..f0ea480
+--- /dev/null
++++ b/apps/files/share/src/auth.rs
+@@ -0,0 +1,203 @@
++// SPDX-License-Identifier: MIT
++//! A single local, disposable account. No OS login, guest fallback, password store,
++//! hashes from callers, credential logging or domain forwarding. MS-NLMP 3.3.2,
++//! MS-SMB2 3.1.4.1. Keys are only for the current transport.
++use crate::wire::*;
++use alloc::vec;
++use hmac::{Hmac, Mac};
++use md4::{Digest, Md4};
++use md5::Md5;
++use sha2::Sha256;
++use subtle::ConstantTimeEq;
++use zeroize::{Zeroize, Zeroizing};
++
++pub type Secret = Zeroizing<[u8; 16]>;
++pub fn sign(key: &Secret, msg: &[u8]) -> [u8; 16] {
++    let mut h = Hmac::<Sha256>::new_from_slice(key.as_ref()).unwrap();
++    h.update(&msg[..48]);
++    h.update(&[0; 16]);
++    h.update(&msg[64..]);
++    h.finalize().into_bytes()[..16].try_into().unwrap()
++}
++fn mac(k: &[u8], parts: &[&[u8]]) -> Secret {
++    let mut h = Hmac::<Md5>::new_from_slice(k).unwrap();
++    for p in parts {
++        h.update(p)
++    }
++    Zeroizing::new(h.finalize().into_bytes().into())
++}
++
++const NTLM: &[u8] = b"NTLMSSP\0";
++const MECH: &[u8] = b"\x06\x0a\x2b\x06\x01\x04\x01\x82\x37\x02\x02\x0a";
++fn der(tag: u8, data: &[u8]) -> Bytes {
++    let mut v = vec![tag];
++    if data.len() < 128 {
++        v.push(data.len() as u8)
++    } else if data.len() < 256 {
++        v.extend([0x81, data.len() as u8])
++    } else {
++        v.push(0x82);
++        v.extend((data.len() as u16).to_be_bytes())
++    }
++    v.extend_from_slice(data);
++    v
++}
++pub fn offer() -> Bytes {
++    let mut data = b"\x06\x06\x2b\x06\x01\x05\x05\x02".to_vec();
++    data.extend(der(0xa0, &der(0x30, &der(0xa0, &der(0x30, MECH)))));
++    der(0x60, &data)
++}
++fn spnego(challenge: Option<&[u8]>) -> Bytes {
++    let mut seq = der(0xa0, &[10, 1, challenge.is_some() as u8]);
++    if let Some(c) = challenge {
++        seq.extend(der(0xa1, MECH));
++        seq.extend(der(0xa2, &der(4, c)))
++    }
++    der(0xa1, &der(0x30, &seq))
++}
++// Extract only a definite-length OCTET STRING, preserving exact transcript bytes for MIC validation.
++fn token(b: &[u8]) -> Result<&[u8]> {
++    if b.len() > 8192 {
++        return Err(LOGON);
++    }
++    if b.starts_with(NTLM) {
++        return Ok(b);
++    }
++    let start = b.windows(8).position(|s| s == NTLM).ok_or(LOGON)?;
++    for n in 2..=4 {
++        if start < n || b[start - n] != 4 {
++            continue;
++        }
++        let l = &b[start - n + 1..start];
++        let len = match l {
++            [a] if *a < 128 => *a as usize,
++            [129, a] => *a as usize,
++            [130, a, z] => u16::from_be_bytes([*a, *z]) as usize,
++            _ => continue,
++        };
++        if len >= 12 {
++            return part(b, start, len);
++        }
++    }
++    Err(LOGON)
++}
++
++fn field(b: &[u8], i: usize) -> Result<&[u8]> {
++    let len = word(b, i)? as usize;
++    if len == 0 {
++        return Ok(&[]);
++    }
++    let at = dword(b, i + 4)? as usize;
++    if at < 64 {
++        return Err(LOGON);
++    }
++    part(b, at, len)
++}
++fn add(b: &mut Bytes, pos: usize, bytes: &[u8]) {
++    let offset = b.len() as u32;
++    set16(b, pos, bytes.len() as u16);
++    set16(b, pos + 2, bytes.len() as u16);
++    set32(b, pos + 4, offset);
++    b.extend_from_slice(bytes);
++}
++pub struct Pending {
++    first: Bytes,
++    second: Bytes,
++    raw: bool,
++}
++impl Pending {
++    pub fn begin(request: &[u8], nonce: [u8; 8], now: u64) -> Result<(Self, Bytes)> {
++        let first = token(request)?;
++        if dword(first, 8)? != 1 || dword(first, 12)? & 0x80201 != 0x80201 {
++            return Err(LOGON);
++        }
++        let mut second = vec![0; 56];
++        second[..8].copy_from_slice(NTLM);
++        set32(&mut second, 8, 2);
++        // Unicode, NTLMv2, extended session security, target information. No KEY_EXCH.
++        let flags = (dword(first, 12)? & 0xa2088211) | 0x00820004;
++        set32(&mut second, 20, flags);
++        second[24..32].copy_from_slice(&nonce);
++        second[48..56].copy_from_slice(&[6, 1, 0xb1, 0x1d, 0, 0, 0, 15]);
++        add(&mut second, 12, &unicode("SENSUS"));
++        let mut av = Bytes::new();
++        for (k, v) in [
++            (2u16, unicode("WORKGROUP")),
++            (1, unicode("SENSUS")),
++            (3, unicode("sensus")),
++            (7, now.to_le_bytes().to_vec()),
++        ] {
++            av.extend(k.to_le_bytes());
++            av.extend((v.len() as u16).to_le_bytes());
++            av.extend(v)
++        }
++        av.extend([0; 4]);
++        add(&mut second, 40, &av);
++        let raw = request.starts_with(NTLM);
++        let out = if raw {
++            second.clone()
++        } else {
++            spnego(Some(&second))
++        };
++        Ok((
++            Self {
++                first: first.to_vec(),
++                second,
++                raw,
++            },
++            out,
++        ))
++    }
++    pub fn finish(self, request: &[u8], password: &str) -> Result<(Secret, Bytes)> {
++        let t = token(request)?;
++        if dword(t, 8)? != 3 || dword(t, 60)? & 0x40000001 != 1 {
++            return Err(LOGON);
++        }
++        let id = field(t, 36)?;
++        if !id.eq_ignore_ascii_case(&unicode("FILES")) {
++            return Err(LOGON);
++        }
++        let domain = field(t, 28)?;
++        let nt = field(t, 20)?;
++        if domain.len() > 512
++            || domain.len() % 2 != 0
++            || nt.len() < 48
++            || nt[16..20] != [1, 1, 0, 0]
++        {
++            return Err(LOGON);
++        }
++        let mut pw = Zeroizing::new(unicode(password));
++        let hash: Secret = Zeroizing::new(Md4::digest(pw.as_slice()).into());
++        pw.zeroize();
++        let response = mac(hash.as_ref(), &[&unicode("FILES"), domain]);
++        let proof = mac(response.as_ref(), &[&self.second[24..32], &nt[16..]]);
++        if !bool::from(proof.as_slice().ct_eq(&nt[..16])) {
++            return Err(LOGON);
++        }
++        let key = mac(response.as_ref(), &[proof.as_ref()]);
++        // A MIC, if present, covers all three raw authentication messages.
++        let mut start = t.len();
++        for i in [12, 20, 28, 36, 44, 52] {
++            if word(t, i)? > 0 {
++                start = start.min(dword(t, i + 4)? as usize)
++            }
++        }
++        let offset = if start >= 88 { 72 } else { 64 };
++        if start >= offset + 16 {
++            let mic = mac(
++                key.as_ref(),
++                &[
++                    &self.first,
++                    &self.second,
++                    &t[..offset],
++                    &[0; 16],
++                    &t[offset + 16..],
++                ],
++            );
++            if !bool::from(mic.as_slice().ct_eq(&t[offset..offset + 16])) {
++                return Err(LOGON);
++            }
++        }
++        Ok((key, if self.raw { vec![] } else { spnego(None) }))
++    }
++}
+diff --git a/apps/files/share/src/catalog.rs b/apps/files/share/src/catalog.rs
+new file mode 100644
+index 0000000..ca4772f
+--- /dev/null
++++ b/apps/files/share/src/catalog.rs
+@@ -0,0 +1,334 @@
++// SPDX-License-Identifier: MIT
++//! No file or stream primitives on this interface. The phone can only ask for
++//! names and attributes. All client paths are relative to the share root.
++use crate::wire::*;
++use alloc::{vec, vec::Vec};
++use core::iter::Peekable;
++
++#[derive(Default, Clone)]
++pub struct Entry {
++    pub name: Vec<u16>,
++    pub dir: bool,
++    pub size: u64,
++    pub created: u64,
++    pub accessed: u64,
++    pub modified: u64,
++}
++pub trait Catalog {
++    type Cursor: Iterator<Item = Result<Entry>>;
++    fn capacity(&self, _path: &[u16]) -> Option<u64> {
++        None
++    }
++    fn stat(&self, path: &[u16]) -> Result<Entry>;
++    fn list(&self, path: &[u16]) -> Result<Self::Cursor>;
++}
++
++const SEP: u16 = 92;
++fn valid(s: &[u16]) -> bool {
++    !s.is_empty()
++        && s.len() <= 255
++        && !matches!(s.last(), Some(32 | 46))
++        && !s
++            .iter()
++            .any(|&c| c < 32 || (c < 128 && b"\\/:*?\"<>|".contains(&(c as u8))))
++        && char::decode_utf16(s.iter().copied()).all(|c| c.is_ok())
++}
++fn removable(s: &[u16]) -> bool {
++    s.len() > 2
++        && matches!(s[0], 85 | 117)
++        && matches!(s[1], 72 | 104)
++        && s[2..].iter().all(|c| (48..58).contains(c))
++}
++
++pub fn path(relative: &[u16]) -> Result<Vec<u16>> {
++    if relative.len() > 258 {
++        return Err(INVALID);
++    }
++    let mut p = vec![SEP];
++    if !relative.is_empty() {
++        for (i, s) in relative.split(|&c| c == SEP).enumerate() {
++            if !valid(s) || (i == 0 && removable(s)) {
++                return Err(DENIED);
++            }
++        }
++        p.extend(relative);
++    }
++    Ok(p)
++}
++fn stable_id(parent: &[u16], name: &[u16]) -> u64 {
++    // A deterministic file ID for clients which cache directory entries.
++    let slash = [SEP];
++    let middle = if parent.len() > 1 && !name.is_empty() {
++        &slash[..]
++    } else {
++        &[]
++    };
++    parent
++        .iter()
++        .chain(middle)
++        .chain(name)
++        .fold(0xcbf29ce484222325u64, |h, c| {
++            (h ^ *c as u64).wrapping_mul(0x100000001b3)
++        })
++        .max(2)
++}
++fn matches(filter: &[u16], name: &[u16]) -> bool {
++    filter.is_empty()
++        || filter == [42]
++        || filter == [42, 46, 42]
++        || (filter.len() == name.len()
++            && filter.iter().zip(name).all(|(&a, &b)| {
++                a == b || (a < 128 && b < 128 && (a as u8).eq_ignore_ascii_case(&(b as u8)))
++            }))
++}
++pub const MASK: u32 = 0x001200a9; // list, traverse, read attributes, read control, synchronize
++impl Entry {
++    fn times(&self, b: &mut [u8]) {
++        for (i, t) in [self.created, self.accessed, self.modified, self.modified]
++            .iter()
++            .enumerate()
++        {
++            set64(b, i * 8, if *t == 0 { self.modified } else { *t });
++        }
++    }
++    fn attrs(&self) -> u32 {
++        if self.dir {
++            0x11
++        } else {
++            1
++        }
++    }
++    fn sizes(&self, b: &mut [u8]) {
++        set64(b, 0, (self.size.saturating_add(4095)) & !4095);
++        set64(b, 8, self.size)
++    }
++    pub fn details(&self, b: &mut [u8]) {
++        self.times(b);
++        self.sizes(&mut b[32..]);
++        set32(b, 48, self.attrs())
++    }
++    fn directory_row(&self, kind: u8, parent: &[u16]) -> Result<Bytes> {
++        let start = match kind {
++            1 => 64,
++            2 => 68,
++            3 => 94,
++            12 => 12,
++            37 => 104,
++            38 => 80,
++            _ => return Err(UNSUPPORTED),
++        };
++        let bytes = self.name.len() * 2;
++        let mut b = vec![0; (start + bytes + 7) & !7];
++        if kind == 12 {
++            set32(&mut b, 8, bytes as u32)
++        } else {
++            self.times(&mut b[8..]);
++            set64(&mut b, 40, self.size);
++            set64(&mut b, 48, self.size.saturating_add(4095) & !4095);
++            set32(&mut b, 56, self.attrs());
++            set32(&mut b, 60, bytes as u32);
++            if matches!(kind, 37 | 38) {
++                set64(&mut b, start - 8, stable_id(parent, &self.name))
++            }
++        }
++        for (i, &c) in self.name.iter().enumerate() {
++            set16(&mut b, start + 2 * i, c)
++        }
++        Ok(b)
++    }
++}
++
++pub struct Handle<C: Iterator<Item = Result<Entry>>> {
++    pub id: u64,
++    pub path: Vec<u16>,
++    pub entry: Entry,
++    cursor: Option<Peekable<C>>,
++    filter: Vec<u16>,
++    pub pipe: Option<Bytes>,
++}
++impl<C: Iterator<Item = Result<Entry>>> Handle<C> {
++    pub fn new(id: u64, path: Vec<u16>, entry: Entry, pipe: bool) -> Self {
++        Self {
++            id,
++            path,
++            entry,
++            cursor: None,
++            filter: Vec::new(),
++            pipe: pipe.then(Vec::new),
++        }
++    }
++    pub fn list(&mut self, d: &impl Catalog<Cursor = C>, q: &[u8]) -> Result<Bytes> {
++        if !self.entry.dir || self.pipe.is_some() {
++            return Err(0xc0000103);
++        }
++        if self.path.len() + 2 > 259 {
++            return Err(0xc0000106);
++        }
++        let flags = q[67];
++        let kind = q[66];
++        let limit = (dword(q, 92)? as usize).min(65536);
++        if self.cursor.is_none() || flags & 0x11 != 0 {
++            self.filter = name(q, 88, 96)?;
++            self.cursor = Some(d.list(&self.path)?.peekable());
++        }
++        let c = self.cursor.as_mut().ok_or(INVALID)?;
++        let mut rows = Vec::new();
++        let mut last = None;
++        while let Some(item) = c.peek() {
++            let e = item.as_ref().map_err(|&e| e)?;
++            if valid(&e.name)
++                && !(self.path.len() == 1 && removable(&e.name))
++                && matches(&self.filter, &e.name)
++            {
++                let row = e.directory_row(kind, &self.path)?;
++                if rows.len() + row.len() > limit {
++                    if rows.is_empty() {
++                        return Err(SMALL);
++                    }
++                    break;
++                }
++                let at = rows.len();
++                if let Some(i) = last {
++                    set32(&mut rows, i, (at - i) as u32)
++                }
++                last = Some(at);
++                rows.extend(row);
++                c.next();
++                if flags & 2 != 0 {
++                    break;
++                }
++            } else {
++                c.next();
++            }
++        }
++        if rows.is_empty() {
++            return Err(0x80000006);
++        }
++        variable(rows, limit)
++    }
++
++    pub fn info(&self, q: &[u8], d: &impl Catalog<Cursor = C>) -> Result<Bytes> {
++        let limit = dword(q, 68)? as usize;
++        let (kind, class) = (q[66], q[67]);
++        let e = &self.entry;
++        let data = if kind == 2 {
++            volume(class, || d.capacity(&self.path))?
++        } else if kind == 1 {
++            // FILE_ALL_INFORMATION and its fixed-size components, MS-FSCC.
++            let mut all = vec![0; 100];
++            e.times(&mut all);
++            set32(&mut all, 32, e.attrs());
++            e.sizes(&mut all[40..]);
++            set32(&mut all, 56, 1);
++            all[61] = e.dir as u8;
++            set64(&mut all, 64, stable_id(&self.path, &[]));
++            set32(&mut all, 76, MASK);
++            set32(&mut all, 96, (self.path.len() * 2) as u32);
++            all.extend(self.path.iter().flat_map(|c| c.to_le_bytes()));
++            match class {
++                4 => all[..40].to_vec(),
++                5 => all[40..64].to_vec(),
++                6 => all[64..72].to_vec(),
++                7 => all[72..76].to_vec(),
++                8 => all[76..80].to_vec(),
++                9 => all[96..].to_vec(),
++                14 => all[80..88].to_vec(),
++                16 => all[88..92].to_vec(),
++                17 => all[92..96].to_vec(),
++                18 => all,
++                21 => return Err(0xc0000225), // STATUS_NOT_FOUND, no alternate name
++                22 if e.dir => return Err(0xc0000011),
++                22 => {
++                    let mut m = vec![0; 24];
++                    set32(&mut m, 4, 14);
++                    set64(&mut m, 8, e.size);
++                    set64(&mut m, 16, e.size.saturating_add(4095) & !4095);
++                    m.extend(unicode("::$DATA"));
++                    m
++                }
++                34 => {
++                    let mut m = vec![0; 56];
++                    e.details(&mut m);
++                    m
++                }
++                35 => {
++                    let mut m = vec![0; 8];
++                    set32(&mut m, 0, e.attrs());
++                    m
++                }
++                _ => return Err(0xc0000003),
++            }
++        } else {
++            return Err(UNSUPPORTED);
++        };
++        variable(data, limit)
++    }
++}
++fn volume(class: u8, capacity: impl FnOnce() -> Option<u64>) -> Result<Bytes> {
++    let mut b = match class {
++        1 => vec![0; 18],
++        3 => vec![0; 24],
++        4 => vec![0; 8],
++        5 => vec![0; 12],
++        7 => vec![0; 32],
++        11 => vec![0; 28],
++        _ => return Err(0xc0000003),
++    };
++    match class {
++        1 => {
++            set32(&mut b, 8, 0x53454e53);
++            set32(&mut b, 12, 12);
++            b.extend(unicode("Sensus"))
++        }
++        3 | 7 => {
++            let n = b.len();
++            set64(&mut b, 0, capacity().unwrap_or(0) / 4096);
++            set32(&mut b, n - 8, 8);
++            set32(&mut b, n - 4, 512)
++        }
++        4 => {
++            set32(&mut b, 0, 7);
++            set32(&mut b, 4, 0x12)
++        }
++        5 => {
++            set32(&mut b, 0, 0x80006);
++            set32(&mut b, 4, 255);
++            set32(&mut b, 8, 8);
++            b.extend(unicode("CEFS"))
++        }
++        11 => {
++            for i in [0, 4, 8, 12] {
++                set32(&mut b, i, 512)
++            }
++        }
++        _ => (),
++    }
++    Ok(b)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    #[test]
++    fn only_internal_relative_names() {
++        for s in [
++            r"..\HDD",
++            r"SD\..\Windows",
++            r".\X",
++            r"\Windows",
++            "/",
++            "SD:foo",
++            "SD\0a",
++            "UH10",
++            r"uh1\disk",
++            "SD. ",
++            "*",
++            r"SD\\bad",
++        ] {
++            assert!(path(&s.encode_utf16().collect::<Vec<_>>()).is_err(), "{s}");
++        }
++        assert!(path(&[97; 259]).is_err());
++        assert_eq!(path(&[]).unwrap(), vec![92]);
++        assert!(path(&"SD\\Año 😀".encode_utf16().collect::<Vec<_>>()).is_ok());
++    }
++}
+diff --git a/apps/files/share/src/lib.rs b/apps/files/share/src/lib.rs
+new file mode 100644
+index 0000000..da71265
+--- /dev/null
++++ b/apps/files/share/src/lib.rs
+@@ -0,0 +1,499 @@
++// SPDX-License-Identifier: MIT
++//! Small, bounded SMB 2.0.2 / 2.1 directory server for Files. No socket code or
++//! Windows APIs here. Catalog exposes only directory and volume metadata.
++//! Wire layouts: [MS-SMB2] 2.2, [MS-FSCC] 2.4/2.5, [MS-SRVS] 3.1.4.8.
++#![no_std]
++extern crate alloc;
++mod auth;
++mod catalog;
++mod rpc;
++mod wire;
++use alloc::{string::String, vec, vec::Vec};
++use auth::{Pending, Secret};
++use catalog::Handle;
++pub use catalog::{Catalog, Entry};
++use subtle::ConstantTimeEq;
++use wire::*;
++pub use wire::{DENIED, NO_FILE};
++pub use zeroize::Zeroizing;
++
++pub const MAX_FRAME: usize = 131072;
++const MORE: u32 = 0xc0000016;
++const DISK: u32 = 1;
++const IPC: u32 = 2;
++const SIGNED: u32 = 8;
++const RELATED: u32 = 4;
++
++// 80 bits from the OS random generator. Lowercase avoids keyboard case switches.
++pub fn password(seed: [u8; 16]) -> Zeroizing<String> {
++    let alphabet = b"abcdefghijkmnpqrstuvwxyz23456789";
++    Zeroizing::new(
++        seed.iter()
++            .map(|x| alphabet[(x & 31) as usize] as char)
++            .collect(),
++    )
++}
++pub struct Session<C: Iterator<Item = Result<Entry>>> {
++    guid: [u8; 16],
++    nonce: [u8; 8],
++    id: u64,
++    now: u64,
++    offer: Option<Bytes>,
++    dialect: u16,
++    pending: Option<Pending>,
++    key: Option<Secret>,
++    handles: Vec<Handle<C>>,
++    next_id: u64,
++    trees: u32,
++    latest: u64,
++    received: u64,
++    closed: bool,
++    failed: bool,
++}
++fn sized(size: u16) -> Bytes {
++    let mut b = vec![0; (size & !1) as usize];
++    set16(&mut b, 0, size);
++    b
++}
++fn file_id(q: &[u8], pos: usize, prev: Option<u64>) -> Result<u64> {
++    let id = quad(q, pos)?;
++    if quad(q, pos + 8)? != id {
++        return Err(CLOSED);
++    }
++    if id == u64::MAX {
++        prev.ok_or(CLOSED)
++    } else {
++        Ok(id)
++    }
++}
++impl<C: Iterator<Item = Result<Entry>>> Session<C> {
++    /// guid is fresh per share. Random must be independent for every connection.
++    pub fn new(guid: [u8; 16], random: [u8; 16], now: u64) -> Self {
++        Self {
++            guid,
++            nonce: random[..8].try_into().unwrap(),
++            id: u64::from_le_bytes(random[8..].try_into().unwrap()) >> 1 | 1,
++            now,
++            offer: None,
++            dialect: 0,
++            pending: None,
++            key: None,
++            handles: Vec::new(),
++            next_id: 1,
++            trees: 0,
++            latest: 0,
++            received: 0,
++            closed: false,
++            failed: false,
++        }
++    }
++    pub fn connected(&self) -> bool {
++        self.key.is_some() && !self.closed
++    }
++    pub fn closed(&self) -> bool {
++        self.closed
++    }
++    pub fn failed_login(&self) -> bool {
++        self.failed
++    }
++
++    fn negotiate(&mut self, dialect: u16) -> Bytes {
++        if dialect != 0x2ff {
++            self.dialect = dialect
++        }
++        let mut b = sized(65);
++        set16(&mut b, 2, 3); // signing enabled and required
++        set16(&mut b, 4, dialect);
++        b[8..24].copy_from_slice(&self.guid);
++        for i in [28, 32, 36] {
++            set32(&mut b, i, 65536)
++        }
++        set64(&mut b, 40, self.now);
++        let token = auth::offer();
++        set16(&mut b, 56, 128);
++        set16(&mut b, 58, token.len() as u16);
++        b.extend(token);
++        b
++    }
++    fn setup(&mut self, q: &[u8], pw: &str) -> Result<Bytes> {
++        let token = part(q, word(q, 76)? as usize, word(q, 78)? as usize)?;
++        let response = if let Some(pending) = self.pending.take() {
++            if quad(q, 40)? != self.id {
++                return Err(LOGON);
++            }
++            let (k, reply) = pending.finish(token, pw)?;
++            self.key = Some(k);
++            reply
++        } else {
++            if quad(q, 40)? != 0 {
++                return Err(LOGON);
++            }
++            let (p, b) = Pending::begin(token, self.nonce, self.now)?;
++            self.pending = Some(p);
++            b
++        };
++        let mut b = sized(9);
++        set16(&mut b, 4, 72);
++        set16(&mut b, 6, response.len() as u16);
++        b.extend(response);
++        Ok(b)
++    }
++    fn remember(&mut self, mid: u64) -> Result<()> {
++        if mid > self.latest {
++            self.received = self
++                .received
++                .checked_shl((mid - self.latest).min(64) as u32)
++                .unwrap_or(0);
++            self.latest = mid;
++        }
++        let distance = self.latest - mid;
++        if distance >= 64 || self.received & (1 << distance) != 0 {
++            return Err(DENIED);
++        }
++        self.received |= 1 << distance;
++        Ok(())
++    }
++
++    /// One Direct TCP payload, without the length prefix. On error drop the
++    /// transport. No state from a previous TCP connection may be reused.
++    pub fn handle(
++        &mut self,
++        mut packet: &[u8],
++        pw: &str,
++        d: &impl Catalog<Cursor = C>,
++    ) -> Result<Bytes> {
++        if self.closed || packet.len() > MAX_FRAME {
++            return Err(INVALID);
++        }
++        // Only the old multi-protocol greeting. No SMB1 session or file commands.
++        if self.dialect == 0 && packet.starts_with(b"\xffSMBr") {
++            let mut b = sized(64);
++            b[..4].copy_from_slice(b"\xfeSMB");
++            set16(&mut b, 4, 64);
++            set16(&mut b, 14, 1);
++            set32(&mut b, 16, 1);
++            let has = |tag: &[u8]| packet.windows(tag.len()).any(|s| s == tag);
++            let dialect = if has(b"SMB 2.???\0") {
++                0x2ff
++            } else if has(b"SMB 2.002\0") {
++                0x202
++            } else {
++                return Err(INVALID);
++            };
++            b.extend(self.negotiate(dialect));
++            return Ok(b);
++        }
++        let mut out = Bytes::new();
++        let (mut tree, mut prev, mut status) = (0, None, 0);
++        for index in 0..16 {
++            let next = dword(packet, 20)? as usize;
++            if next != 0 && (next % 8 != 0 || next >= packet.len()) {
++                return Err(INVALID);
++            }
++            let q = if next == 0 { packet } else { &packet[..next] };
++            if part(q, 0, 6)? != b"\xfeSMB\x40\x00" || q.len() < 66 {
++                return Err(INVALID);
++            }
++            let op = word(q, 12)?;
++            let flags = dword(q, 16)?;
++            let related = flags & RELATED != 0;
++            if flags & 3 != 0 || (related && index == 0) || (op < 2 && (index != 0 || next != 0)) {
++                return Err(INVALID);
++            }
++            if let Some(key) = self.key.as_ref() {
++                if op <= 1
++                    || flags & SIGNED == 0
++                    || !bool::from(q[48..64].ct_eq(&auth::sign(key, q)))
++                {
++                    return Err(DENIED);
++                }
++                if !related && quad(q, 40)? != self.id {
++                    return Err(DENIED);
++                }
++                if op != 12 {
++                    self.remember(quad(q, 24)?)?
++                }
++            } else if op > 1 {
++                return Err(DENIED);
++            }
++            if !related {
++                tree = dword(q, 36)?;
++                prev = None;
++                status = 0
++            }
++            let result = if status != 0 {
++                Err(status)
++            } else {
++                match op {
++                    0 if self.dialect == 0 => {
++                        let count = word(q, 66)? as usize;
++                        if count > 256 {
++                            return Err(INVALID);
++                        }
++                        let offered = part(q, 100, count * 2)?;
++                        // Retain only the public negotiation fields needed by clients
++                        // that validate the first exchange after signing starts.
++                        let mut original = part(q, 72, 20)?.to_vec();
++                        original.extend_from_slice(part(q, 68, 2)?);
++                        original.extend((count as u16).to_le_bytes());
++                        original.extend_from_slice(offered);
++                        self.offer = Some(original);
++                        let has = |v: u16| offered.chunks_exact(2).any(|a| a == v.to_le_bytes());
++                        if has(0x210) {
++                            Ok(self.negotiate(0x210))
++                        } else if has(0x202) {
++                            Ok(self.negotiate(0x202))
++                        } else {
++                            Err(UNSUPPORTED)
++                        }
++                    }
++                    1 if self.dialect != 0 => {
++                        let reply = self.setup(q, pw);
++                        if reply.is_err() {
++                            self.closed = true;
++                            self.failed = true;
++                            Err(LOGON)
++                        } else {
++                            if self.key.is_none() {
++                                status = MORE
++                            }
++                            reply
++                        }
++                    }
++                    0 | 1 => return Err(INVALID),
++                    12 => return Ok(Vec::new()), // no asynchronous operations to cancel
++                    _ => self.operation(op, q, &mut tree, &mut prev, d),
++                }
++            };
++            let body = result.unwrap_or_else(|code| {
++                status = code;
++                vec![9, 0, 0, 0, 0, 0, 0, 0, 0]
++            });
++            let mut header = sized(64);
++            header[..4].copy_from_slice(b"\xfeSMB");
++            set16(&mut header, 4, 64);
++            if self.dialect == 0x210 {
++                set16(&mut header, 6, word(q, 6)?)
++            }
++            set32(&mut header, 8, status);
++            set16(&mut header, 12, op);
++            set16(&mut header, 14, word(q, 14)?.clamp(1, 8));
++            set32(
++                &mut header,
++                16,
++                1 | (flags & RELATED) | if self.key.is_some() { SIGNED } else { 0 },
++            );
++            header[24..36].copy_from_slice(&q[24..36]);
++            set32(&mut header, 36, tree);
++            if op > 0 {
++                set64(&mut header, 40, self.id)
++            }
++            let start = out.len();
++            out.extend(header);
++            out.extend(body);
++            if next != 0 {
++                if self.closed {
++                    return Err(INVALID);
++                }
++                let aligned = (out.len() + 7) & !7;
++                out.resize(aligned, 0);
++                set32(&mut out, start + 20, (aligned - start) as u32)
++            }
++            if out.len() > MAX_FRAME * 2 {
++                return Err(INVALID);
++            }
++            if let Some(k) = &self.key {
++                let sig = auth::sign(k, &out[start..]);
++                out[start + 48..start + 64].copy_from_slice(&sig);
++            }
++            if next == 0 {
++                return Ok(out);
++            }
++            packet = &packet[next..];
++        }
++        Err(INVALID)
++    }
++    fn operation(
++        &mut self,
++        op: u16,
++        q: &[u8],
++        tree: &mut u32,
++        prev: &mut Option<u64>,
++        d: &impl Catalog<Cursor = C>,
++    ) -> Result<Bytes> {
++        match op {
++            2 => {
++                self.closed = true;
++                return Ok(sized(4));
++            }
++            3 => {
++                let unc = String::from_utf16(&name(q, 68, 72)?).map_err(|_| INVALID)?;
++                let (server, share) = unc
++                    .strip_prefix(r"\\")
++                    .and_then(|r| r.split_once('\\'))
++                    .ok_or(INVALID)?;
++                if server.is_empty() {
++                    return Err(INVALID);
++                }
++                let pipe = share.eq_ignore_ascii_case("IPC$");
++                if !pipe && !share.eq_ignore_ascii_case("Sensus") {
++                    return Err(0xc00000cc);
++                }
++                *tree = if pipe { IPC } else { DISK };
++                self.trees |= *tree;
++                let mut b = sized(16);
++                b[2] = if pipe { 2 } else { 1 };
++                set32(&mut b, 4, 0x30);
++                set32(&mut b, 12, if pipe { 0x12019f } else { catalog::MASK });
++                return Ok(b);
++            }
++            13 => return Ok(sized(4)),
++            _ => (),
++        }
++        if !matches!(*tree, DISK | IPC) || self.trees & *tree == 0 {
++            return Err(0xc00000c9);
++        }
++        let pipe = *tree == IPC;
++        match op {
++            4 => {
++                self.handles.retain(|h| h.pipe.is_some() != pipe);
++                self.trees &= !*tree;
++                return Ok(sized(4));
++            }
++            5 => {
++                if self.handles.len() >= 32 {
++                    return Err(0xc000009a);
++                }
++                let mask = dword(q, 88)?;
++                let options = dword(q, 104)?;
++                if dword(q, 100)? != 1 || options & 0x1000 != 0 {
++                    return Err(DENIED);
++                }
++                let rel = name(q, 108, 120)?;
++                let (path, e) = if pipe {
++                    if !String::from_utf16_lossy(&rel).eq_ignore_ascii_case("srvsvc") {
++                        return Err(NO_FILE);
++                    }
++                    (rel, Entry::default())
++                } else {
++                    if mask & !(catalog::MASK | 0x82000000) != 0 {
++                        return Err(DENIED);
++                    }
++                    let p = catalog::path(&rel)?;
++                    let e = if rel.is_empty() {
++                        Entry {
++                            dir: true,
++                            ..Entry::default()
++                        }
++                    } else {
++                        d.stat(&p)?
++                    };
++                    if options & 1 != 0 && !e.dir {
++                        return Err(0xc0000103);
++                    }
++                    if options & 64 != 0 && e.dir {
++                        return Err(0xc00000ba);
++                    }
++                    (p, e)
++                };
++                let id = self.next_id;
++                self.next_id += 1;
++                *prev = Some(id);
++                let mut b = sized(89);
++                set32(&mut b, 4, 1);
++                e.details(&mut b[8..]);
++                set64(&mut b, 64, id);
++                set64(&mut b, 72, id);
++                self.handles.push(Handle::new(id, path, e, pipe));
++                return Ok(b);
++            }
++            8 | 9 if !pipe => return Err(DENIED),
++            11 if dword(q, 68)? == 0x00140204 => {
++                let input = part(q, dword(q, 88)? as usize, dword(q, 92)? as usize)?;
++                if self.offer.as_deref() != Some(input) {
++                    self.closed = true;
++                    return Err(DENIED);
++                }
++                let mut data = vec![0; 24];
++                data[4..20].copy_from_slice(&self.guid);
++                set16(&mut data, 20, 3);
++                set16(&mut data, 22, self.dialect);
++                return ioctl(q, &data);
++            }
++            11 if dword(q, 68)? != 0x11c017 || !pipe => return Err(0xc0000010),
++            17 => return Err(DENIED),
++            _ => (),
++        }
++        let at = match op {
++            6 | 7 | 11 | 14 => 72,
++            8 | 9 => 80,
++            16 => 88,
++            _ => return Err(UNSUPPORTED),
++        };
++        let id = file_id(q, at, *prev)?;
++        let i = self
++            .handles
++            .iter()
++            .position(|h| h.id == id && h.pipe.is_some() == pipe)
++            .ok_or(CLOSED)?;
++        let h = &mut self.handles[i];
++        match op {
++            6 => {
++                let mut b = sized(60);
++                if word(q, 66)? & 1 != 0 {
++                    set16(&mut b, 2, 1);
++                    h.entry.details(&mut b[8..])
++                }
++                self.handles.swap_remove(i);
++                Ok(b)
++            }
++            7 => Ok(sized(4)),
++            14 => h.list(d, q),
++            16 => h.info(q, d),
++            // IPC$ only. These never address a disk, driver or real named pipe.
++            9 => {
++                let n = dword(q, 68)?;
++                let p = part(q, word(q, 66)? as usize, n as usize)?;
++                *h.pipe.as_mut().ok_or(DENIED)? = rpc::answer(p)?;
++                let mut b = sized(17);
++                set32(&mut b, 4, n);
++                Ok(b)
++            }
++            8 => {
++                let p = h.pipe.as_mut().ok_or(DENIED)?;
++                let n = p.len().min(dword(q, 68)? as usize);
++                if n == 0 {
++                    return Err(0xc0000011);
++                }
++                let mut b = sized(17);
++                b[2] = 80;
++                set32(&mut b, 4, n as u32);
++                b.extend(p.drain(..n));
++                Ok(b)
++            }
++            11 => {
++                let p = part(q, dword(q, 88)? as usize, dword(q, 92)? as usize)?;
++                let data = rpc::answer(p)?;
++                ioctl(q, &data)
++            }
++            _ => Err(UNSUPPORTED),
++        }
++    }
++}
++
++fn ioctl(q: &[u8], data: &[u8]) -> Result<Bytes> {
++    if data.len() > dword(q, 108)? as usize {
++        return Err(SMALL);
++    }
++    let mut b = sized(49);
++    b[4..24].copy_from_slice(&q[68..88]);
++    set32(&mut b, 24, 112);
++    set32(&mut b, 32, 112);
++    set32(&mut b, 36, data.len() as u32);
++    set32(&mut b, 40, 1);
++    b.extend(data);
++    Ok(b)
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/apps/files/share/src/rpc.rs b/apps/files/share/src/rpc.rs
+new file mode 100644
+index 0000000..c83ed3c
+--- /dev/null
++++ b/apps/files/share/src/rpc.rs
+@@ -0,0 +1,98 @@
++// SPDX-License-Identifier: MIT
++//! Only the in-memory srvsvc pipe. Clients browsing a server by address use
++//! NetrShareEnum level 1 before opening the disk tree. No system RPC calls.
++use crate::wire::*;
++
++fn put(b: &mut Bytes, words: &[u32]) {
++    for w in words {
++        b.extend(w.to_le_bytes())
++    }
++}
++fn text(b: &mut Bytes, msg: &str) {
++    let n = msg.len() as u32 + 1;
++    put(b, &[n, 0, n]);
++    b.extend(unicode(msg));
++    b.extend([0, 0]);
++    b.resize((b.len() + 3) & !3, 0)
++}
++pub fn answer(p: &[u8]) -> Result<Bytes> {
++    if part(p, 0, 2)? != [5, 0]
++        || word(p, 8)? as usize != p.len()
++        || word(p, 10)? != 0
++        || p[3] & 3 != 3
++    {
++        return Err(INVALID);
++    }
++    let mut b = part(p, 0, 16)?.to_vec();
++    b[3] = 3;
++    match p[2] {
++        11 => {
++            let count = part(p, 24, 1)?[0];
++            if !(1..=4).contains(&count) {
++                return Err(INVALID);
++            }
++            b[2] = 12;
++            put(&mut b, &[0x10b810b8, 1]);
++            b.extend(13u16.to_le_bytes());
++            b.extend(b"\\PIPE\\srvsvc\0");
++            b.push(0);
++            put(&mut b, &[count as u32]);
++            let mut pos = 28;
++            const SRVSVC: &[u8] =
++                b"\xc8\x4f\x32\x4b\x70\x16\xd3\x01\x12\x78\x5a\x47\xbf\x6e\xe1\x88\x03\x00\x00\x00";
++            const NDR: &[u8] =
++                b"\x04\x5d\x88\x8a\xeb\x1c\xc9\x11\x9f\xe8\x08\x00\x2b\x10\x48\x60\x02\x00\x00\x00";
++            for _ in 0..count {
++                let list = part(p, pos, 24)?;
++                let transfers = part(p, pos + 24, list[2] as usize * 20)?;
++                if &list[4..] == SRVSVC && transfers.chunks_exact(20).any(|t| t == NDR) {
++                    put(&mut b, &[0]);
++                    b.extend(NDR)
++                } else {
++                    put(&mut b, &[0x20002, 0, 0, 0, 0, 0])
++                }
++                pos += 24 + transfers.len();
++            }
++        }
++        0 if word(p, 22)? == 15 => {
++            b[2] = 2;
++            let at = if dword(p, 24)? == 0 {
++                28
++            } else {
++                let units = dword(p, 36)?;
++                if units > 256 {
++                    return Err(INVALID);
++                }
++                40 + ((units as usize * 2 + 3) & !3)
++            };
++            if dword(p, at)? != 1 || dword(p, at + 4)? != 1 {
++                return Err(UNSUPPORTED);
++            }
++            put(
++                &mut b,
++                &[
++                    0,
++                    word(p, 20)? as u32,
++                    1,
++                    1,
++                    0x20000,
++                    1,
++                    0x20004,
++                    1,
++                    0x20008,
++                    0,
++                    0x2000c,
++                ],
++            );
++            text(&mut b, "Sensus");
++            text(&mut b, "Folder tree");
++            put(&mut b, &[1, 0, 0]);
++            let n = b.len() - 24;
++            set32(&mut b, 16, n as u32)
++        }
++        _ => return Err(UNSUPPORTED),
++    }
++    let n = b.len();
++    set16(&mut b, 8, n as u16);
++    Ok(b)
++}
+diff --git a/apps/files/share/src/tests.rs b/apps/files/share/src/tests.rs
+new file mode 100644
+index 0000000..8666725
+--- /dev/null
++++ b/apps/files/share/src/tests.rs
+@@ -0,0 +1,138 @@
++// SPDX-License-Identifier: MIT
++use super::*;
++
++struct Empty;
++type Dir = core::iter::Empty<Result<Entry>>;
++impl Catalog for Empty {
++    type Cursor = Dir;
++    fn stat(&self, _: &[u16]) -> Result<Entry> {
++        Err(NO_FILE)
++    }
++    fn list(&self, _: &[u16]) -> Result<Dir> {
++        Ok(core::iter::empty())
++    }
++}
++fn session() -> Session<Dir> {
++    let mut s = Session::new([3; 16], [42; 16], 0);
++    s.key = Some(Zeroizing::new([5; 16]));
++    s.dialect = 0x210;
++    s.trees = DISK;
++    s
++}
++fn request(s: &Session<Dir>, op: u16, mid: u64, length: usize) -> Bytes {
++    let mut b = vec![0; length];
++    b[..6].copy_from_slice(b"\xfeSMB\x40\0");
++    set16(&mut b, 12, op);
++    set32(&mut b, 16, SIGNED);
++    set64(&mut b, 24, mid);
++    set32(&mut b, 36, DISK);
++    set64(&mut b, 40, s.id);
++    b
++}
++fn sign(s: &Session<Dir>, b: &mut [u8]) {
++    let signature = auth::sign(s.key.as_ref().unwrap(), b);
++    b[48..64].copy_from_slice(&signature)
++}
++#[test]
++fn authentication_required_before_catalog() {
++    let mut s = Session::new([0; 16], [1; 16], 0);
++    for op in [3, 5, 8, 9, 14, 16, 17] {
++        let q = request(&s, op, 1, 128);
++        assert_eq!(s.handle(&q, "", &Empty), Err(DENIED))
++    }
++    assert!(s.handles.is_empty());
++}
++#[test]
++fn signing_and_duplicate_protection() {
++    let mut s = session();
++    let mut echo = request(&s, 13, 9, 68);
++    assert_eq!(s.handle(&echo, "", &Empty), Err(DENIED));
++    sign(&s, &mut echo);
++    let mut changed = echo.clone();
++    changed[66] = 3;
++    assert_eq!(s.handle(&changed, "", &Empty), Err(DENIED));
++    let b = s.handle(&echo, "", &Empty).unwrap();
++    assert_eq!(dword(&b, 8), Ok(0));
++    assert_eq!(&b[48..64], auth::sign(s.key.as_ref().unwrap(), &b));
++    assert_eq!(s.handle(&echo, "", &Empty), Err(DENIED));
++}
++#[test]
++fn compound_open_query_and_close() {
++    let mut s = session();
++    let mut open = request(&s, 5, 1, 128);
++    set16(&mut open, 64, 57);
++    set32(&mut open, 100, 1);
++    set32(&mut open, 104, 1);
++    set32(&mut open, 20, 128);
++    sign(&s, &mut open);
++    let mut query = request(&s, 16, 2, 104);
++    set32(&mut query, 16, SIGNED | RELATED);
++    set16(&mut query, 64, 41);
++    query[66] = 1;
++    query[67] = 5;
++    set32(&mut query, 68, 24);
++    set32(&mut query, 20, 104);
++    query[88..104].fill(255);
++    sign(&s, &mut query);
++    let mut close = request(&s, 6, 3, 88);
++    set32(&mut close, 16, SIGNED | RELATED);
++    set16(&mut close, 64, 24);
++    close[72..88].fill(255);
++    sign(&s, &mut close);
++    open.extend(query);
++    open.extend(close);
++    let b = s.handle(&open, "", &Empty).unwrap();
++    let mut pos = 0;
++    for op in [5, 16, 6] {
++        let record = &b[pos..];
++        let n = dword(record, 20).unwrap() as usize;
++        let record = if n == 0 { record } else { &record[..n] };
++        assert_eq!(word(record, 12), Ok(op));
++        assert_eq!(dword(record, 8), Ok(0));
++        assert_eq!(&record[48..64], auth::sign(s.key.as_ref().unwrap(), record));
++        pos += record.len();
++    }
++    assert_eq!(pos, b.len());
++    assert!(s.handles.is_empty());
++}
++#[test]
++fn no_mutation_or_file_reads() {
++    let mut s = session();
++    for (i, op) in [8, 9, 17, 5, 5, 5].into_iter().enumerate() {
++        let mut q = request(&s, op, i as u64, 128);
++        if i == 4 {
++            set32(&mut q, 100, 1);
++            set32(&mut q, 88, 2)
++        } // write access
++        if i == 5 {
++            set32(&mut q, 100, 1);
++            set32(&mut q, 104, 0x1000)
++        } // delete on close
++        sign(&s, &mut q);
++        let b = s.handle(&q, "", &Empty).unwrap();
++        assert_eq!(dword(&b, 8), Ok(DENIED))
++    }
++    assert!(s.handles.is_empty());
++}
++#[test]
++fn negotiation_requires_smb2_and_signing() {
++    let mut s = Session::new([5; 16], [1; 16], 0);
++    let mut q = request(&s, 0, 0, 104);
++    set16(&mut q, 66, 2);
++    set16(&mut q, 100, 0x202);
++    set16(&mut q, 102, 0x210);
++    let b = s.handle(&q, "", &Empty).unwrap();
++    assert_eq!(word(&b, 66), Ok(3));
++    assert_eq!(word(&b, 68), Ok(0x210));
++    assert!(!s.connected());
++    assert!(s.handle(&q, "", &Empty).is_err());
++}
++#[test]
++fn no_legacy_protocol_or_unbounded_frames() {
++    let mut s = Session::new([5; 16], [1; 16], 0);
++    assert_eq!(s.handle(b"\xffSMBrNT LM 0.12\0", "", &Empty), Err(INVALID));
++    assert_eq!(s.handle(&vec![0; MAX_FRAME + 1], "", &Empty), Err(INVALID));
++    let mut q = request(&s, 0, 0, 104);
++    set32(&mut q, 20, 90);
++    assert_eq!(s.handle(&q, "", &Empty), Err(INVALID));
++}
+diff --git a/apps/files/share/src/wire.rs b/apps/files/share/src/wire.rs
+new file mode 100644
+index 0000000..2d6e7ba
+--- /dev/null
++++ b/apps/files/share/src/wire.rs
+@@ -0,0 +1,59 @@
++// SPDX-License-Identifier: MIT
++use alloc::vec::Vec;
++
++pub type Bytes = Vec<u8>;
++pub type Result<T> = core::result::Result<T, u32>;
++pub const INVALID: u32 = 0xc000000d;
++pub const DENIED: u32 = 0xc0000022;
++pub const UNSUPPORTED: u32 = 0xc00000bb;
++pub const LOGON: u32 = 0xc000006d;
++pub const NO_FILE: u32 = 0xc0000034;
++pub const CLOSED: u32 = 0xc0000128;
++pub const SMALL: u32 = 0xc0000023;
++
++// Never rely on native packing or unaligned loads on Cortex-A9.
++pub fn part(b: &[u8], offset: usize, len: usize) -> Result<&[u8]> {
++    b.get(offset..).and_then(|v| v.get(..len)).ok_or(INVALID)
++}
++macro_rules! int {
++    ($read:ident,$set:ident,$t:ty) => {
++        pub fn $read(b: &[u8], i: usize) -> Result<$t> {
++            Ok(<$t>::from_le_bytes(
++                part(b, i, core::mem::size_of::<$t>())?.try_into().unwrap(),
++            ))
++        }
++        // Output buffers only. Offsets come from our layout, never the caller.
++        pub fn $set(b: &mut [u8], i: usize, v: $t) {
++            b[i..i + core::mem::size_of::<$t>()].copy_from_slice(&v.to_le_bytes())
++        }
++    };
++}
++int!(word, set16, u16);
++int!(dword, set32, u32);
++int!(quad, set64, u64);
++pub fn unicode(s: &str) -> Bytes {
++    s.encode_utf16().flat_map(u16::to_le_bytes).collect()
++}
++pub fn name(b: &[u8], i: usize, base: usize) -> Result<Vec<u16>> {
++    let n = word(b, i + 2)? as usize;
++    if n == 0 {
++        return Ok(Vec::new());
++    }
++    let start = word(b, i)? as usize;
++    if start < base || n % 2 != 0 || n > 520 {
++        return Err(INVALID);
++    }
++    Ok(part(b, start, n)?
++        .chunks_exact(2)
++        .map(|p| u16::from_le_bytes([p[0], p[1]]))
++        .collect())
++}
++pub fn variable(data: Bytes, limit: usize) -> Result<Bytes> {
++    if data.len() > limit {
++        return Err(SMALL);
++    }
++    let mut reply = alloc::vec![9, 0, 72, 0];
++    reply.extend((data.len() as u32).to_le_bytes());
++    reply.extend(data);
++    Ok(reply)
++}
+diff --git a/apps/files/src/ce.rs b/apps/files/src/ce.rs
+index 036afe8..863a29a 100644
+--- a/apps/files/src/ce.rs
++++ b/apps/files/src/ce.rs
+@@ -162,3 +162,68 @@ impl Disk for Ce {
+         (f(z(dir).as_ptr(), &mut free, &mut size, &mut all) != 0).then_some((free, size))
+     }
+ }
++
++// A resumable search for SMB directory pagination. A handle is owned by
++// exactly one authenticated connection and closed on disconnect/restart.
++pub struct Names {
++    handle: Option<Finding>,
++    first: Option<Found>,
++}
++
++fn catalog_entry(e: Entry) -> sensus_share::Entry {
++    sensus_share::Entry { name: e.name, dir: e.dir, size: e.size, created: e.created, accessed: e.accessed, modified: e.time }
++}
++
++impl Iterator for Names {
++    type Item = Result<sensus_share::Entry, u32>;
++    fn next(&mut self) -> Option<Self::Item> {
++        loop {
++            let h = self.handle.as_ref()?;
++            let f = if let Some(f) = self.first.take() { f } else {
++                let mut f = EMPTY;
++                if unsafe { FindNextFileW(h.0, &mut f) } == 0 {
++                    let error = unsafe { GetLastError() };
++                    self.handle = None;
++                    return match error { 0 | 2 | 18 => None, _ => Some(Err(sensus_share::DENIED)) }
++                }
++                f
++            };
++            // Exclude reparse points and dot entries.
++            if f.marks & 0x400 != 0 { continue }
++            let e = Ce::entry(&f);
++            if e.name.iter().all(|&c| c == 46) { continue }
++            return Some(Ok(catalog_entry(e)));
++        }
++    }
++}
++
++pub struct DirectoryTree(pub Ce);
++impl sensus_share::Catalog for DirectoryTree {
++    type Cursor = Names;
++    fn capacity(&self, path: &[u16]) -> Option<u64> {
++        self.0.space(path).map(|(_, size)| size)
++    }
++    fn stat(&self, path: &[u16]) -> Result<sensus_share::Entry, u32> {
++        // Check ancestors too, including on a direct open without prior listing.
++        for n in (1..path.len()).filter(|&i| path[i] == 92).chain([path.len()]) {
++            let e = self.0.stat(&path[..n]).ok_or(sensus_share::NO_FILE)?;
++            if e.attributes & 0x400 != 0 { return Err(sensus_share::DENIED) }
++            if n == path.len() { return Ok(catalog_entry(e)) }
++            if !e.dir { break }
++        }
++        Err(sensus_share::NO_FILE)
++    }
++    fn list(&self, dir: &[u16]) -> Result<Names, u32> {
++        if dir.len() > 1 && !self.stat(dir)?.dir { return Err(sensus_share::DENIED) }
++        let pattern = z(&crate::files::join(dir, &[42]));
++        let mut f = EMPTY;
++        let h = unsafe { FindFirstFileW(pattern.as_ptr(), &mut f) };
++        if h as usize == BAD {
++            return match unsafe { GetLastError() } {
++                2 | 18 => Ok(Names { handle: None, first: None }),
++                _ => Err(sensus_share::DENIED),
++            }
++        }
++        Ok(Names { handle: Some(Finding(h)), first: Some(f) })
++    }
++}
+diff --git a/apps/files/src/lib.rs b/apps/files/src/lib.rs
+index 44f3190..2d4eb50 100644
+--- a/apps/files/src/lib.rs
++++ b/apps/files/src/lib.rs
+@@ -9,12 +9,15 @@
+ //!   tree STICK                   -> a job with file/folder counts and the final inventory path
+ //!   usb STICK ITEM...            -> copy straight to an attached USB root
+ //!   delete ITEM...               -> the same
++//!   network                      -> private interface choices only
++//!   share IPv4                   -> start temporary SMB on the chosen address
+ //!   stop
+ //!
+ //! Disk work is never done on the GUI thread, for a sick stick can take seconds. The host calls every function here on that thread.
+ #![no_std]
+ extern crate alloc;
+ mod ce;
++mod network;
+ #[allow(dead_code)] mod files;
+ #[path = "../../slint-showcase/src/unit.rs"] #[allow(dead_code)] mod unit;
+
+@@ -121,6 +124,7 @@ impl Watch for Eye<'_> {
+
+ /// The unit closes the app: a copy that is not whole must not stay.
+ #[no_mangle] pub extern "C" fn app_end() {
++    network::ACTIVE.store(false, Release);
+     let Some(job) = app(|a| a.job.take()) else { return };
+     job.stop();
+     unit::poll();
+@@ -138,13 +142,23 @@ fn reply(j: Json) {
+     })
+ }
+
++#[no_mangle] pub extern "C" fn app_visible(shown: i32) {
++    network::VISIBLE.store(shown != 0, Release);
++    if shown == 0 { network::ACTIVE.store(false, Release) }
++}
++
+ fn ask(f: Vec<Wide>) {
+     let is = |s: &str| f[0] == wide(s);
++    if is("share") {
++        if f.len() == 2 { return start_share(f[1].clone()) }
++        return share_end(110002)
++    }
+     if is("tree") {
+         if f.len() != 2 { return ended(What::Tree, &files::Report { error: files::PROTECTED, ..Default::default() }) }
+         return start(What::Tree, Vec::new(), f[1].clone());
+     }
+     let what = if is("usb") { What::Usb } else if is("copy") { What::Copy } else if is("move") { What::Move } else if is("delete") { What::Delete } else if is("stop") {
++        network::ACTIVE.store(false, Release);
+         return app(|a| if let Some(j) = &a.job { j.stop() });
+     } else { return look(f) };
+     let skip = if what == What::Delete { 1 } else { 2 };
+@@ -172,6 +186,7 @@ fn free(j: &mut Json, d: &Ce, dir: &[u16]) { if let Some((free, size)) = d.space
+ fn see(d: &Ce, rules: &Rules, f: &[Wide]) -> Json {
+     let path = f.get(1).map_or(&[][..], |p| &p[..]);
+     if f[0] == wide("places") { return places(d, rules) }
++    if f[0] == wide("network") { return network::options() }
+     if f[0] == wide("open") { return open(d, path) }
+     let mut made = None;
+     if f[0] == wide("folder") {
+@@ -242,6 +257,49 @@ fn ended(what: What, r: &files::Report) {
+     reply(j)
+ }
+
++fn share_end(code: u32) {
++    let mut j = Json::default();
++    j.raw(&format!("{{\"is\":\"share\",\"end\":true,\"error\":{code}}}"));
++    reply(j)
++}
++
++fn start_share(ip: Wide) {
++    if !network::VISIBLE.load(Acquire) { return share_end(0) }
++    let Some(disk) = app(|a| if a.job.is_none() { a.disk } else { None }) else { return share_end(170) };
++    let secret = match network::password() { Ok(pw) => pw, Err(e) => return share_end(e) };
++    let mut display = Some(secret.clone());
++    network::ACTIVE.store(true, Release);
++    WORKING.store(true, Relaxed);
++    let task = unit::background(move |line| {
++        let r = network::run(disk, &ip, &secret, line);
++        network::ACTIVE.store(false, Release);
++        WORKING.store(false, Release);
++        r
++    }, move |event| match event {
++        News::Progress(p) => {
++            if !network::ACTIVE.load(Acquire) { return }
++            let mut j = Json::default();
++            j.raw(&format!("{{\"is\":\"share\",\"state\":{},\"left\":{}", p/1000, p%1000));
++            // Only once, after bind/listen succeeded. No secret or address in logs.
++            if let Some(pw) = display.take() { j.raw(",\"password\":").text(&wide(&pw)); }
++            j.raw("}");
++            reply(j);
++        }
++        News::Done(r) => {
++            app(|a| a.job = None);
++            let code = r.err().unwrap_or(0);
++            log(&format!("[files] sharing ended ({code})"));
++            share_end(code)
++        }
++    });
++    if task.is_none() {
++        network::ACTIVE.store(false, Release);
++        WORKING.store(false, Release);
++        return share_end(8)
++    }
++    app(|a| a.job = task)
++}
++
+ fn start(what: What, items: Vec<Wide>, to: Wide) {
+     let Some((own, disk)) = app(|a| if a.job.is_some() { None } else { a.disk.map(|d| (a.own.clone(), d)) }) else { return };
+     log(&format!("[files] {} of {} begins", name(what), items.len()));
+diff --git a/apps/files/src/network.rs b/apps/files/src/network.rs
+new file mode 100644
+index 0000000..0f2d99d
+--- /dev/null
++++ b/apps/files/src/network.rs
+@@ -0,0 +1,472 @@
++// SPDX-License-Identifier: MIT
++//! Optional, foreground-only SMB transport. Nothing is loaded at app startup.
++//! Never binds INADDR_ANY, connects out, or modifies a firewall or system share.
++use crate::{
++    ce::{Ce, DirectoryTree, Names},
++    files::{wide, Json},
++    unit::Line,
++    GetTickCount,
++};
++use alloc::{format, string::String, vec, vec::Vec};
++use core::{
++    ffi::c_void,
++    mem::transmute,
++    sync::atomic::{AtomicBool, Ordering},
++};
++use sensus_share::{Session, Zeroizing, MAX_FRAME};
++
++type Result<T> = core::result::Result<T, u32>;
++type Module = *mut c_void;
++type Socket = u32;
++const BAD: u32 = u32::MAX;
++const AGAIN: u32 = 10035;
++const SECURE_RANDOM: u32 = 110001;
++const NO_ADDRESS: u32 = 110002;
++const EXPIRED: u32 = 110003;
++const ATTEMPTS: u32 = 110004;
++const LOST: u32 = 110005;
++const LIFETIME: u32 = 600_000;
++pub static VISIBLE: AtomicBool = AtomicBool::new(false);
++pub static ACTIVE: AtomicBool = AtomicBool::new(false);
++
++extern "C" {
++    #[link_name = "ihu_x_LoadLibraryW"]
++    fn load(name: *const u16) -> Module;
++    #[link_name = "ihu_x_GetProcAddressW"]
++    fn proc(m: Module, name: *const u16) -> *const c_void;
++    #[link_name = "ihu_x_FreeLibrary"]
++    fn unload(m: Module) -> i32;
++}
++struct Library(Module);
++impl Drop for Library {
++    fn drop(&mut self) {
++        unsafe {
++            unload(self.0);
++        }
++    }
++}
++impl Library {
++    fn open(name: &str) -> Result<Self> {
++        let h = unsafe { load(wide(name).as_ptr()) };
++        if h.is_null() {
++            Err(126)
++        } else {
++            Ok(Self(h))
++        }
++    }
++    fn get(&self, name: &str) -> Result<*const c_void> {
++        let f = unsafe { proc(self.0, wide(name).as_ptr()) };
++        if f.is_null() {
++            Err(127)
++        } else {
++            Ok(f)
++        }
++    }
++}
++
++#[derive(Copy, Clone, PartialEq)]
++struct Interface {
++    ip: u32,
++    mask: u32,
++}
++fn private(ip: u32) -> bool {
++    matches!(
++        ip.to_ne_bytes(),
++        [10, _, _, _] | [172, 16..=31, _, _] | [192, 168, _, _]
++    )
++}
++impl Interface {
++    fn address(self) -> String {
++        let [a, b, c, d] = self.ip.to_ne_bytes();
++        format!("{a}.{b}.{c}.{d}")
++    }
++    fn accepts(self, other: u32) -> bool {
++        private(other)
++            && self.ip != other
++            && other & self.mask == self.ip & self.mask
++            && other & !self.mask != 0
++            && other | self.mask != BAD
++    }
++}
++fn addresses() -> Result<Vec<Interface>> {
++    let api = Library::open("iphlpapi.dll\0")?;
++    let table: extern "C" fn(*mut u32, *mut u32, i32) -> u32 =
++        unsafe { transmute(api.get("GetIpAddrTable\0")?) };
++    // Count + CE MIB_IPADDRROWs of 24 bytes, network order for address and mask.
++    let mut data = vec![0u32; 1 + 6 * 64];
++    let mut size = data.len() as u32 * 4;
++    let rc = table(data.as_mut_ptr(), &mut size, 0);
++    if rc != 0 {
++        return Err(rc);
++    }
++    let mut result = Vec::new();
++    for row in data[1..].chunks_exact(6).take(data[0] as usize) {
++        let i = Interface {
++            ip: row[0],
++            mask: row[2],
++        };
++        let mask = u32::from_be(i.mask);
++        if private(i.ip)
++            && (8..=30).contains(&mask.leading_ones())
++            && mask.count_ones() == mask.leading_ones()
++            && !result.contains(&i)
++        {
++            result.push(i)
++        }
++    }
++    if result.is_empty() {
++        Err(NO_ADDRESS)
++    } else {
++        Ok(result)
++    }
++}
++pub fn options() -> Json {
++    let mut j = Json::default();
++    match addresses() {
++        Ok(list) => {
++            j.raw("{\"is\":\"network\",\"ips\":[");
++            for (i, item) in list.iter().enumerate() {
++                if i != 0 {
++                    j.raw(",");
++                }
++                j.text(&wide(&item.address()));
++            }
++            j.raw("]}");
++        }
++        Err(code) => {
++            j.raw(&format!("{{\"is\":\"network\",\"error\":{code}}}"));
++        }
++    }
++    j
++}
++fn random() -> Result<[u8; 16]> {
++    let api = Library::open("coredll.dll\0")?;
++    let generate: extern "C" fn(u32, *mut u8) -> i32 =
++        unsafe { transmute(api.get("CeGenRandom\0").map_err(|_| SECURE_RANDOM)?) };
++    let mut b = [0u8; 16];
++    if generate(16, b.as_mut_ptr()) == 0 {
++        return Err(SECURE_RANDOM);
++    }
++    Ok(b)
++}
++pub fn password() -> Result<Zeroizing<String>> {
++    random().map(sensus_share::password)
++}
++fn clock() -> Result<u64> {
++    let api = Library::open("coredll.dll\0")?;
++    let read: extern "C" fn(*mut u16) = unsafe { transmute(api.get("GetSystemTime\0")?) };
++    let mut fields = [0u16; 8];
++    read(fields.as_mut_ptr());
++    let [year, month, _, day, h, m, s, ms] = fields.map(u64::from);
++    if !(1601..=9999).contains(&year) || !(1..=12).contains(&month) || !(1..=31).contains(&day) {
++        return Err(110006);
++    }
++    let before = |y: u64| 365 * y + y / 4 - y / 100 + y / 400;
++    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
++    let days = before(year - 1) - before(1600)
++        + [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334][month as usize - 1]
++        + day
++        - 1
++        + u64::from(leap && month > 2);
++    Ok((((days * 24 + h) * 60 + m) * 60 + s) * 10_000_000 + ms * 10000)
++}
++fn now() -> u32 {
++    unsafe { GetTickCount() }
++}
++#[repr(C)]
++#[derive(Default)]
++struct Address {
++    family: u16,
++    port: u16,
++    ip: u32,
++    pad: [u8; 8],
++}
++#[repr(C)]
++struct Set {
++    count: u32,
++    s: [u32; 64],
++}
++impl Set {
++    fn new() -> Self {
++        Self {
++            count: 0,
++            s: [0; 64],
++        }
++    }
++    fn push(&mut self, s: Socket) {
++        self.s[self.count as usize] = s;
++        self.count += 1
++    }
++    fn contains(&self, s: Socket) -> bool {
++        self.s[..(self.count as usize).min(64)].contains(&s)
++    }
++}
++macro_rules! winsock {
++    ($( $field:ident : $kind:ty ),+ $(,)?)=>{
++        pub(super) struct Winsock{_lib:Library,$(pub(super) $field:$kind),+}
++        impl Winsock{
++            pub(super) fn load()->Result<Self>{
++                let m=Library::open("WS2.dll\0")?;
++                let init:extern "C" fn(u16,*mut u32)->i32=unsafe{transmute(m.get("WSAStartup\0")?)};
++                $(let $field:$kind=unsafe{transmute(m.get(concat!(stringify!($field),"\0"))?)};)+
++                let mut buf=[0u32;256];let rc=init(0x202,buf.as_mut_ptr());
++                if rc!=0{return Err(rc as u32)}
++                Ok(Self{_lib:m,$($field),+})
++            }
++        }
++    }
++}
++#[allow(non_snake_case)]
++mod api {
++    use super::*;
++    winsock! {
++        WSACleanup:extern "C" fn()->i32,
++        WSAGetLastError:extern "C" fn()->u32,
++        socket:extern "C" fn(i32,i32,i32)->Socket,
++        closesocket:extern "C" fn(Socket)->i32,
++        ioctlsocket:extern "C" fn(Socket,u32,*mut u32)->i32,
++        bind:extern "C" fn(Socket,*const Address,i32)->i32,
++        listen:extern "C" fn(Socket,i32)->i32,
++        accept:extern "C" fn(Socket,*mut Address,*mut i32)->Socket,
++        recv:extern "C" fn(Socket,*mut u8,i32,i32)->i32,
++        send:extern "C" fn(Socket,*const u8,i32,i32)->i32,
++        select:extern "C" fn(i32,*mut Set,*mut Set,*mut Set,*const i32)->i32,
++    }
++}
++use api::Winsock;
++impl Drop for Winsock {
++    fn drop(&mut self) {
++        (self.WSACleanup)();
++    }
++}
++impl Winsock {
++    fn check(&self, n: i32) -> Result<usize> {
++        if n < 0 {
++            Err((self.WSAGetLastError)())
++        } else {
++            Ok(n as usize)
++        }
++    }
++    fn nonblocking(&self, s: Socket) -> Result<Owned<'_>> {
++        if s == BAD {
++            return Err((self.WSAGetLastError)());
++        }
++        let owned = Owned(self, s);
++        self.check((self.ioctlsocket)(s, 0x8004667e, &mut 1))?;
++        Ok(owned)
++    }
++}
++struct Owned<'a>(&'a Winsock, Socket);
++impl Drop for Owned<'_> {
++    fn drop(&mut self) {
++        (self.0.closesocket)(self.1);
++    }
++}
++struct Client<'a> {
++    sock: Owned<'a>,
++    ip: u32,
++    session: Session<Names>,
++    last: u32,
++    born: u32,
++    buf: Zeroizing<Vec<u8>>,
++    offset: usize,
++    sending: bool,
++}
++impl Client<'_> {
++    fn step(&mut self, pw: &str, d: &DirectoryTree) -> Result<()> {
++        let Self {
++            sock: Owned(ws, s),
++            session,
++            buf,
++            offset,
++            sending,
++            ..
++        } = self;
++        // After a final status let the peer receive it before closing TCP.
++        // No more requests are accepted on this session.
++        if !*sending && session.closed() {
++            return Err(10054);
++        }
++        let n = buf.len() - *offset;
++        let count = if *sending {
++            (ws.send)(*s, buf[*offset..].as_ptr(), n as i32, 0)
++        } else {
++            (ws.recv)(*s, buf[*offset..].as_mut_ptr(), n as i32, 0)
++        };
++        match ws.check(count) {
++            Ok(0) => return Err(10054),
++            Err(AGAIN) => return Ok(()),
++            Err(e) => return Err(e),
++            Ok(got) => *offset += got,
++        }
++        self.last = now();
++        if *offset < buf.len() {
++            return Ok(());
++        }
++        if !*sending && buf.len() == 4 {
++            let size = u32::from_be_bytes(buf[..4].try_into().unwrap()) as usize;
++            if !(32..=MAX_FRAME).contains(&size) || (!session.connected() && size > 16384) {
++                return Err(10040);
++            }
++            buf.resize(size + 4, 0);
++            return Ok(());
++        }
++        *offset = 0;
++        if !*sending {
++            let reply = session.handle(&buf[4..], pw, d)?;
++            if !reply.is_empty() {
++                let mut framed = Vec::with_capacity(reply.len() + 4);
++                framed.extend((reply.len() as u32).to_be_bytes());
++                framed.extend(reply);
++                *buf = Zeroizing::new(framed);
++                *sending = true;
++                return Ok(());
++            }
++        }
++        *sending = false;
++        *buf = Zeroizing::new(vec![0; 4]);
++        Ok(())
++    }
++}
++
++pub fn run(d: Ce, ip: &[u16], pw: &str, line: &Line) -> Result<()> {
++    let chosen = addresses()?
++        .into_iter()
++        .find(|i| wide(&i.address()) == ip)
++        .ok_or(NO_ADDRESS)?;
++    let ws = Winsock::load()?;
++    let guid = random()?;
++    clock()?; // refuse to advertise an unusable endpoint
++    let active =
++        || ACTIVE.load(Ordering::Acquire) && VISIBLE.load(Ordering::Acquire) && !line.stopped();
++    if !active() {
++        return Ok(());
++    }
++    let server = ws.nonblocking((ws.socket)(2, 1, 6))?;
++    let local = Address {
++        family: 2,
++        port: 445u16.to_be(),
++        ip: chosen.ip,
++        ..Default::default()
++    };
++    ws.check((ws.bind)(server.1, &local, 16))?;
++    ws.check((ws.listen)(server.1, 3))?;
++    crate::log("[files] local share: listening");
++    let start = now();
++    let mut checked = start;
++    let tree = DirectoryTree(d);
++    let mut clients = Vec::<Client>::new();
++    let mut paired = None;
++    let mut failures = 0;
++    // Report connection stages without recording addresses, commands or names.
++    let mut seen = false;
++    let mut connected = false;
++    while active() {
++        let t = now();
++        let elapsed = t.wrapping_sub(start);
++        if elapsed >= LIFETIME {
++            return Err(EXPIRED);
++        }
++        if t.wrapping_sub(checked) >= 5000 {
++            if !addresses().is_ok_and(|ips| ips.contains(&chosen)) {
++                return Err(LOST);
++            }
++            checked = t
++        }
++        if failures >= 5 {
++            return Err(ATTEMPTS);
++        }
++        clients.retain(|c| {
++            paired.is_none_or(|ip| ip == c.ip)
++                && t.wrapping_sub(c.last) < if c.session.closed() { 1500 } else { 120000 }
++                && (c.session.connected() || t.wrapping_sub(c.born) < 15000)
++        });
++        let state = if clients.iter().any(|c| c.session.connected()) {
++            2
++        } else if failures > 0 {
++            3
++        } else {
++            1
++        };
++        line.progress(state * 1000 + (LIFETIME - elapsed).div_ceil(1000));
++        let (mut rd, mut wr) = (Set::new(), Set::new());
++        if clients.len() < 3 {
++            rd.push(server.1)
++        }
++        for c in &clients {
++            if c.sending {
++                wr.push(c.sock.1)
++            } else {
++                rd.push(c.sock.1)
++            }
++        }
++        let to_ptr = |s: &mut Set| {
++            if s.count == 0 {
++                core::ptr::null_mut()
++            } else {
++                s as *mut Set
++            }
++        };
++        ws.check((ws.select)(
++            0,
++            to_ptr(&mut rd),
++            to_ptr(&mut wr),
++            core::ptr::null_mut(),
++            [0, 100000].as_ptr(),
++        ))?;
++        if !active() {
++            break;
++        }
++        if rd.contains(server.1) {
++            let mut peer = Address::default();
++            let handle = (ws.accept)(server.1, &mut peer, &mut 16);
++            match ws.nonblocking(handle) {
++                Ok(sock)
++                    if peer.family == 2
++                        && chosen.accepts(peer.ip)
++                        && paired.is_none_or(|p| p == peer.ip) =>
++                {
++                    if !seen {
++                        crate::log("[files] local share: TCP client arrived");
++                        seen = true;
++                    }
++                    let t = now();
++                    clients.push(Client {
++                        sock,
++                        ip: peer.ip,
++                        session: Session::new(guid, random()?, clock()?),
++                        born: t,
++                        last: t,
++                        buf: Zeroizing::new(vec![0; 4]),
++                        offset: 0,
++                        sending: false,
++                    });
++                }
++                Err(e) if e != AGAIN && e != 10054 => return Err(e),
++                _ => (),
++            }
++        }
++        clients.retain_mut(|c| {
++            if !active() || paired.is_some_and(|ip| ip != c.ip) {
++                return false;
++            }
++            if !rd.contains(c.sock.1) && !wr.contains(c.sock.1) {
++                return true;
++            }
++            let failed = c.session.failed_login();
++            let ok = c.step(pw, &tree).is_ok();
++            if c.session.failed_login() && !failed {
++                failures += 1
++            }
++            if c.session.connected() {
++                if !connected {
++                    crate::log("[files] local share: signed session ready");
++                    connected = true;
++                }
++                paired = Some(c.ip)
++            }
++            ok
++        });
++    }
++    Ok(())
++}
+diff --git a/apps/files/tests/network.py b/apps/files/tests/network.py
+new file mode 100644
+index 0000000..35619ea
+--- /dev/null
++++ b/apps/files/tests/network.py
+@@ -0,0 +1,100 @@
++#!/usr/bin/env python3
++# SPDX-License-Identifier: MIT
++"""Run the shipped ARM binary with stubbed Winsock on an ephemeral loopback port."""
++import json
++import queue
++import socket
++import subprocess
++import sys
++import tempfile
++import threading
++from pathlib import Path
++
++import smbclient
++
++app = Path(__file__).resolve().parents[1]
++sim = app.parents[1] / "sim/ihu-tile-sim.py"
++
++def check(root):
++    sd = root / 'SD' / 'Qt'
++    sd.mkdir(parents=True)
++    (sd / 'café 🚙.txt').write_text("no content on the wire")
++    (sd / 'empty').mkdir()
++    (root / 'UH10').mkdir()
++    proc = subprocess.Popen([str(sim), str(app / 'build/pkg/files.exe'), '--id', '0xBA', '--root', str(root),
++                             '--state', '0,3', '--share-loopback','--live','asked','--exit-after','90'],
++                            text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
++    q = queue.Queue()
++    def hear():
++        for line in proc.stdout: q.put(line)
++        q.put(None)
++    threading.Thread(target=hear, daemon=True).start()
++    ports = []
++    def until(test):
++        while True:
++            line = q.get(timeout=30)
++            assert line is not None, 'simulator exited unexpectedly'
++            if 'sim: SMB loopback port' in line: ports.append(int(line.split()[-1]))
++            if 'PROBLEM' in line or 'ERROR' in line: raise AssertionError(line)
++            if line.startswith('sim: main.qml gets reply '):
++                reply = json.loads(line[25:])
++                if test(reply): return reply
++    def ask(msg):
++        proc.stdin.write(json.dumps(msg) + '\n')
++        proc.stdin.flush()
++    def start():
++        ask("share\n10.20.30.40")
++        reply = until(lambda r: r['is']=='share' and ('password' in r or r.get('end')))
++        assert 'password' in reply,reply.get('error')
++        return ports[-1],reply['password']
++    def ended(error=0):
++        reply = until(lambda r: r['is']=='share' and r.get('end'))
++        assert reply['error']==error,reply['error']
++    def stopped(port):
++        with socket.socket() as sock:
++            sock.settimeout(1)
++            assert sock.connect_ex(('127.0.0.1',port)) != 0
++    cache = {}
++    try:
++        until(lambda r: r['is']=='places')
++        ask('network')
++        assert until(lambda r: r['is']=='network')['ips']==['192.168.50.8','10.20.30.40']
++        ask("share\n0.0.0.0")
++        ended(110002)
++        assert not ports
++        port, password = start()
++        assert len(password)==16
++        # A truncated frame cannot block the next connection or the Stop button.
++        with socket.create_connection(('127.0.0.1',port)) as idle:
++            idle.sendall(b'\0\0')
++            kwargs=dict(username='files',password=password,port=port,connection_timeout=20,auth_protocol='ntlm',connection_cache=cache)
++            base=r'\\127.0.0.1\Sensus'
++            names=smbclient.listdir(base,**kwargs)
++            assert 'SD' in names and 'UH10' not in names,names
++            assert smbclient.stat(base + r'\SD\Qt\café 🚙.txt',**kwargs).st_size == len(b'no content on the wire')
++            until(lambda r:r.get('state')==2)
++            assert set(smbclient.listdir(base+r'\SD\Qt', **kwargs))=={'café 🚙.txt','empty'}
++            (sd/'fresh.txt').touch()
++            assert 'fresh.txt' in smbclient.listdir(base+r'\SD\Qt', **kwargs)
++            print('PASS ARM signed SMB over TCP, real directory cursor, live updates',flush=True)
++            ask('stop')
++            ended()
++            stopped(port)
++            idle.settimeout(2)
++            assert idle.recv(1)==b''
++        other,second=start()
++        assert second!=password
++        ask('stop')
++        ended()
++        stopped(other)
++        for log in root.rglob('*.log'):
++            data=log.read_bytes()
++            assert all(s.encode() not in data for s in (password,second,'10.20.30.40','fresh.txt'))
++        print('PASS invalid bind, stop with idle client, password rotation, private logs')
++    finally:
++        proc.terminate()
++        proc.wait(timeout=10)
++        smbclient.reset_connection_cache(connection_cache=cache,fail_on_error=False)
++
++with tempfile.TemporaryDirectory() as tmp:
++    check(Path(tmp))
+diff --git a/apps/files/tests/protocol.py b/apps/files/tests/protocol.py
+new file mode 100644
+index 0000000..41cacc1
+--- /dev/null
++++ b/apps/files/tests/protocol.py
+@@ -0,0 +1,60 @@
++#!/usr/bin/env python3
++# SPDX-License-Identifier: MIT
++"""Two independent SMB client libraries against the loopback-only Rust fixture."""
++import subprocess
++import sys
++from pathlib import Path
++
++from smb.SMBConnection import SMBConnection
++import smbclient
++from smbprotocol.exceptions import SMBResponseException
++
++def run(port):
++    addr = r"\\127.0.0.1\Sensus"
++    options = dict(username='files', password='fixture-only', port=port, connection_timeout=8, auth_protocol='ntlm')
++    cache = {}
++    options['connection_cache'] = cache
++    try:
++        try:
++            smbclient.listdir(addr, **{**options, 'password': 'incorrect'})
++            raise AssertionError('Incorrect password accepted')
++        except (OSError, SMBResponseException) as e:
++            assert getattr(e,'ntstatus',getattr(e,'status',None)) == 0xc000006d, e
++    finally:
++        smbclient.reset_connection_cache(connection_cache=cache)
++    try:
++        assert set(smbclient.listdir(addr, **options)) == {'SD', 'HDD3'}
++        print('PASS signed SMB 2.1 login and root, rejected incorrect password, no USB')
++        assert set(smbclient.listdir(addr + r'\SD', **options)) == {'navegação 🚙.ini', 'empty'}
++        assert not smbclient.listdir(addr + r'\SD\empty', **options)
++        names = smbclient.listdir(addr + r'\HDD3', **options)
++        assert len(set(names)) == 5011 and 'item-5010.dat' in names
++        print('PASS Unicode, empty folder, pagination over 5,011 names')
++        sample = addr + r'\HDD3\item-0001.dat'
++        for mode in ['rb', 'wb', 'xb']:
++            try:
++                with smbclient.open_file(sample, mode=mode, **options) as f:
++                    if 'r' in mode:
++                        f.read(1)
++                raise AssertionError(mode)
++            except (OSError, SMBResponseException) as e:
++                assert getattr(e, 'ntstatus', None) == 0xc0000022 or getattr(e, 'status', None) == 0xc0000022, e
++        print('PASS file contents, overwrite and create denied')
++    finally:
++        smbclient.reset_connection_cache(connection_cache=cache)
++    c = SMBConnection('files','fixture-only','Fixture','SENSUS',is_direct_tcp=True)
++    try:
++        assert c.connect('127.0.0.1',port,timeout=8) and c.isUsingSMB2
++        assert [s.name for s in c.listShares(timeout=8)] == ['Sensus']
++        assert {e.filename for e in c.listPath('Sensus','/SD',timeout=8)} == {'navegação 🚙.ini', 'empty'}
++        print('PASS second SMB client, IPC$ share discovery, listing')
++    finally:
++        c.close()
++
++if __name__=='__main__':
++    p=subprocess.Popen([str(Path(sys.argv[1]).resolve())], stdout=subprocess.PIPE,text=True)
++    try:
++        run(int(p.stdout.readline()))
++    finally:
++        p.terminate()
++        p.wait(timeout=5)
+diff --git a/apps/files/tests/run.py b/apps/files/tests/run.py
+index 46d9391..b233ad0 100644
+--- a/apps/files/tests/run.py
++++ b/apps/files/tests/run.py
+@@ -37,6 +37,12 @@ SCENES = {
+     'memory': ('--fail memory --state 0.3,3 --signal 2.5,asked,list|\\UH10 --exit-after 8', 3, ['[files] out of memory, or failed twice']),
+     'thread': ('--fail thread --state 0.3,3 --signal 1,asked,list|\\UH10 --signal 2,asked,delete|\\UH10\\x --exit-after 4', 0, ['no thread', '"error":8', '"end":true']),
+     'full': ('--free 1 --state 0.3,3 --signal 1,asked,copy|\\UH10|\\SD\\big.bin --exit-after 3', 0, ['error 112']),
++    'no-address': ('--net offline --state 0.3,3 --signal 1,asked,network --exit-after 3', 0, ['"is":"network","error":110002']),
++    'no-random': ('--fail random --state 0.3,3 --signal 1,asked,share|192.168.50.8 --exit-after 3', 0, ['"is":"share","end":true,"error":110001']),
++    'no-sockets': ('--without ws2.dll --state 0.3,3 --signal 1,asked,share|192.168.50.8 --exit-after 3', 0, ['"is":"share","end":true,"error":126']),
++    'share-expiry': ('--net share-expiry --share-loopback --state 0.3,3 --signal 1,asked,share|192.168.50.8 --exit-after 4', 0, ['local share: listening', '"is":"share","end":true,"error":110003']),
++    'lost-ip': ('--net lost-ip --share-loopback --state 0.3,3 --signal 1,asked,share|192.168.50.8 --exit-after 4', 0, ['local share: listening', '"is":"share","end":true,"error":110005']),
++    'hidden-share': ('--share-loopback --state 0.3,3 --signal 1,asked,share|192.168.50.8 --state 3,2 --state 4,3 --exit-after 6', 0, ['local share: listening', '[host] hidden', '"is":"share","end":true,"error":0']),
+     # closed in the middle of a copy
+     'closed': ('--state 0.3,3 --signal 1,asked,copy|\\UH10|\\SD\\huge.bin --close-at 1.5', 0, ['copy of 1 begins', 'closed: the work is stopped', '[host] closed']),
+ }
+@@ -58,8 +64,10 @@ def scene(name):
+     stock(root, (600 << 20) * (name == 'closed'))
+     p = subprocess.run([str(SIM), str(pkg / 'files.exe'), '--id', '0xBA', '--root', str(root), *args.split()], capture_output=True, text=True, timeout=90)
+     log = p.stdout + p.stderr
+-    (out / name / 'log.txt').write_text(log)
++    (out / name / 'log.txt').write_text(re.sub(r'"password":"[^"]+"', '"password":"[hidden]"', log))
+     bad = [ln for ln in log.splitlines() if re.search('PROBLEM|ERROR|NOT |panick', ln)] + [f'exit code {p.returncode}'] * (p.returncode != code)
++    if name in ('no-address','no-random','no-sockets') and ('"password"' in log or 'local share: listening' in log): bad.append('unexpected listener')
++    if name == 'hidden-share' and log.count('local share: listening') != 1: bad.append('restarted without permission')
+     bad += [f'no {t!r} in the log' for t in want if t not in log]
+     if name in ('a9', 'a15') and ((root / 'UH10/a.txt').read_text() != 'secret-name' or (root / 'UH10/marked').exists() or (root / 'UH10/deep/b').read_bytes() != b'b' * 5000): bad.append('the copy differs')
+     if name in ('a9', 'a15') and int((root / 'UH10/a.txt').stat().st_mtime) != int((root / 'SD/a.txt').stat().st_mtime): bad.append('the copy has another date')
+@@ -149,6 +157,7 @@ def page():
+     def click(x, y): QTest.mouseClick(view, Qt.LeftButton, Qt.NoModifier, QPoint(int(x), int(y))); turn()
+     def seen(b): return b and b.isVisible() and b.width() > 0
+     def tap(name):
++        for _ in range(6): turn()  # Qt Quick polishes a Row after button visibility changes
+         b = find(name)
+         if not seen(b): bad.append(f'{name} is not on the screen'); shot('failed'); raise TimeoutError
+         c = b.mapToScene(b.boundingRect().center())
+@@ -194,9 +203,26 @@ def page():
+         item.wantsFullScreen.connect(lambda: asked.append(1))
+         tap('fullScreen'); expect('asked for full screen', asked, [1])
+         full(); shot('full-places')
++        tap('shareTree')
++        panel = find('shareSheet')
++        until('local addresses', lambda: panel.property('mode') == 'choose')
++        expect('only discovery before Start', asks[-1], 'network')
++        tap('nextIp')
++        expect('second IP', panel.property('selected'), '10.20.30.40')
++        tile(); shot('choose-address'); tap('shareCancel')
++        expect('stayed private', (panel.isVisible(), asks[-1]), (False, 'network'))
++        tap('shareTree')
++        until('choose IP again', lambda: panel.property('mode') == 'choose')
++        tap('shareStart')
++        until('port refused', lambda: panel.property('mode') == 'error')
++        expect('no password or fallback after bind failure', (panel.property('password'), '10013' in panel.property('problem')), ('', True))
++        tap('shareCancel')
++        full()
+         place('USB stick')
+         txt = next(n for n in rows() if n.endswith('.txt'))
+-        expect('order', rows()[:4] + rows()[-1:], ['Photos', txt, 'music.mp3', 'track 0.dat', 'track 59.dat'])
++        # The host mirrors its own log to a connected stick on a timer.
++        contents = [n for n in rows() if n != 'Files.log']
++        expect('order', contents[:4] + contents[-1:], ['Photos', txt, 'music.mp3', 'track 0.dat', 'track 59.dat'])
+         shot('full-stick')
+         tile(); shot('tile-stick'); full()
+
+@@ -302,8 +328,15 @@ def page():
+         expect('only chosen USB', (stick / 'big.bin').exists(), False)
+         expect('binary unchanged', (root / 'UH30/big.bin').read_bytes(), (root / 'SD/big.bin').read_bytes())
+         tap('back'); tap('back')
+-        tap('treeUsb'); tap('usbCancel')
++        tap('treeUsb')
++        item.setProperty('reply', json.dumps({'is':'places', 'rows':js('places')}))
++        expect('same mounts keep picker open', seen(find('usbPicker')), True)
++        tap('usbCancel')
+         expect('cancelled choice', (js('job'), js('usbRequest')), (None, None))
++        tap('treeUsb')
++        (root / 'UH30').rename(root / 'disconnected')
++        until('removing the stick cancels the picker', lambda: len(js('sticks')) == 1 and js('usbRequest') is None)
++        expect('no automatic copy after unplugging', js('job'), None)
+         expect('no parts left', list(root.rglob('*.ihupart')), [])
+     except TimeoutError: pass
+     expect('only what was asked for is written to', sorted(str(f.relative_to(root)) for f in (root / 'SD').rglob('*')), ['SD/a.txt', 'SD/big.bin', 'SD/deep', 'SD/deep/b'])
+diff --git a/apps/files/tests/shots.py b/apps/files/tests/shots.py
+index 534664c..f0394da 100644
+--- a/apps/files/tests/shots.py
++++ b/apps/files/tests/shots.py
+@@ -101,6 +101,15 @@ def open_(path):
+ view.show()
+ until(lambda: replies)
+ shot('files-tile', 0); shot('files-places', 1)
++sheet = page.findChild(object, 'shareSheet')
++sheet.begin()
++until(lambda: sheet.property('mode') == 'choose')
++shot('files-share', 1)
++# Layout sample only. No network session, IP or secret from a device.
++sheet.setProperty('mode', 'starting')
++page.setProperty('reply', json.dumps(dict(is_='share', state=1, password='exampleonly45678', left=592)).replace('is_', 'is'))
++shot('files-connect', 1); shot('files-connect-tile', 0)
++sheet.reset()
+ page.toUsb('tree', [])
+ until(lambda: any(r.get('end') and r.get('output') for r in replies))
+ shot('files-inventory', 1)
+diff --git a/sim/ihu-tile-sim.py b/sim/ihu-tile-sim.py
+index 0a3e65c..0d889bd 100755
+--- a/sim/ihu-tile-sim.py
++++ b/sim/ihu-tile-sim.py
+@@ -37,7 +37,7 @@ spec.loader.exec_module(S)
+ import glfw  # noqa: E402
+
+ PLACES = {2: (0, 0, 0, 0, 0, 0, 2), 3: (8, 320, 748, 576, 8, 499, 3), 4: (10, 56, 748, 856, 10, 56, 4)}
+-UNIT = ('ws2.dll', 'fwpuclnt.dll')
++UNIT = ('ws2.dll', 'fwpuclnt.dll', 'iphlpapi.dll')
+ SETTINGS = 'appsettinglib.dll'
+ QT, IVI, FRAMEWORK = ('qt5core.dll', 'qt5gui.dll', 'qt5quick.dll', 'qt5qml.dll'), 'iviextension.dll', 'qtvictoriaif.dll'
+ GL_SET = {'viewport': (0xBA2, 4), 'program': (0x8B8D, 1), 'array buffer': (0x8894, 1), 'texture unit': (0x84E0, 1),
+@@ -250,6 +250,10 @@ class TileSim(S.Sim):
+         self.mods[0x5000 + len(self.mods)] = n
+         return 0x5000 + len(self.mods) - 1
+
++    def FreeLibrary(self, mod, *_):
++        # Keep numeric IDs distinct so stubs already in use keep working.
++        return int(mod in self.mods)
++
+     def GetProcAddressW(self, mod, name, *_):
+         dll, fn = self.mods[mod], self.wstr(name)
+         if not self.find(dll, fn):
+@@ -365,6 +369,45 @@ class TileSim(S.Sim):
+         try: return f()
+         finally: self.turn.acquire()
+
++    # Files's optional server. The simulator never opens a LAN listener: only
++    # an ephemeral host loopback port, and only with --share-loopback.
++    def n_GetIpAddrTable(self, table, n, *_):
++        disconnected = self.o.net == 'lost-ip' and hasattr(self, 'local_ip')
++        rows = [] if disconnected or self.o.net == 'offline' else ['127.0.0.1', '192.168.50.8', '10.20.30.40']
++        data = struct.pack('<I', len(rows))
++        for i, ip in enumerate(rows):
++            data += struct.pack('<4sI4sIII', socket.inet_aton(ip), i, socket.inet_aton('255.255.255.0'), 1, 65535, 0)
++        if self.r32(n) < len(data): return 122
++        self.wr(table, data); self.w32(n, len(data))
++        return 0
++
++    def n_bind(self, s, a, n, *_):
++        ip = socket.inet_ntoa(self.rd(a + 4, 4))
++        if n != 16 or ip not in ['192.168.50.8', '10.20.30.40'] or self.rd(a + 2, 2) != struct.pack('>H', 445):
++            self.problem('invalid SMB bind'); return self.fail(10049)
++        if not self.o.share_loopback or self.o.net == 'blocked': return self.fail(10013)
++        self.socks[s].bind(('127.0.0.1', 0))
++        self.local_ip = ip
++        return 0
++
++    def n_listen(self, s, backlog, *_):
++        self.socks[s].listen(backlog)
++        print('sim: SMB loopback port', self.socks[s].getsockname()[1], flush=True)
++        return 0
++
++    def n_accept(self, s, a, n, *_):
++        try: conn, _ = self.socks[s].accept()
++        except BlockingIOError: return self.fail(10035)
++        conn.setblocking(False)
++        peer = self.local_ip.rsplit('.', 1)[0] + '.19'
++        self.wr(a, struct.pack('<HH4s8x', 2, 4567, socket.inet_aton(peer)))
++        self.w32(n, 16); self.socks[conn.fileno()] = conn
++        return conn.fileno()
++
++    def n_WSACleanup(self, *_):
++        if self.socks: self.problem('socket left open by share')
++        return 0
++
+     def n_WSAStartup(self, *_): return 0
+     def n_WSAGetLastError(self, *_): return self.wsa
+     def fail(self, e): self.wsa = e; return -1
+@@ -398,7 +441,10 @@ class TileSim(S.Sim):
+         return self.fail(10035)
+     def n_select(self, _, r, w, x, t, *_a):
+         sets = [[self.r32(p + 4 + 4 * i) for i in range(self.r32(p))] if p else [] for p in (r, w, x)]
+-        got = self.away(lambda: select.select(*sets, self.r32(t)))
++        got = self.away(lambda: select.select(*sets, self.r32(t) + self.r32(t + 4) / 1e6))
++        if self.o.net in ('share-expiry', 'lost-ip') and hasattr(self, 'local_ip') and not getattr(self, 'jumped', False):
++            self.jumped = True
++            self.o.uptime += 601 if self.o.net == 'share-expiry' else 6
+         for p, g in zip((r, w, x), got):
+             if p: self.wr(p, struct.pack(f'<{len(g) + 1}I', len(g), *g))
+         return sum(map(len, got))
+@@ -1017,7 +1063,8 @@ def main():
+     ap.add_argument('--live', metavar='NAME', help='each line of the standard input is a text, in JSON, which main.qml sends with the signal NAME')
+     ap.add_argument('--free', type=int, default=8000, metavar='MB', help='what every volume says is free')
+     ap.add_argument('--without', action='append', default=[], metavar='DLL', help='a DLL that cannot be loaded')
+-    ap.add_argument('--net', choices=('unit', 'blocked', 'offline', 'wrong', 'silent', 'wide', 'names', 'half', 'slow', 'cut'), default='unit',
++    ap.add_argument('--share-loopback', action='store_true', help='map the Files test listener to an ephemeral 127.0.0.1 port')
++    ap.add_argument('--net', choices=('unit', 'blocked', 'offline', 'share-expiry', 'lost-ip', 'wrong', 'silent', 'wide', 'names', 'half', 'slow', 'cut'), default='unit',
+                     help='unit: connections pass once the app has asked as the unit wants it. blocked: never. offline: no names. wrong: another server answers. silent: nothing comes back. '
+                     'wide: a firewall rule for one program does not count. names: nor for the lookup. half: the first address is refused, the second is dead, until all programs may. slow: names take a minute. cut: the line breaks after the first part of the answer')
+     ap.add_argument('--fail', action='append', default=[], choices=('memory', 'disk', 'paint', 'signal', 'message', 'thread', 'random', 'full', 'move', 'list', 'slow'),

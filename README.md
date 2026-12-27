@@ -21,20 +21,20 @@ Everything else was tested in a PC simulator only. With an IHU 3.0 or 3.1, read 
 |---|---|---|---|
 | Slint Showcase | 0.1.10-beta | 3.2 | [Source](https://github.com/AYastrebov/sensus-slint/tree/slint-showcase-0.1.10-beta/apps/slint-showcase), [GPL 3.0](LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/slint-showcase-0.1.10-beta/apps/slint-showcase/THIRD-PARTY.md) |
 | Stopwatch | 0.1.6-beta | 3.2 | [Source](https://github.com/AYastrebov/sensus-slint/tree/stopwatch-0.1.6-beta/apps/stopwatch-tile), [MIT](https://github.com/AYastrebov/sensus-slint/blob/stopwatch-0.1.6-beta/apps/stopwatch-tile/LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/stopwatch-0.1.6-beta/apps/stopwatch-tile/THIRD-PARTY.md) |
-| Files | 0.1.1-beta | 3.2 | [Tagged source](source/files-0.1.1-beta.bundle) · [Changes](source/files-0.1.1-beta.patch) · [MIT](https://github.com/AYastrebov/sensus-slint/blob/files-0.1.0-beta/apps/files/LICENSE) · [Third-party licences](https://github.com/AYastrebov/sensus-slint/blob/files-0.1.0-beta/apps/files/THIRD-PARTY.md) |
+| Files | 0.1.2-beta | 3.2 | [Tagged source](source/files-0.1.2-beta.bundle) · [Changes](source/files-0.1.2-beta.patch) · [MIT](https://github.com/AYastrebov/sensus-slint/blob/files-0.1.0-beta/apps/files/LICENSE) · [Third-party licences](source/files-0.1.2-beta-licences.md) |
 | NES Player | 0.1.1-beta | 3.2 | [Source](https://github.com/AYastrebov/sensus-slint/tree/nes-0.1.1-beta/apps/nes), [GPL 2.0](https://github.com/AYastrebov/sensus-slint/blob/nes-0.1.1-beta/apps/nes/LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/nes-0.1.1-beta/apps/nes/THIRD-PARTY.md) |
 | DIM Test | 0.1.0-beta | 3.2, with the 12.3-inch driver display | [Source](https://github.com/AYastrebov/sensus-slint/tree/dim-test-0.1.0-beta/apps/dim-test), [MIT](https://github.com/AYastrebov/sensus-slint/blob/dim-test-0.1.0-beta/apps/dim-test/LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/dim-test-0.1.0-beta/apps/dim-test/THIRD-PARTY.md) |
 
 The Files update in this fork includes [its own source tag](#building-files). All other versions come from **[sensus-slint](https://github.com/AYastrebov/sensus-slint)**, under the tag with its number, also of those that Homebrew can go back to:
 Showcase [0.1.9](https://github.com/AYastrebov/sensus-slint/tree/slint-showcase-0.1.9-beta/apps/slint-showcase) and [0.1.8](https://github.com/AYastrebov/sensus-slint/tree/slint-showcase-0.1.8-beta/apps/slint-showcase),
 Stopwatch [0.1.5](https://github.com/AYastrebov/sensus-slint/tree/stopwatch-0.1.5-beta/apps/stopwatch-tile) and [0.1.4](https://github.com/AYastrebov/sensus-slint/tree/stopwatch-0.1.4-beta/apps/stopwatch-tile),
-Files [0.1.0](https://github.com/AYastrebov/sensus-slint/tree/files-0.1.0-beta/apps/files),
+Files [0.1.1](source/files-0.1.1-beta.bundle) and [0.1.0](https://github.com/AYastrebov/sensus-slint/tree/files-0.1.0-beta/apps/files),
 NES Player [0.1.0](https://github.com/AYastrebov/sensus-slint/tree/nes-0.1.0-beta/apps/nes). That of Showcase 0.1.7 and Stopwatch 0.1.3 is
 [in this repository's history](https://github.com/AYastrebov/sensus-apps/tree/529146b/source).
 
 ## Install
 
-In Homebrew: **Repositories**, **Add repository**, type `sakramentas/sensus-apps`, **Add** and choose the `beta` branch for Files 0.1.1-beta. Then **Apps**, choose one, **Install**.
+In Homebrew: **Repositories**, **Add repository**, type `sakramentas/sensus-apps`, **Add** and choose the `beta` branch for Files 0.1.2-beta. Then **Apps**, choose one, **Install**.
 
 For an update: **Repositories**, the refresh arrow, then **Update** next to the app. When there is a `beta` branch, the **Branch** button under the repository switches to it: it has versions that
 nobody has tried in a car yet.
@@ -89,7 +89,32 @@ at the last time it saved.
 
 ## Files
 
-**0.1.1-beta · IHU 3.2 · simulator only.** Use while parked. The names in the inventory and the files you copy can be private. Keep the stick with you.
+**0.1.2-beta · IHU 3.2 · simulator only.** Use while parked. Tested with SMB clients on a PC. Connectivity on a physical IHU and compatibility with iPhone Files still need confirmation.
+
+### Browse the tree on iPhone
+
+Connect the parked car and the iPhone to the same trusted Wi-Fi network. The phone must be able to reach the selected address on TCP port 445. This is a direct connection to the unit. No USB export, computer, cloud account or additional iPhone app is needed.
+
+1. In **Files** on the unit, open **Places → Share tree**. If more than one IP appears, use **Next IP** to select the address on the same subnet as your phone. Tap **Start**.
+2. Leave Files visible. On iPhone, open **Files → Browse → … → Connect to Server** and enter the address shown on the unit, including `smb://` and `/Sensus`. If the phone shows a list of shares, choose **Sensus**.
+3. Choose **Registered User**. Enter `files` and the temporary password on the car display. Use only this password. Each start generates a new one.
+4. Open folders to see their contents. Refresh or reopen a folder after changes. Tap **Stop sharing** on the unit to disconnect.
+
+| Choose an address | Connect from Files |
+|---|---|
+| ![Select a local IP](images/files-share.png) | ![Sample connection screen with mock credentials](images/files-connect.png) |
+
+The screenshots use simulated addresses and example credentials. Use the values on your own display.
+
+**What the phone can see.** The server lists names, sizes and dates on demand. It excludes USB mounts, reparse points and names outside the supported CE path format. The client can hide some entries, including dot files. Opening, previewing or downloading file contents is disabled. For the actual bytes, use **Copy to USB** on the unit. The share cannot create, modify or remove anything.
+
+**Privacy.** File names may reveal sensitive information. SMB 2.0.2/2.1 signs messages but does not encrypt this traffic. Use a network you control. Sharing is off at launch. Only the chosen private IPv4 address is bound. The first authenticated phone's IP is retained for the session. The session ends after ten minutes, five unsuccessful sign-ins, loss of the address, or when the app is hidden or closed. The app makes no outgoing connections and changes no firewall or system share settings.
+
+**If it does not connect.** Error `10013` means access was denied by the unit. Error `10048` means the port is busy. A waiting screen confirms only that the local socket opened. Network isolation or an inbound filter may still prevent a connection. Check that both devices are on the same Wi-Fi subnet. For diagnostics, the log records whether the listener started, a TCP client arrived and a signed session was established. Keep names, passwords and addresses out of bug reports.
+
+[Apple's instructions for connecting to a file server](https://support.apple.com/guide/iphone/iphe9aff429a/ios)
+
+### USB shortcuts
 
 | Places | Select files and folders | Completed inventory |
 |---|---|---|
@@ -108,15 +133,16 @@ Each `subtree` record totals that folder's descendants. Read the last `summary` 
 
 ### Building Files
 
-The [Git bundle](source/files-0.1.1-beta.bundle) contains the `files-0.1.1-beta` tag, build inputs and simulator. [Review the patch](source/files-0.1.1-beta.patch) against [the upstream 0.1.0-beta source](https://github.com/AYastrebov/sensus-slint/tree/files-0.1.0-beta/apps/files). The previous package remains available in Homebrew.
+The [Git bundle](source/files-0.1.2-beta.bundle) contains the `files-0.1.2-beta` tag, build inputs and simulator. [Review the patch](source/files-0.1.2-beta.patch) against [0.1.1-beta](source/files-0.1.1-beta.bundle). The previous package remains available in Homebrew.
 
 On Linux with clang, lld, LLVM, make, zip, rustup, Python 3 and uv, run these commands from this repository. The simulator needs a graphical session or Xvfb.
 
 ```sh
-git clone -b files-0.1.1-beta source/files-0.1.1-beta.bundle files-build
+git clone -b files-0.1.2-beta source/files-0.1.2-beta.bundle files-build
 cd files-build
 make -C OpenIHU/sdk libs
 make -C apps/files test
+make -C apps/files test-share
 make -C apps/files dist
 ```
 

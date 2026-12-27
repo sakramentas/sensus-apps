@@ -19,17 +19,27 @@
     {
       "id": "0x000000BA",
       "name": "Files",
-      "version": "0.1.1-beta",
-      "versionCode": 2,
-      "summary": "Simulator only. Export the unit's folder tree and file metadata to USB, or copy selected files and folders to a stick.",
+      "version": "0.1.2-beta",
+      "versionCode": 3,
+      "summary": "Simulator only. Browse the file tree over a temporary SMB connection, export the inventory or copy files to USB.",
       "author": "AYastrebov, sakramentas",
-      "url": "packages/0x000000BA-0.1.1-beta.zip",
-      "size": 74367,
-      "sha256": "45b782f719b44914457ee7d7b045366bf1daa727c9908d249a6ce77308a969d6",
+      "url": "packages/0x000000BA-0.1.2-beta.zip",
+      "size": 112276,
+      "sha256": "773434b4e981576a33dc46f4871dad924afc74a4660d67dbcffbfcc7f58c6d8e",
       "ihu": [
         "3.2"
       ],
       "versions": [
+        {
+          "version": "0.1.1-beta",
+          "versionCode": 2,
+          "url": "packages/0x000000BA-0.1.1-beta.zip",
+          "size": 74367,
+          "sha256": "45b782f719b44914457ee7d7b045366bf1daa727c9908d249a6ce77308a969d6",
+          "ihu": [
+            "3.2"
+          ]
+        },
         {
           "version": "0.1.0-beta",
           "versionCode": 1,
