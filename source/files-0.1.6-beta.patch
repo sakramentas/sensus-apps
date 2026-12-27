@@ -1,0 +1,1002 @@
+diff --git a/apps/files/Cargo.lock b/apps/files/Cargo.lock
+index 06fe5aa..c9db2fd 100644
+--- a/apps/files/Cargo.lock
++++ b/apps/files/Cargo.lock
+@@ -49,7 +49,7 @@ dependencies = [
+
+ [[package]]
+ name = "files"
+-version = "0.1.5"
++version = "0.1.6"
+ dependencies = [
+  "sensus-share",
+ ]
+diff --git a/apps/files/Cargo.toml b/apps/files/Cargo.toml
+index d2ca7ab..8d149bb 100644
+--- a/apps/files/Cargo.toml
++++ b/apps/files/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "files"
+-version = "0.1.5"
++version = "0.1.6"
+ edition = "2021"
+ license = "MIT"
+ publish = false
+diff --git a/apps/files/README.md b/apps/files/README.md
+index 2120868..0a3fc49 100644
+--- a/apps/files/README.md
++++ b/apps/files/README.md
+@@ -1,6 +1,6 @@
+ # Files
+
+-A file manager for Volvo Sensus head units (IHU). **0.1.5-beta · IHU 3.2 · simulator only.**
++A file manager for Volvo Sensus head units (IHU). **0.1.6-beta · IHU 3.2 · simulator only.**
+
+ > [!CAUTION]
+ > Unofficial software can permanently damage a head unit. You use this at your own risk, and only while parked.
+@@ -18,7 +18,7 @@ All from the PC simulator, with made-up files.
+
+ ## Browse the tree on iPhone
+
+-Connect the parked car and the iPhone to the same trusted Wi-Fi network. The phone must be able to reach the selected address on TCP port 445. This is a direct connection to the unit. No USB export, computer, cloud account or additional iPhone app is needed.
++For Wi-Fi, connect the parked car and the iPhone to the same trusted network. If the unit only shows **Test range**, see the USB test below. The phone must be able to reach the selected address on TCP port 445. This is a direct connection to the unit. No USB export, computer, cloud account or additional iPhone app is needed.
+
+ 1. In **Files** on the unit, open **Places → Share tree**. Compare **IP range** with the IPv4 address under **Settings → Wi-Fi → ⓘ** on your iPhone. Use **Next IP** to pick a matching range, then **Start**. After changing networks tap **Refresh**.
+ 2. Leave Files visible. On iPhone, open **Files → Browse → … → Connect to Server** and enter the address shown on the unit, including `smb://` and `/Sensus`. If the phone shows a list of shares, choose **Sensus**.
+@@ -33,17 +33,29 @@ The screenshots use simulated addresses and example credentials. Use the values
+
+ **What the phone can see.** The server lists names, sizes and dates on demand. It excludes USB mounts, reparse points and names outside the supported CE path format. The client can hide some entries, including dot files. Opening, previewing or downloading file contents is disabled. For the actual bytes, use **Copy to USB** on the unit. The share cannot create, modify or remove anything.
+
+-**Privacy.** File names may reveal sensitive information. SMB 2.0.2/2.1 signs messages but does not encrypt this traffic. Use a network you control. Sharing is off at launch. Only the chosen private IPv4 address is bound. The first authenticated phone's IP is retained for the session. The session ends after ten minutes, five unsuccessful sign-ins, loss of the address, or when the app is hidden or closed. The app makes no outgoing connections and changes no firewall or system share settings.
++**Privacy.** File names may reveal sensitive information. SMB 2.0.2/2.1 signs messages but does not encrypt this traffic. Use a network you control. Sharing is off at launch. Files binds to one address chosen for the session. The first authenticated phone's IP is retained for the session. Sessions last up to ten minutes on a LAN or two minutes in the USB test. Five unsuccessful sign-ins, loss of the address or leaving Files ends the session. The app makes no outgoing connections and changes no firewall or system share settings.
+
+ **Network check.** A site can load on the car while the app sees only the internal link to another module. When the two Windows IP Helper queries offer no usable address, Files tries a local Winsock interface query if supported and permitted. **Winsock IP** is a candidate from that query. Confirm the phone is in the displayed **IP range** before starting. Never use the car's address from the router in place of the address shown by Files.
+
+-If you see **110002**, compare the [three diagnostic rows](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-network.png) on home Wi-Fi and on a hotspot. After switching networks, reopen **Share tree** or tap **Retry**. **Same unit IP** and **Unit IP changed** compare consecutive failed checks in the same app process when each reports one unambiguous non-private address. A matching address across different networks is consistent with a separate network module. It cannot identify the Wi-Fi network.
++If you see **110002**, compare the [three diagnostic rows](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-network.png) on home Wi-Fi and on a hotspot. After switching networks, reopen **Share tree** or tap **Retry**. **Same unit IP** and **Unit IP changed** compare consecutive failed checks in the same app process when each reports one unambiguous non-private unit address. A link-local address appearing or disappearing alongside it is ignored for this comparison. A matching address across different networks is consistent with a separate network module. It cannot identify the Wi-Fi network.
+
+-The example uses simulated addresses. The numbers next to **IPv4 table** and **Adapters** count address entries, which may overlap. Windows supplies the adapter type. **Ethernet** alone does not identify the car's upstream connection. **Shared space**, **Test range**, **Non-private** and **Link-local** are excluded from sharing. The number after the slash is the subnet prefix length. **Unavailable** means the optional query could not be used. When the car provides the hotspot, look for the phone under connected devices. Both hotspot directions require a local path to the head unit.
++The example uses simulated addresses. The numbers next to **IPv4 table** and **Adapters** count address entries, which may overlap. Windows supplies the adapter type. **Ethernet** alone does not identify the car's upstream connection. Files never shares on **Shared space**, **Test range** or **Non-private**. **Link-local** is excluded from the LAN picker. The number after the slash is the subnet prefix length. **Unavailable** means the optional query could not be used. When the car provides the hotspot, look for the phone under connected devices. Both hotspot directions require a local path to the head unit.
++
++**Experimental USB test for a wired iPhone**
++
++Use this test while parked if the unit has just one **Ethernet · Test range /16** address apart from loopback. A new interface can appear with wired CarPlay. Files cannot verify the attached device or whether iOS will allow a connection over this link.
++
++1. Unplug the phone and any wireless CarPlay adapter. Go to **Places → Share tree** or tap **Retry**. Look for the [USB instructions](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-usb-check.png).
++2. Connect your own iPhone directly to the CarPlay USB port, start CarPlay, return to Files and tap **Retry**. If Files stayed running, reopening **Share tree** also works.
++3. If [USB test](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-usb-link.png) appears, tap it and confirm **Start USB** within two minutes of step 1. If the check expires, unplug and repeat step 1.
++4. Keep Files visible and the cable connected. Follow steps 2 and 3 of the iPhone sign-in instructions above. Use the exact server address on screen. This test only shares names, sizes and dates.
++
++The three Windows queries must agree on the original Ethernet address and a single newly added link-local adapter. The original address is never used to serve files. The additional link is checked again before starting and every second during the session. The connection ends if the observed addresses or masks change.
+
+ | Screen | What happened |
+ |---|---|
+ | Sharing is off (110002) | Files could not find a usable private IPv4 address. It has not tried port 445 yet. Check the masked rows and tap **Retry** after connecting. |
++| 110007 | The extra link could not be confirmed or the two-minute check expired. Disconnect the phone and repeat the check. |
+ | 10013 or 10048 | The unit denied access to port 445 or the port was busy, respectively. |
+ | Ready to connect | The local port opened. If it stays here, check the IP range and whether the network allows devices to communicate. |
+ | Client detected | A local TCP connection reached Files. Sign-in has yet to complete. |
+@@ -57,7 +69,7 @@ Retry and Refresh only check addresses. Neither starts sharing. For support, rep
+
+ The `share/` crate implements a subset of SMB2 for browsing. Its catalog interface exposes directory iteration, metadata and capacity. Windows CE uses one search handle per open directory, with bounded TCP frames, three connections and up to 32 handles per connection. IPC$ serves only the in-memory share list. The local account uses NTLMv2 with a fresh random challenge per connection and requires SMB signing. This is an experimental implementation with no SMB3, guest mode, ACL editing, alternate short names, live notifications or file reads.
+
+-The IP picker uses both GetIpAddrTable and GetAdaptersInfo on a worker. The first reads binary addresses, the second reads adapter address strings. When neither query returns a usable address, the app can request SIO_GET_INTERFACE_LIST on an unbound UDP socket. It does not send any packets. The fallback discards inactive, loopback and point-to-point entries. The app retains one rejected IP in memory for comparison only, clearing it on a successful or ambiguous check or process exit. When sources disagree on a valid mask for an IP, the smaller subnet wins. Only real host addresses on a private IPv4 subnet with a contiguous mask are candidates. The unit checks again before binding and verifies the address and mask every five seconds.
++The IP picker uses both GetIpAddrTable and GetAdaptersInfo on a worker. The first reads binary addresses, the second reads adapter address strings. When neither query returns a usable address, the app can request SIO_GET_INTERFACE_LIST on an unbound UDP socket. It does not send any packets. The fallback discards inactive, loopback and point-to-point entries. The comparison and USB checks use in-memory addresses only. An ambiguous observation clears the comparison. A USB offer can be used once and the caller cannot supply an address. When sources disagree on a valid mask for an IP, the smaller subnet wins. The LAN picker accepts only host addresses on a private IPv4 subnet with a contiguous mask. It checks again before binding and every five seconds during a LAN session. The separate USB test accepts peers only in the host portion of 169.254.0.0/16, excluding the first and last /24.
+
+ The simulator maps the requested TCP port to an ephemeral loopback port only when explicitly started with `--share-loopback`. It never opens a LAN listener. The protocol tests use synthetic data. The network tests run the ARM executable with simulated Windows APIs and real TCP traffic over loopback. They cannot establish that the actual unit accepts inbound connections or that the iPhone client supports this server.
+
+@@ -115,7 +127,7 @@ On Linux, with clang, lld, llvm, make, rustup, Python 3 and uv:
+ ```sh
+ make -C ../../OpenIHU/sdk libs     # once
+ make                               # build/pkg, the package
+-make test                          # 27 groups. Use ONLY="page logic" for a subset
++make test                          # 37 groups. Use ONLY="page logic" for a subset
+ make test-share                    # protocol tests and live loopback clients against the ARM executable
+ make dist                          # the package as a zip
+ ```
+diff --git a/apps/files/app.conf b/apps/files/app.conf
+index 679bd40..092cffa 100644
+--- a/apps/files/app.conf
++++ b/apps/files/app.conf
+@@ -4,10 +4,10 @@ PartNumber      = 99000186AA
+ ApplicationName = Files
+ Category        = 3
+ ViewProcess     = files.exe
+-Version         = 6              ; what units compare: raise it with every release
+-VersionName     = 0.1.5-beta
++Version         = 7              ; what units compare: raise it with every release
++VersionName     = 0.1.6-beta
+ MemoryKB        = 32768          ; a photo takes most of it
+ AudioPriority   = 1
+ Author          = AYastrebov, sakramentas
+-Summary         = Simulator only. Check local sharing with Winsock and masked IPv4 details. Browse the tree over SMB or copy to USB.
++Summary         = Simulator only. Try a direct iPhone link, browse the tree over SMB or copy files and folders to USB.
+ IHU             = 3.2            ; built for the 3.0's processor too, but nobody has tried it there
+diff --git a/apps/files/qml/Share.qml b/apps/files/qml/Share.qml
+index 918346a..8eecc63 100644
+--- a/apps/files/qml/Share.qml
++++ b/apps/files/qml/Share.qml
+@@ -20,6 +20,7 @@ Rectangle {
+     property var diagnostics: []
+     property bool viaWinsock: false
+     property string comparison: ""
++    property string cable: ""
+     readonly property string selected: addresses[current] || ""
+     readonly property bool live: mode === "live"
+     readonly property bool ready: mode === "choose"
+@@ -34,7 +35,7 @@ Rectangle {
+     function reset() {
+         password = ""; mode = ""; current = 0; remaining = 0;
+         status = 0; addresses = []; problem = "";
+-        ranges = []; diagnostics = []; viaWinsock = false; comparison = "";
++        ranges = []; diagnostics = []; viaWinsock = false; comparison = ""; cable = "";
+     }
+     function fail(n, report) {
+         reset();
+@@ -47,10 +48,11 @@ Rectangle {
+             "10049": "The selected address is no longer available.",
+             "110001": "Could not generate a secure password.",
+             "110002": "Files cannot see a usable private IPv4 address. Check the network and retry.",
+-            "110003": "The 10-minute session has ended. Start again for a new password.",
++            "110003": "The session has expired. Start again for a new password.",
+             "110004": "Too many failed sign-ins. Start again for a new password.",
+-            "110005": "The network address changed. Check your Wi-Fi.",
+-            "110006": "Check the date and time on the unit."
++            "110005": "The network link changed or disappeared. Check the connection and retry.",
++            "110006": "Check the date and time on the unit.",
++            "110007": "USB link not confirmed. Unplug the phone and tap Retry to check again."
+         };
+         if (n === 110002 && report && report.reason) {
+             var why = {
+@@ -66,6 +68,10 @@ Rectangle {
+             };
+             var count = function (value) { return value < 0 ? "" : "  " + value; };
+             reasons["110002"] = why[report.reason] || reasons["110002"];
++            cable = report.cable || "";
++            if (cable === "connect") reasons["110002"] = "No LAN IP. To test USB, connect iPhone by cable, start CarPlay and tap Retry within 2 minutes.";
++            if (cable === "disconnect") reasons["110002"] = "To identify a new USB link, unplug the phone or CarPlay adapter, then tap Retry.";
++            if (cable === "ready") reasons["110002"] = "A local link appeared. Try USB only if you just connected your own iPhone by cable.";
+             comparison = report.comparison === "same" ? "Same unit IP" : report.comparison === "changed" ? "Unit IP changed" : "";
+             if (report.details && report.details.length === 3) {
+                 diagnostics = [
+@@ -75,7 +81,7 @@ Rectangle {
+                 ];
+             }
+         }
+-        problem = (reasons[String(n)] || "Could not start the network session.") + " (" + n + ")";
++        problem = (reasons[String(n)] || "Could not start the network session.") + (cable === "ready" ? "" : " (" + n + ")");
+         mode = "error";
+     }
+     function take(r) {
+@@ -87,6 +93,7 @@ Rectangle {
+             if (r.error) fail(r.error);
+             else reset();
+         } else if (mode === "starting" || live) {
++            if (r.local) { addresses = [r.local]; current = 0; }
+             if (r.password) password = r.password;
+             remaining = r.left; status = r.state; mode = "live";
+         }
+@@ -111,18 +118,21 @@ Rectangle {
+                     anchors.verticalCenter: parent.verticalCenter
+                     text: sheet.live ? (sheet.status === 2 ? "Connected" : sheet.status === 3 ? "Check your sign-in"
+                         : sheet.status === 4 ? "Client detected" : "Ready to connect")
+-                        : sheet.mode === "error" ? "Sharing is off" : "Share tree"
++                        : sheet.mode === "error" ? "Sharing is off" : sheet.mode === "confirmUsb" ? "Try USB sharing?" : "Share tree"
+                     color: "#ffffff"; font.pixelSize: 33
+                 }
+                 Text {
+                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+-                    text: sheet.live ? sheet.clock(sheet.remaining) : sheet.ready ? "10 minutes" : sheet.comparison
++                    text: sheet.live ? sheet.clock(sheet.remaining) : sheet.ready ? "10 minutes"
++                        : sheet.mode === "confirmUsb" ? "2 minutes" : sheet.comparison
+                     color: "#ff993f"; font.pixelSize: 28
+                 }
+             }
+             Text {
+                 width: parent.width
+                 text: sheet.ready ? "Use trusted Wi-Fi. Check your phone’s IP is in range. Only names, sizes and dates are shared."
++                    : sheet.mode === "confirmUsb" ? "Use a direct iPhone cable, without an adapter. This experimental link shares names, sizes and dates. Keep Files open."
++                    : sheet.live && sheet.cable === "ready" ? "Keep the cable connected. In iPhone Files, choose Connect to Server and sign in as a Registered User."
+                     : sheet.live ? "On iPhone, open Files and choose Connect to Server. Sign in as a Registered User."
+                     : sheet.mode === "error" ? sheet.problem
+                     : sheet.mode === "stopping" ? "Closing connections…" : sheet.mode === "starting" ? "Starting SMB…" : "Checking network addresses…"
+@@ -130,14 +140,14 @@ Rectangle {
+             }
+             Rectangle {
+                 width: parent.width; height: fields.height + (sheet.compact ? 20 : 34)
+-                visible: sheet.ready || sheet.live || sheet.diagnostics.length > 0; color: "#151515"; radius: 9
++                visible: sheet.ready || sheet.live || (sheet.mode === "error" && sheet.diagnostics.length > 0); color: "#151515"; radius: 9
+                 Column {
+                     id: fields
+                     width: parent.width - 36
+                     anchors.centerIn: parent
+                     spacing: sheet.compact ? 3 : 12
+                     Repeater {
+-                        model: sheet.diagnostics
++                        model: sheet.mode === "error" ? sheet.diagnostics : []
+                         delegate: Item {
+                             width: fields.width; height: sheet.compact ? 29 : 35
+                             Text {
+@@ -177,9 +187,10 @@ Rectangle {
+                 }
+             }
+             Text {
+-                visible: !sheet.compact && (sheet.ready || sheet.live)
++                visible: !sheet.compact && (sheet.ready || sheet.live || sheet.mode === "confirmUsb")
+                 width: parent.width; wrapMode: Text.WordWrap; color: "#bbb"; font.pixelSize: 22
+                 text: sheet.live ? "Keep Files open. Leaving this screen ends sharing."
++                    : sheet.mode === "confirmUsb" ? "iOS may restrict access on this link. SMB signs data without encrypting it. The app cannot verify the device type."
+                     : "On iPhone, open Settings → Wi-Fi and tap the info button for your network. SMB signs data without encrypting it."
+             }
+             Row {
+@@ -198,6 +209,18 @@ Rectangle {
+                     label: sheet.ready ? "Refresh" : "Retry"
+                     onTapped: { sheet.reset(); sheet.begin(); }
+                 }
++                Button {
++                    objectName: "usbTrial"; width: 174
++                    visible: sheet.mode === "error" && sheet.cable === "ready"
++                    label: "USB test"; base: "#96501f"
++                    onTapped: sheet.mode = "confirmUsb"
++                }
++                Button {
++                    objectName: "startUsbTrial"; width: 188
++                    visible: sheet.mode === "confirmUsb"
++                    label: "Start USB"; base: "#96501f"
++                    onTapped: { sheet.mode = "starting"; sheet.command("share-usb"); }
++                }
+                 Button {
+                     objectName: "nextIp"; label: "Next IP"; width: 144
+                     visible: sheet.ready && sheet.addresses.length > 1
+diff --git a/apps/files/src/lan.rs b/apps/files/src/lan.rs
+index 2a76492..3a233a3 100644
+--- a/apps/files/src/lan.rs
++++ b/apps/files/src/lan.rs
+@@ -22,12 +22,28 @@ impl Interface {
+         format!("{} – {}", Ipv4Addr::from(first), Ipv4Addr::from(last))
+     }
+     pub fn accepts(self, other: u32) -> bool {
+-        dotted(other).is_private()
++        let ordinary = dotted(self.ip).is_private() && dotted(other).is_private();
++        let same_link = self.link_host()
++            && Interface {
++                ip: other,
++                mask: self.mask,
++            }
++            .link_host();
++        (ordinary || same_link)
+             && self.ip != other
+             && other & self.mask == self.ip & self.mask
+             && other & !self.mask != 0
+             && other | self.mask != u32::MAX
+     }
++    // RFC 3927 excludes the first and last /24 from host selection.
++    fn link_host(self) -> bool {
++        self.mask.to_ne_bytes() == [255, 255, 0, 0]
++            && matches!(dotted(self.ip).octets(), [169, 254, 1..=254, _])
++    }
++    fn unit_link(self) -> bool {
++        self.mask.to_ne_bytes() == [255, 255, 0, 0]
++            && matches!(dotted(self.ip).octets(), [198, 18..=19, ..])
++    }
+     // Only display the address class and prefix length on failure. This is
+     // enough to compare networks without putting host addresses in photos.
+     fn label(self) -> String {
+@@ -65,17 +81,16 @@ pub fn labels(rows: &[Interface]) -> String {
+     unique.join(" · ")
+ }
+
+-// Only compare unambiguous observations. Two APIs often describe the same
+-// interface. A different loopback entry tells us nothing about a Wi-Fi change.
++// Compare one stable unit address even if plugging in a phone adds a
++// link-local address. Never count the latter as a change in the other IP.
+ pub fn single_ip(sources: &[&[Interface]]) -> Option<u32> {
+     let mut ip = None;
+     for &row in sources.iter().flat_map(|rows| rows.iter()) {
+         let addr = dotted(row.ip);
+-        if addr.is_loopback() || addr.is_unspecified() {
++        if addr.is_loopback() || addr.is_unspecified() || addr.is_link_local() {
+             continue;
+         }
+-        if addr.is_link_local()
+-            || addr.is_multicast()
++        if addr.is_multicast()
+             || addr.is_broadcast()
+             || ip.is_some_and(|previous| row.ip != previous)
+         {
+@@ -161,6 +176,27 @@ pub fn table(raw: &[u32]) -> Rows {
+         .collect())
+ }
+
++// Observe one existing Ethernet address with or without a *separate*
++// link-local adapter. The Ethernet address only identifies the baseline.
++// It can never become an SMB endpoint.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct Links {
++    pub unit: Interface,
++    pub extra: Option<Interface>,
++}
++
++impl Links {
++    pub fn confirmed(self, table: &[Interface], sockets: &[Interface]) -> bool {
++        [table, sockets].iter().all(|rows| {
++            rows.contains(&self.unit)
++                && self.extra.is_none_or(|e| rows.contains(&e))
++                && rows.iter().all(|i| {
++                    dotted(i.ip).is_loopback() || *i == self.unit || Some(*i) == self.extra
++                })
++        })
++    }
++}
++
+ // GetAdaptersInfo writes an in-buffer linked list. Use offsets for the 32-bit
+ // CE ABI (iptypes.h), independent of host pointer width and time_t. Never
+ // dereference a returned pointer. Convert to a checked index in the snapshot.
+@@ -178,9 +214,11 @@ fn ip_text(field: &[u8]) -> Option<u32> {
+         .ok()?;
+     Some(u32::from_ne_bytes(addr.octets()))
+ }
+-pub fn adapters(raw: &[u8], base: u32) -> Result<(Vec<Interface>, &'static str), u32> {
++pub type AdapterRows = (Vec<Interface>, &'static str, Option<Links>);
++pub fn adapters(raw: &[u8], base: u32) -> Result<AdapterRows, u32> {
+     let mut out = Vec::new();
+     let mut kind = "";
++    let (mut unit, mut extra) = (None, None);
+     let mut seen = Vec::new();
+     let mut slice = |ptr: u32, len: usize| {
+         let i = ptr.checked_sub(base).ok_or(INVALID_DATA)? as usize;
+@@ -192,14 +230,17 @@ pub fn adapters(raw: &[u8], base: u32) -> Result<(Vec<Interface>, &'static str),
+     };
+     let mut adapter = base;
+     while adapter != 0 {
++        let record = adapter;
+         let header = slice(adapter, IP_LIST)?;
+         let mut at = adapter.checked_add(IP_LIST as u32).ok_or(INVALID_DATA)?;
+         adapter = word(header);
+         // Exclude PPP, loopback, SLIP and cellular adapters.
+-        let link = match word(&header[TYPE..]) {
++        let ty = word(&header[TYPE..]);
++        let link = match ty {
+             23 | 24 | 28 | 243 | 244 => continue,
+             6 => "Ethernet",
+             71 => "Wi-Fi",
++            160 => "USB",
+             _ => "Other",
+         };
+         while at != 0 {
+@@ -215,10 +256,27 @@ pub fn adapters(raw: &[u8], base: u32) -> Result<(Vec<Interface>, &'static str),
+             } else {
+                 "Mixed"
+             };
+-            out.push(Interface { ip, mask });
++            let addr = Interface { ip, mask };
++            if addr.unit_link() && ty == 6 {
++                unit = Some((record, addr));
++            }
++            // USB network drivers may report Ethernet or an unspecified
++            // type. Never infer a cable from Wi-Fi, PPP or cellular.
++            if addr.link_host() && matches!(ty, 0 | 1 | 6 | 160) {
++                extra = Some((record, addr));
++            }
++            out.push(addr);
+         }
+     }
+-    Ok((out, kind))
++    let links = match (unit, extra, out.len()) {
++        (Some((_, unit)), None, 1) => Some(Links { unit, extra: None }),
++        (Some((u, unit)), Some((e, link)), 2) if u != e => Some(Links {
++            unit,
++            extra: Some(link),
++        }),
++        _ => None,
++    };
++    Ok((out, kind, links))
+ }
+
+ // INTERFACE_INFO in Winsock 2. A DWORD of flags and three sockaddr_gen
+@@ -316,6 +374,64 @@ mod tests {
+         assert_eq!(single_ip(&[&[lo], &[]]), None);
+     }
+
++    #[test]
++    fn phone_link_does_not_hide_the_unit_ip() {
++        let lo = address("127.0.0.1", "255.0.0.0");
++        let unit = address("198.18.21.2", "255.255.0.0");
++        let next = address("198.19.21.2", "255.255.0.0");
++        let link = address("169.254.31.2", "255.255.0.0");
++        let t = [unit, link, lo];
++        let a = [unit, link];
++        let w = [link, unit];
++        assert_eq!(single_ip(&[&t, &a, &w]), Some(unit.ip));
++        assert_eq!(single_ip(&[&[unit, lo], &[unit], &[unit]]), Some(unit.ip));
++        assert_eq!(single_ip(&[&[link, lo], &[link]]), None);
++        assert_eq!(single_ip(&[&t, &a, &[next]]), None);
++        assert!(Snapshot::collect(&t, &a).choices.is_empty());
++    }
++
++    #[test]
++    fn only_link_local_hosts_can_use_the_cable_session() {
++        let link = address("169.254.31.2", "255.255.0.0");
++        let unit = address("198.18.21.2", "255.255.0.0");
++        let home = address("192.168.1.2", "255.255.255.0");
++        let peer = address("169.254.22.3", "255.255.0.0");
++        assert!(link.accepts(peer.ip));
++        for ip in [
++            "169.254.0.2",
++            "169.254.255.1",
++            "169.254.31.2",
++            "198.18.21.2",
++            "192.168.1.2",
++        ] {
++            assert!(!link.accepts(address(ip, "255.255.0.0").ip));
++        }
++        assert!(!home.accepts(link.ip));
++        assert!(!unit.accepts(address("198.18.21.1", "255.255.0.0").ip));
++        assert!(!address("169.254.22.4", "255.255.255.0").accepts(peer.ip));
++    }
++
++    #[test]
++    fn confirm_both_adapter_addresses_and_masks_in_both_other_views() {
++        let unit = address("198.18.21.2", "255.255.0.0");
++        let link = address("169.254.31.2", "255.255.0.0");
++        let other = address("169.254.31.3", "255.255.0.0");
++        let lo = address("127.0.0.1", "255.0.0.0");
++        let different_mask = address("169.254.31.2", "255.255.255.0");
++        let pair = Links {
++            unit,
++            extra: Some(link),
++        };
++        let table = [unit, link, lo];
++        let w = [link, unit];
++        assert!(pair.confirmed(&table, &w));
++        assert!(!pair.confirmed(&table, &[unit]));
++        assert!(!pair.confirmed(&[link, lo], &w));
++        assert!(!pair.confirmed(&table, &[different_mask, unit]));
++        assert!(!pair.confirmed(&[unit, link, lo, other], &w));
++        assert!(!Links { unit, extra: None }.confirmed(&table, &w));
++    }
++
+     #[test]
+     fn masked_status_prioritizes_the_interface_and_hides_hosts() {
+         let host = address("203.0.113.5", "255.255.255.252");
+@@ -402,7 +518,8 @@ mod tests {
+                     address("192.168.43.1", "255.255.255.0"),
+                     address("172.20.10.2", "255.255.255.240")
+                 ],
+-                "Ethernet"
++                "Ethernet",
++                None
+             )
+         );
+         for malformed in [base + 1068, base - 4, base + 1401, base + 1496, u32::MAX] {
+diff --git a/apps/files/src/lib.rs b/apps/files/src/lib.rs
+index 3d5bfb7..685e51c 100644
+--- a/apps/files/src/lib.rs
++++ b/apps/files/src/lib.rs
+@@ -11,6 +11,7 @@
+ //!   delete ITEM...               -> the same
+ //!   network                      -> private interface choices only
+ //!   share IPv4                   -> start temporary SMB on the chosen address
++//!   share-usb                    -> start a confirmed link-local trial, never takes an IP
+ //!   stop
+ //!
+ //! Disk work is never done on the GUI thread, for a sick stick can take seconds. The host calls every function here on that thread.
+@@ -150,9 +151,13 @@ fn reply(j: Json) {
+ fn ask(f: Vec<Wide>) {
+     let is = |s: &str| f[0] == wide(s);
+     if is("share") {
+-        if f.len() == 2 { return start_share(f[1].clone()) }
++        if f.len() == 2 { return start_share(Some(f[1].clone())) }
+         return share_end(110002)
+     }
++    if is("share-usb") {
++        if f.len() == 1 { return start_share(None) }
++        return share_end(110007)
++    }
+     if is("tree") {
+         if f.len() != 2 { return ended(What::Tree, &files::Report { error: files::PROTECTED, ..Default::default() }) }
+         return start(What::Tree, Vec::new(), f[1].clone());
+@@ -264,7 +269,8 @@ fn share_end(code: u32) {
+     reply(j)
+ }
+
+-fn start_share(ip: Wide) {
++fn start_share(ip: Option<Wide>) {
++    let cable = ip.is_none();
+     if !network::VISIBLE.load(Acquire) { return share_end(0) }
+     let Some(disk) = app(|a| if a.job.is_none() { a.disk } else { None }) else { return share_end(170) };
+     let secret = match network::password() { Ok(pw) => pw, Err(e) => return share_end(e) };
+@@ -272,7 +278,7 @@ fn start_share(ip: Wide) {
+     network::ACTIVE.store(true, Release);
+     WORKING.store(true, Relaxed);
+     let task = unit::background(move |line| {
+-        let r = network::run(disk, &ip, &secret, line);
++        let r = network::run(disk, ip.as_deref(), &secret, line);
+         network::ACTIVE.store(false, Release);
+         WORKING.store(false, Release);
+         r
+@@ -282,11 +288,15 @@ fn start_share(ip: Wide) {
+             let mut j = Json::default();
+             j.raw(&format!("{{\"is\":\"share\",\"state\":{},\"left\":{}", p/1000, p%1000));
+             // Only once, after bind/listen succeeded. No secret or address in logs.
+-            if let Some(pw) = display.take() { j.raw(",\"password\":").text(&wide(&pw)); }
++            if let Some(pw) = display.take() {
++                if cable { j.raw(",\"local\":").text(&wide(&network::usb_address())); }
++                j.raw(",\"password\":").text(&wide(&pw));
++            }
+             j.raw("}");
+             reply(j);
+         }
+         News::Done(r) => {
++            network::clear_usb_address();
+             app(|a| a.job = None);
+             let code = r.err().unwrap_or(0);
+             log(&format!("[files] sharing ended ({code})"));
+diff --git a/apps/files/src/network.rs b/apps/files/src/network.rs
+index 08e9db2..5c1ce22 100644
+--- a/apps/files/src/network.rs
++++ b/apps/files/src/network.rs
+@@ -25,7 +25,9 @@ const NO_ADDRESS: u32 = 110002;
+ const EXPIRED: u32 = 110003;
+ const ATTEMPTS: u32 = 110004;
+ const LOST: u32 = 110005;
++const CHECK_CABLE: u32 = 110007;
+ const LIFETIME: u32 = 600_000;
++const USB_LIFETIME: u32 = 120_000;
+ pub static VISIBLE: AtomicBool = AtomicBool::new(false);
+ pub static ACTIVE: AtomicBool = AtomicBool::new(false);
+
+@@ -80,7 +82,7 @@ fn read_table(api: &Library) -> Rows {
+         code => Err(code),
+     }
+ }
+-fn read_adapters(api: &Library) -> Result<(Vec<Interface>, &'static str)> {
++fn read_adapters(api: &Library) -> Result<lan::AdapterRows> {
+     let get: extern "C" fn(*mut u8, *mut u32) -> u32 =
+         unsafe { transmute(api.get("GetAdaptersInfo\0")?) };
+     let mut buf = vec![0u8; 8192];
+@@ -91,8 +93,8 @@ fn read_adapters(api: &Library) -> Result<(Vec<Interface>, &'static str)> {
+         rc = get(buf.as_mut_ptr(), &mut size);
+     }
+     match rc {
+-        232 => Ok((Vec::new(), "")), // ERROR_NO_DATA
+-        0 if size == 0 => Ok((Vec::new(), "")),
++        232 => Ok((Vec::new(), "", None)), // ERROR_NO_DATA
++        0 if size == 0 => Ok((Vec::new(), "", None)),
+         0 => lan::adapters(buf.get(..size as usize).ok_or(13u32)?, buf.as_ptr() as u32),
+         code => Err(code),
+     }
+@@ -104,13 +106,14 @@ struct Discovery {
+     fallback: bool,
+     details: Vec<String>,
+     comparison_ip: Option<u32>,
++    links: Option<lan::Links>,
+ }
+ fn discover(current: Option<&Winsock>) -> Result<Discovery> {
+     let api = Library::open("iphlpapi.dll\0")?;
+     let table = read_table(&api);
+-    let (adapters, kind) = match read_adapters(&api) {
+-        Ok((rows, kind)) => (Ok(rows), kind),
+-        Err(code) => (Err(code), ""),
++    let (adapters, kind, observation) = match read_adapters(&api) {
++        Ok((rows, kind, links)) => (Ok(rows), kind, links),
++        Err(code) => (Err(code), "", None),
+     };
+     // The disk log gets counts and error codes only.
+     let count = |rows: &Rows| match rows {
+@@ -123,6 +126,7 @@ fn discover(current: Option<&Winsock>) -> Result<Discovery> {
+     let mut details = Vec::new();
+     let mut fallback = false;
+     let mut comparison_ip = None;
++    let mut links = None;
+     if lan.choices.is_empty() {
+         // Do not start a service, contact peers or retry an access denial.
+         let query = if table == Err(5) || adapters == Err(5) {
+@@ -147,6 +151,7 @@ fn discover(current: Option<&Winsock>) -> Result<Discovery> {
+                     .map(Vec::as_slice)
+                     .unwrap_or_default();
+                 comparison_ip = lan::single_ip(&[t, a, w]);
++                links = observation.filter(|o| o.confirmed(t, w));
+             }
+             if table.is_err() && adapters.is_err() && !matches!(query, Some(Ok(_))) {
+                 lan.reason = "unavailable";
+@@ -173,9 +178,51 @@ fn discover(current: Option<&Winsock>) -> Result<Discovery> {
+         fallback,
+         details,
+         comparison_ip,
++        links,
+     })
+ }
+
++// A manual check with no extra link must precede one with a new interface.
++// Keep only the short-lived baseline and the single-use candidate in RAM.
++// Do not expose any address on the error screen or accept a supplied USB IP.
++static BASE_IP: AtomicU32 = AtomicU32::new(0);
++static BASE_TIME: AtomicU32 = AtomicU32::new(0);
++static OFFER: AtomicU32 = AtomicU32::new(0);
++static ACTIVE_USB: AtomicU32 = AtomicU32::new(0);
++
++fn cable_step(observed: Option<lan::Links>) -> &'static str {
++    let earlier = OFFER.swap(0, Ordering::AcqRel);
++    let Some(links) = observed else {
++        BASE_IP.store(0, Ordering::Release);
++        return "";
++    };
++    let Some(link) = links.extra else {
++        BASE_IP.store(links.unit.ip, Ordering::Release);
++        BASE_TIME.store(now(), Ordering::Release);
++        return "connect";
++    };
++    if BASE_IP.load(Ordering::Acquire) != links.unit.ip
++        || now().wrapping_sub(BASE_TIME.load(Ordering::Acquire)) >= USB_LIFETIME
++        || (earlier != 0 && earlier != link.ip)
++    {
++        BASE_IP.store(0, Ordering::Release);
++        return "disconnect";
++    }
++    OFFER.store(link.ip, Ordering::Release);
++    "ready"
++}
++
++pub fn usb_address() -> String {
++    format!(
++        "{}",
++        core::net::Ipv4Addr::from(ACTIVE_USB.load(Ordering::Acquire).to_ne_bytes())
++    )
++}
++
++pub fn clear_usb_address() {
++    ACTIVE_USB.store(0, Ordering::Release);
++}
++
+ pub fn options() -> Json {
+     // Retain one unambiguous address only in process memory across manual
+     // checks. Never include a rejected IP in QML or logs. A successful scan,
+@@ -183,6 +230,7 @@ pub fn options() -> Json {
+     static PREVIOUS: AtomicU32 = AtomicU32::new(0);
+     let mut j = Json::default();
+     let result = discover(None);
++    let cable = cable_step(result.as_ref().ok().and_then(|r| r.links));
+     let ip = result
+         .as_ref()
+         .ok()
+@@ -211,6 +259,9 @@ pub fn options() -> Json {
+                     j.text(&wide(row));
+                 }
+                 j.raw("]");
++                if !cable.is_empty() {
++                    j.raw(&format!(",\"cable\":\"{cable}\""));
++                }
+                 if ip != 0 && previous != 0 {
+                     j.raw(if ip == previous {
+                         ",\"comparison\":\"same\""
+@@ -476,13 +527,36 @@ impl Client<'_> {
+     }
+ }
+
+-pub fn run(d: Ce, ip: &[u16], pw: &str, line: &Line) -> Result<()> {
+-    let chosen = discover(None)?
+-        .lan
+-        .choices
+-        .into_iter()
+-        .find(|i| wide(&i.address()) == ip)
+-        .ok_or(NO_ADDRESS)?;
++pub fn run(d: Ce, ip: Option<&[u16]>, pw: &str, line: &Line) -> Result<()> {
++    let offered = OFFER.swap(0, Ordering::AcqRel);
++    let base = BASE_IP.swap(0, Ordering::AcqRel);
++    let snapshot = discover(None)?;
++    let (chosen, cable) = if let Some(ip) = ip {
++        (
++            snapshot
++                .lan
++                .choices
++                .into_iter()
++                .find(|i| wide(&i.address()) == ip)
++                .ok_or(NO_ADDRESS)?,
++            None,
++        )
++    } else {
++        let links = snapshot.links.ok_or(CHECK_CABLE)?;
++        let link = links.extra.ok_or(CHECK_CABLE)?;
++        if links.unit.ip != base
++            || link.ip != offered
++            || now().wrapping_sub(BASE_TIME.load(Ordering::Acquire)) >= USB_LIFETIME
++        {
++            return Err(CHECK_CABLE);
++        }
++        (link, Some(links))
++    };
++    let lifetime = if cable.is_some() {
++        USB_LIFETIME
++    } else {
++        LIFETIME
++    };
+     let ws = Winsock::load()?;
+     let guid = random()?;
+     clock()?; // refuse to advertise an unusable endpoint
+@@ -500,6 +574,9 @@ pub fn run(d: Ce, ip: &[u16], pw: &str, line: &Line) -> Result<()> {
+     };
+     ws.check((ws.bind)(server.1, &local, 16))?;
+     ws.check((ws.listen)(server.1, 3))?;
++    if cable.is_some() {
++        ACTIVE_USB.store(chosen.ip, Ordering::Release);
++    }
+     crate::log("[files] local share: listening");
+     let start = now();
+     let mut checked = start;
+@@ -513,11 +590,14 @@ pub fn run(d: Ce, ip: &[u16], pw: &str, line: &Line) -> Result<()> {
+     while active() {
+         let t = now();
+         let elapsed = t.wrapping_sub(start);
+-        if elapsed >= LIFETIME {
++        if elapsed >= lifetime {
+             return Err(EXPIRED);
+         }
+-        if t.wrapping_sub(checked) >= 5000 {
+-            if !discover(Some(&ws)).is_ok_and(|s| s.lan.choices.contains(&chosen)) {
++        if t.wrapping_sub(checked) >= if cable.is_some() { 1000 } else { 5000 } {
++            if !discover(Some(&ws)).is_ok_and(|s| match cable {
++                Some(links) => s.links == Some(links),
++                None => s.lan.choices.contains(&chosen),
++            }) {
+                 return Err(LOST);
+             }
+             checked = t
+@@ -539,7 +619,7 @@ pub fn run(d: Ce, ip: &[u16], pw: &str, line: &Line) -> Result<()> {
+         } else {
+             1
+         };
+-        line.progress(state * 1000 + (LIFETIME - elapsed).div_ceil(1000));
++        line.progress(state * 1000 + (lifetime - elapsed).div_ceil(1000));
+         let (mut rd, mut wr) = (Set::new(), Set::new());
+         if clients.len() < 3 {
+             rd.push(server.1)
+diff --git a/apps/files/tests/network.py b/apps/files/tests/network.py
+index 55754f4..1b6a355 100644
+--- a/apps/files/tests/network.py
++++ b/apps/files/tests/network.py
+@@ -17,6 +17,7 @@ sim = app.parents[1] / "sim/ihu-tile-sim.py"
+
+ def check(root, net, addresses):
+     local_ip = addresses[-1]
++    cable = net == 'usb-link'
+     sd = root / 'SD' / 'Qt'
+     sd.mkdir(parents=True)
+     (sd / 'café 🚙.txt').write_text("no content on the wire")
+@@ -44,9 +45,11 @@ def check(root, net, addresses):
+         proc.stdin.write(json.dumps(msg) + '\n')
+         proc.stdin.flush()
+     def start():
+-        ask("share\n" + local_ip)
++        ask("share-usb" if cable else "share\n" + local_ip)
+         reply = until(lambda r: r['is']=='share' and ('password' in r or r.get('end')))
+         assert 'password' in reply,reply.get('error')
++        if cable:
++            assert reply.get('local') == local_ip and 0 < reply['left'] <= 120
+         return ports[-1],reply['password']
+     def ended(error=0):
+         reply = until(lambda r: r['is']=='share' and r.get('end'))
+@@ -59,9 +62,17 @@ def check(root, net, addresses):
+     try:
+         until(lambda r: r['is']=='places')
+         ask('network')
+-        assert until(lambda r: r['is']=='network')['ips'] == addresses
+-        ask("share\n0.0.0.0")
+-        ended(110002)
++        if cable:
++            before = until(lambda r:r['is']=='network')
++            assert before['cable']=='connect' and 'ips' not in before
++            ask('network')
++            after = until(lambda r:r['is']=='network')
++            assert after['cable']=='ready' and after['comparison']=='same'
++            assert local_ip not in str(after) and '198.18.' not in str(after)
++        else:
++            assert until(lambda r: r['is']=='network')['ips'] == addresses
++            ask("share\n0.0.0.0")
++            ended(110002)
+         assert not ports
+         port, password = start()
+         assert len(password)==16
+@@ -84,21 +95,29 @@ def check(root, net, addresses):
+             stopped(port)
+             idle.settimeout(2)
+             assert idle.recv(1)==b''
+-        other,second=start()
+-        assert second!=password
+-        ask('stop')
+-        ended()
+-        stopped(other)
++        private_values = [password, local_ip, 'fresh.txt']
++        if cable:
++            ask('share-usb')
++            ended(110007)
++            assert len(ports)==1
++            private_values.append('198.18.21.2')
++        else:
++            other,second=start()
++            assert second!=password
++            private_values.append(second)
++            ask('stop')
++            ended()
++            stopped(other)
+         for log in root.rglob('*.log'):
+             data=log.read_bytes()
+-            assert all(s.encode() not in data for s in (password,second,local_ip,'fresh.txt'))
+-        print('PASS invalid bind, stop with idle client, password rotation, private logs')
++            assert all(s.encode() not in data for s in private_values)
++        print('PASS one-time cable offer, disconnect, private logs' if cable else 'PASS invalid bind, stop with idle client, password rotation, private logs')
+     finally:
+         proc.terminate()
+         proc.wait(timeout=10)
+         smbclient.reset_connection_cache(connection_cache=cache,fail_on_error=False)
+
+-for mode, ips in [('unit', ['192.168.50.8', '10.20.30.40']), ('ws-lan', ['192.168.50.8']),
++for mode, ips in [('usb-link', ['169.254.31.2']), ('unit', ['192.168.50.8', '10.20.30.40']), ('ws-lan', ['192.168.50.8']),
+                   ('phone-ap', ['172.20.10.2']), ('car-ap', ['192.168.43.1'])]:
+     with tempfile.TemporaryDirectory() as tmp:
+         check(Path(tmp), mode, ips)
+diff --git a/apps/files/tests/run.py b/apps/files/tests/run.py
+index 894a3e9..a3870cd 100644
+--- a/apps/files/tests/run.py
++++ b/apps/files/tests/run.py
+@@ -30,7 +30,21 @@ import ihu_trouble  # noqa: E402
+ OWN = 'HDD3/Qt/0x000000BA/data/files'
+ LIFE = '--state 0.3,3 --signal 1,wantsFullScreen --state 2,3 --state 3,2 --state 4,3 --signal 4.2,asked,list|\\UH10 --signal 5,asked,copy|\\UH10|\\SD\\a.txt|\\SD\\deep --signal 6,asked,delete|\\UH10\\marked --signal 6.5,asked,delete --exit-after 8 '
+ SEEN = ['place 8,320 748 x 576, free from 8,499, state 3', 'asking for full screen', 'state 4', 'hidden', 'first frame', "tile text 'Files'", 'copy ends: 2 files, 0 left out, error 0', 'delete ends: 0 files, 0 left out, error 0', '"what":"delete","files":0,"items":0']
++def cable_scene(mode, expected, action='share-usb'):
++    checks = '--state 0.3,3 --signal 1,asked,network --signal 2,asked,network'
++    return (f'--net {mode} --share-loopback {checks} --signal 3,asked,{action} --exit-after 5',0,expected)
++
+ SCENES = {
++    'usb-drop': cable_scene('usb-drop', ['"cable":"connect"', '"cable":"ready","comparison":"same"', 'local share: listening', '"error":110005']),
++    'usb-expiry': cable_scene('usb-expiry', ['local share: listening','"error":110003']),
++    'usb-existing': cable_scene('usb-existing', ['"cable":"disconnect"','"error":110007']),
++    'usb-change': cable_scene('usb-change', ['"cable":"ready"', '"error":110007']),
++    'usb-conflict': cable_scene('usb-conflict', ['"error":110007']),
++    'usb-wlan': cable_scene('usb-wlan', ['"error":110007']),
++    'usb-old': cable_scene('usb-old', ['"cable":"disconnect"', '"error":110007']),
++    'usb-raw': cable_scene('usb-link', ['"cable":"ready"','"is":"share","end":true,"error":110002'], 'share|169.254.31.2'),
++    'usb-unit': cable_scene('usb-link', ['"cable":"ready"','"is":"share","end":true,"error":110002'], 'share|198.18.21.2'),
++    'usb-injected': cable_scene('usb-link', ['"error":110007'], 'share-usb|169.254.31.2'),
+     'a9': (LIFE + '--cpu a9', 0, SEEN),
+     'a15': (LIFE + '--cpu a15', 0, SEEN),
+     'no-hmi': ('--without iviextension.dll --exit-after 3', 0, ['IVIExtension.dll: error', 'state 4', 'first frame']),
+@@ -76,6 +90,11 @@ def scene(name):
+     (out / name / 'log.txt').write_text(re.sub(r'"password":"[^"]+"', '"password":"[hidden]"', log))
+     bad = [ln for ln in log.splitlines() if re.search('PROBLEM|ERROR|NOT |panick', ln)] + [f'exit code {p.returncode}'] * (p.returncode != code)
+     if name in ('no-address','no-random','no-sockets','no-mask','no-lan','restricted','phone-ap','car-ap','other-ip','ws-lan') and ('"password"' in log or 'local share: listening' in log): bad.append('unexpected listener')
++    if name.startswith('usb-'):
++        if name not in ('usb-drop','usb-expiry') and ('"password"' in log or 'local share: listening' in log):
++            bad.append('unconfirmed link started sharing')
++        if any('198.18.' in ln or '169.254.' in ln for ln in log.splitlines() if '"is":"network"' in ln):
++            bad.append('address included in diagnostics')
+     if any(s in log for s in ['203.0.113.5','100.64.0.20','169.254.90.5']): bad.append('private diagnostic data')
+     if name == 'hidden-share' and log.count('local share: listening') != 1: bad.append('restarted without permission')
+     bad += [f'no {t!r} in the log' for t in want if t not in log]
+@@ -228,6 +247,18 @@ def page():
+         shot('share-same-ip'); tap('refreshIp')
+         until('different unit IP', lambda: panel.property('comparison') == 'Unit IP changed')
+         tap('refreshIp')
++        until('phone disconnected', lambda: panel.property('cable') == 'connect')
++        expect('no USB start', seen(find('usbTrial')), False)
++        shot('usb-baseline'); tap('refreshIp')
++        until('new link', lambda: panel.property('cable') == 'ready')
++        expect('comparison with two adapters', panel.property('comparison'), 'Same unit IP')
++        shot('usb-new-link'); tap('usbTrial')
++        expect('confirmation is local', asks[-1], 'network')
++        shot('usb-consent'); tap('startUsbTrial')
++        until('USB bind rejected', lambda: panel.property('mode') == 'error')
++        expect('explicit USB request', asks[-1], 'share-usb')
++        expect('rejected USB bind', ('10013' in panel.property('problem'),panel.property('password')), (True,''))
++        tap('refreshIp')
+         until('local addresses', lambda: panel.property('mode') == 'choose')
+         expect('reset comparison', panel.property('comparison'), '')
+         expect('only discovery before Start', asks[-1], 'network')
+diff --git a/apps/files/tests/shots.py b/apps/files/tests/shots.py
+index 38ae6cb..63502ae 100644
+--- a/apps/files/tests/shots.py
++++ b/apps/files/tests/shots.py
+@@ -102,12 +102,21 @@ view.show()
+ until(lambda: replies)
+ shot('files-tile', 0); shot('files-places', 1)
+ sheet = page.findChild(object, 'shareSheet')
+-for i in range(4):
++for i in range(7):
+     sheet.begin()
+     until(lambda: sheet.property('mode') == 'error')
+     if i == 2:
+         assert sheet.property('comparison') == 'Same unit IP'
+         shot('files-network', 0)
++    if i == 4: shot('files-usb-check', 0)
++    if i == 5:
++        assert sheet.property('cable') == 'ready'
++        shot('files-usb-link', 0)
++        # Layout sample only, with a synthetic endpoint and password.
++        sheet.setProperty('mode', 'starting')
++        page.setProperty('reply', json.dumps({'is':'share', 'state':1, 'local':'169.254.123.245', 'password':'exampleonly45678', 'left':119}))
++        assert sheet.property('selected') == '169.254.123.245'
++        shot('files-usb-live', 0)
+     sheet.reset()
+ sheet.begin()
+ until(lambda: sheet.property('mode') == 'choose')
+diff --git a/sim/ihu-tile-sim.py b/sim/ihu-tile-sim.py
+index 642d688..0a61ff3 100755
+--- a/sim/ihu-tile-sim.py
++++ b/sim/ihu-tile-sim.py
+@@ -376,7 +376,16 @@ class TileSim(S.Sim):
+         self.ip_queries = getattr(self, 'ip_queries', 0) + 1
+         local = ('127.0.0.1', '255.0.0.0')
+         lan = ('192.168.50.8', '255.255.255.0')
+-        if net == 'offline' or (net == 'lost-ip' and hasattr(self, 'local_ip')): rows = []
++        self.cable_rows = []
++        if net.startswith('usb-') or (net == 'renew' and self.ip_queries in (5,6,7)):
++            q = self.ip_queries - (4 if net == 'renew' else 0)
++            self.cable_rows = [('198.18.21.2', '255.255.0.0')]
++            if (q > 1 or net == 'usb-existing') and not (net == 'usb-drop' and hasattr(self,'local_ip')):
++                ip = '169.254.88.3' if net == 'usb-change' and q >= 3 else '169.254.31.2'
++                self.cable_rows.append((ip,'255.255.0.0'))
++            if net == 'usb-old' and q == 2: self.o.uptime += 125
++            rows = self.cable_rows + [local]
++        elif net == 'offline' or (net == 'lost-ip' and hasattr(self, 'local_ip')): rows = []
+         elif net == 'phone-ap' or (net == 'renew' and self.ip_queries == 1): rows = [local]
+         elif net == 'car-ap': rows = [('192.168.43.1', '255.255.255.0')]
+         elif net == 'no-mask': rows = [local, (lan[0], '0.0.0.0')]
+@@ -395,6 +404,15 @@ class TileSim(S.Sim):
+
+     def n_GetAdaptersInfo(self, p, n, *_):
+         net = self.o.net
++        if self.cable_rows:
++            data = bytearray(640 * len(self.cable_rows))
++            if self.r32(n) < len(data): self.w32(n,len(data)); return 111
++            for i,(ip,mask) in enumerate(self.cable_rows):
++                if i: struct.pack_into('<I',data,0,p+640)
++                struct.pack_into('<I',data,i*640+416,6 if not i else 71 if net == 'usb-wlan' else 1)
++                struct.pack_into('<I16s16sI',data,i*640+428,0,ip.encode(),mask.encode(),0)
++            self.wr(p,bytes(data)); self.w32(n,len(data))
++            return 0
+         if net == 'restricted': return 5
+         if net == 'offline' or (net == 'lost-ip' and hasattr(self, 'local_ip')): return 232
+         if net == 'renew' and self.ip_queries == 1: return 232
+@@ -425,6 +443,8 @@ class TileSim(S.Sim):
+             return self.fail(10013)
+         if net in ('no-mask','no-lan'): return self.fail(10045)
+         records = [(5,'127.0.0.1','255.0.0.0')]
++        if self.cable_rows:
++            records.extend((3,ip,mask) for ip,mask in reversed(self.cable_rows) if net != 'usb-conflict' or not ip.startswith('169.'))
+         if net in ('other-ip','ws-lan','ws-lost') or (net == 'renew' and self.ip_queries in (2,3,4)):
+             records.append((3,self.unit_addr,'255.255.255.252'))
+         if net == 'ws-lan' or (net == 'ws-lost' and not hasattr(self, 'local_ip')):
+@@ -439,7 +459,10 @@ class TileSim(S.Sim):
+
+     def n_bind(self, s, a, n, *_):
+         ip = socket.inet_ntoa(self.rd(a + 4, 4))
+-        if n != 16 or ip not in ['192.168.50.8', '10.20.30.40', '172.20.10.2', '192.168.43.1'] or self.rd(a + 2, 2) != struct.pack('>H', 445):
++        allowed = ['192.168.50.8', '10.20.30.40', '172.20.10.2', '192.168.43.1']
++        if self.o.net in ('renew','usb-link','usb-drop','usb-expiry') and len(self.cable_rows) == 2:
++            allowed.append('169.254.31.2')
++        if n != 16 or ip not in allowed or self.rd(a + 2, 2) != struct.pack('>H', 445):
+             self.problem('invalid SMB bind'); return self.fail(10049)
+         if not self.o.share_loopback or self.o.net == 'blocked': return self.fail(10013)
+         self.socks[s].bind(('127.0.0.1', 0))
+@@ -499,9 +522,9 @@ class TileSim(S.Sim):
+     def n_select(self, _, r, w, x, t, *_a):
+         sets = [[self.r32(p + 4 + 4 * i) for i in range(self.r32(p))] if p else [] for p in (r, w, x)]
+         got = self.away(lambda: select.select(*sets, self.r32(t) + self.r32(t + 4) / 1e6))
+-        if self.o.net in ('share-expiry', 'lost-ip', 'ws-lost') and hasattr(self, 'local_ip') and not getattr(self, 'jumped', False):
++        if self.o.net in ('share-expiry', 'lost-ip', 'ws-lost','usb-drop','usb-expiry') and hasattr(self, 'local_ip') and not getattr(self, 'jumped', False):
+             self.jumped = True
+-            self.o.uptime += 601 if self.o.net == 'share-expiry' else 6
++            self.o.uptime += 601 if self.o.net == 'share-expiry' else 121 if self.o.net == 'usb-expiry' else 6
+         for p, g in zip((r, w, x), got):
+             if p: self.wr(p, struct.pack(f'<{len(g) + 1}I', len(g), *g))
+         return sum(map(len, got))
+@@ -1121,7 +1144,7 @@ def main():
+     ap.add_argument('--free', type=int, default=8000, metavar='MB', help='what every volume says is free')
+     ap.add_argument('--without', action='append', default=[], metavar='DLL', help='a DLL that cannot be loaded')
+     ap.add_argument('--share-loopback', action='store_true', help='map the Files test listener to an ephemeral 127.0.0.1 port')
+-    ap.add_argument('--net', choices=('unit', 'blocked', 'offline', 'share-expiry', 'lost-ip', 'phone-ap', 'car-ap', 'renew', 'no-mask', 'no-lan', 'other-ip', 'ws-lan', 'ws-lost', 'restricted', 'wrong', 'silent', 'wide', 'names', 'half', 'slow', 'cut'), default='unit',
++    ap.add_argument('--net', choices=('unit', 'blocked', 'offline', 'share-expiry', 'lost-ip', 'phone-ap', 'car-ap', 'renew', 'no-mask', 'no-lan', 'other-ip', 'ws-lan', 'ws-lost', 'usb-link', 'usb-change', 'usb-conflict', 'usb-drop', 'usb-wlan', 'usb-existing', 'usb-expiry', 'usb-old', 'restricted', 'wrong', 'silent', 'wide', 'names', 'half', 'slow', 'cut'), default='unit',
+                     help='unit: connections pass once the app has asked as the unit wants it. blocked: never. offline: no names. wrong: another server answers. silent: nothing comes back. '
+                     'wide: a firewall rule for one program does not count. names: nor for the lookup. half: the first address is refused, the second is dead, until all programs may. slow: names take a minute. cut: the line breaks after the first part of the answer')
+     ap.add_argument('--fail', action='append', default=[], choices=('memory', 'disk', 'paint', 'signal', 'message', 'thread', 'random', 'full', 'move', 'list', 'slow'),

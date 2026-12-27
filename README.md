@@ -21,14 +21,14 @@ Everything else was tested in a PC simulator only. With an IHU 3.0 or 3.1, read 
 |---|---|---|---|
 | Slint Showcase | 0.1.10-beta | 3.2 | [Source](https://github.com/AYastrebov/sensus-slint/tree/slint-showcase-0.1.10-beta/apps/slint-showcase), [GPL 3.0](LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/slint-showcase-0.1.10-beta/apps/slint-showcase/THIRD-PARTY.md) |
 | Stopwatch | 0.1.6-beta | 3.2 | [Source](https://github.com/AYastrebov/sensus-slint/tree/stopwatch-0.1.6-beta/apps/stopwatch-tile), [MIT](https://github.com/AYastrebov/sensus-slint/blob/stopwatch-0.1.6-beta/apps/stopwatch-tile/LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/stopwatch-0.1.6-beta/apps/stopwatch-tile/THIRD-PARTY.md) |
-| Files | 0.1.5-beta | 3.2 | [Tagged source](source/files-0.1.5-beta.bundle) · [Changes](source/files-0.1.5-beta.patch) · [MIT](https://github.com/AYastrebov/sensus-slint/blob/files-0.1.0-beta/apps/files/LICENSE) · [Third-party licences](source/files-0.1.5-beta-licences.md) |
+| Files | 0.1.6-beta | 3.2 | [Tagged source](source/files-0.1.6-beta.bundle) · [Changes](source/files-0.1.6-beta.patch) · [MIT](https://github.com/AYastrebov/sensus-slint/blob/files-0.1.0-beta/apps/files/LICENSE) · [Third-party licences](source/files-0.1.6-beta-licences.md) |
 | NES Player | 0.1.1-beta | 3.2 | [Source](https://github.com/AYastrebov/sensus-slint/tree/nes-0.1.1-beta/apps/nes), [GPL 2.0](https://github.com/AYastrebov/sensus-slint/blob/nes-0.1.1-beta/apps/nes/LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/nes-0.1.1-beta/apps/nes/THIRD-PARTY.md) |
 | DIM Test | 0.1.0-beta | 3.2, with the 12.3-inch driver display | [Source](https://github.com/AYastrebov/sensus-slint/tree/dim-test-0.1.0-beta/apps/dim-test), [MIT](https://github.com/AYastrebov/sensus-slint/blob/dim-test-0.1.0-beta/apps/dim-test/LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/dim-test-0.1.0-beta/apps/dim-test/THIRD-PARTY.md) |
 
 The Files update in this fork includes [its own source tag](#building-files). All other versions come from **[sensus-slint](https://github.com/AYastrebov/sensus-slint)**, under the tag with its number, also of those that Homebrew can go back to:
 Showcase [0.1.9](https://github.com/AYastrebov/sensus-slint/tree/slint-showcase-0.1.9-beta/apps/slint-showcase) and [0.1.8](https://github.com/AYastrebov/sensus-slint/tree/slint-showcase-0.1.8-beta/apps/slint-showcase),
 Stopwatch [0.1.5](https://github.com/AYastrebov/sensus-slint/tree/stopwatch-0.1.5-beta/apps/stopwatch-tile) and [0.1.4](https://github.com/AYastrebov/sensus-slint/tree/stopwatch-0.1.4-beta/apps/stopwatch-tile),
-Files [0.1.4](source/files-0.1.4-beta.bundle), [0.1.3](source/files-0.1.3-beta.bundle), [0.1.2](source/files-0.1.2-beta.bundle), [0.1.1](source/files-0.1.1-beta.bundle) and [0.1.0](https://github.com/AYastrebov/sensus-slint/tree/files-0.1.0-beta/apps/files),
+Files [0.1.5](source/files-0.1.5-beta.bundle), [0.1.4](source/files-0.1.4-beta.bundle), [0.1.3](source/files-0.1.3-beta.bundle), [0.1.2](source/files-0.1.2-beta.bundle), [0.1.1](source/files-0.1.1-beta.bundle) and [0.1.0](https://github.com/AYastrebov/sensus-slint/tree/files-0.1.0-beta/apps/files),
 NES Player [0.1.0](https://github.com/AYastrebov/sensus-slint/tree/nes-0.1.0-beta/apps/nes). That of Showcase 0.1.7 and Stopwatch 0.1.3 is
 [in this repository's history](https://github.com/AYastrebov/sensus-apps/tree/529146b/source).
 
@@ -89,11 +89,11 @@ at the last time it saved.
 
 ## Files
 
-**0.1.5-beta · IHU 3.2 · simulator only.** Use while parked. Tested with SMB clients on a PC. Connectivity on a physical IHU and compatibility with iPhone Files still need confirmation.
+**0.1.6-beta · IHU 3.2 · simulator only.** Use while parked. Tested with SMB clients on a PC. Connectivity on a physical IHU and compatibility with iPhone Files still need confirmation.
 
 ### Browse the tree on iPhone
 
-Connect the parked car and the iPhone to the same trusted Wi-Fi network. The phone must be able to reach the selected address on TCP port 445. This is a direct connection to the unit. No USB export, computer, cloud account or additional iPhone app is needed.
+For Wi-Fi, connect the parked car and the iPhone to the same trusted network. If the unit only shows **Test range**, see the USB test below. The phone must be able to reach the selected address on TCP port 445. This is a direct connection to the unit. No USB export, computer, cloud account or additional iPhone app is needed.
 
 1. In **Files** on the unit, open **Places → Share tree**. Compare **IP range** with the IPv4 address under **Settings → Wi-Fi → ⓘ** on your iPhone. Use **Next IP** to pick a matching range, then **Start**. After changing networks tap **Refresh**.
 2. Leave Files visible. On iPhone, open **Files → Browse → … → Connect to Server** and enter the address shown on the unit, including `smb://` and `/Sensus`. If the phone shows a list of shares, choose **Sensus**.
@@ -108,17 +108,29 @@ The screenshots use simulated addresses and example credentials. Use the values 
 
 **What the phone can see.** The server lists names, sizes and dates on demand. It excludes USB mounts, reparse points and names outside the supported CE path format. The client can hide some entries, including dot files. Opening, previewing or downloading file contents is disabled. For the actual bytes, use **Copy to USB** on the unit. The share cannot create, modify or remove anything.
 
-**Privacy.** File names may reveal sensitive information. SMB 2.0.2/2.1 signs messages but does not encrypt this traffic. Use a network you control. Sharing is off at launch. Only the chosen private IPv4 address is bound. The first authenticated phone's IP is retained for the session. The session ends after ten minutes, five unsuccessful sign-ins, loss of the address, or when the app is hidden or closed. The app makes no outgoing connections and changes no firewall or system share settings.
+**Privacy.** File names may reveal sensitive information. SMB 2.0.2/2.1 signs messages but does not encrypt this traffic. Use a network you control. Sharing is off at launch. Files binds to one address chosen for the session. The first authenticated phone's IP is retained for the session. Sessions last up to ten minutes on a LAN or two minutes in the USB test. Five unsuccessful sign-ins, loss of the address or leaving Files ends the session. The app makes no outgoing connections and changes no firewall or system share settings.
 
 **Network check.** A site can load on the car while the app sees only the internal link to another module. When the two Windows IP Helper queries offer no usable address, Files tries a local Winsock interface query if supported and permitted. **Winsock IP** is a candidate from that query. Confirm the phone is in the displayed **IP range** before starting. Never use the car's address from the router in place of the address shown by Files.
 
-If you see **110002**, compare the [three diagnostic rows](images/files-network.png) on home Wi-Fi and on a hotspot. After switching networks, reopen **Share tree** or tap **Retry**. **Same unit IP** and **Unit IP changed** compare consecutive failed checks in the same app process when each reports one unambiguous non-private address. A matching address across different networks is consistent with a separate network module. It cannot identify the Wi-Fi network.
+If you see **110002**, compare the [three diagnostic rows](images/files-network.png) on home Wi-Fi and on a hotspot. After switching networks, reopen **Share tree** or tap **Retry**. **Same unit IP** and **Unit IP changed** compare consecutive failed checks in the same app process when each reports one unambiguous non-private unit address. A link-local address appearing or disappearing alongside it is ignored for this comparison. A matching address across different networks is consistent with a separate network module. It cannot identify the Wi-Fi network.
 
-The example uses simulated addresses. The numbers next to **IPv4 table** and **Adapters** count address entries, which may overlap. Windows supplies the adapter type. **Ethernet** alone does not identify the car's upstream connection. **Shared space**, **Test range**, **Non-private** and **Link-local** are excluded from sharing. The number after the slash is the subnet prefix length. **Unavailable** means the optional query could not be used. When the car provides the hotspot, look for the phone under connected devices. Both hotspot directions require a local path to the head unit.
+The example uses simulated addresses. The numbers next to **IPv4 table** and **Adapters** count address entries, which may overlap. Windows supplies the adapter type. **Ethernet** alone does not identify the car's upstream connection. Files never shares on **Shared space**, **Test range** or **Non-private**. **Link-local** is excluded from the LAN picker. The number after the slash is the subnet prefix length. **Unavailable** means the optional query could not be used. When the car provides the hotspot, look for the phone under connected devices. Both hotspot directions require a local path to the head unit.
+
+**Experimental USB test for a wired iPhone**
+
+Use this test while parked if the unit has just one **Ethernet · Test range /16** address apart from loopback. A new interface can appear with wired CarPlay. Files cannot verify the attached device or whether iOS will allow a connection over this link.
+
+1. Unplug the phone and any wireless CarPlay adapter. Go to **Places → Share tree** or tap **Retry**. Look for the [USB instructions](images/files-usb-check.png).
+2. Connect your own iPhone directly to the CarPlay USB port, start CarPlay, return to Files and tap **Retry**. If Files stayed running, reopening **Share tree** also works.
+3. If [USB test](images/files-usb-link.png) appears, tap it and confirm **Start USB** within two minutes of step 1. If the check expires, unplug and repeat step 1.
+4. Keep Files visible and the cable connected. Follow steps 2 and 3 of the iPhone sign-in instructions above. Use the exact server address on screen. This test only shares names, sizes and dates.
+
+The three Windows queries must agree on the original Ethernet address and a single newly added link-local adapter. The original address is never used to serve files. The additional link is checked again before starting and every second during the session. The connection ends if the observed addresses or masks change.
 
 | Screen | What happened |
 |---|---|
 | Sharing is off (110002) | Files could not find a usable private IPv4 address. It has not tried port 445 yet. Check the masked rows and tap **Retry** after connecting. |
+| 110007 | The extra link could not be confirmed or the two-minute check expired. Disconnect the phone and repeat the check. |
 | 10013 or 10048 | The unit denied access to port 445 or the port was busy, respectively. |
 | Ready to connect | The local port opened. If it stays here, check the IP range and whether the network allows devices to communicate. |
 | Client detected | A local TCP connection reached Files. Sign-in has yet to complete. |
@@ -153,12 +165,12 @@ Each `subtree` record totals that folder's descendants. Read the last `summary` 
 
 ### Building Files
 
-The [Git bundle](source/files-0.1.5-beta.bundle) contains the `files-0.1.5-beta` tag, build inputs and simulator. [Review the patch](source/files-0.1.5-beta.patch) against [0.1.4-beta](source/files-0.1.4-beta.bundle). The previous package remains available in Homebrew.
+The [Git bundle](source/files-0.1.6-beta.bundle) contains the `files-0.1.6-beta` tag, build inputs and simulator. [Review the patch](source/files-0.1.6-beta.patch) against [0.1.5-beta](source/files-0.1.5-beta.bundle). The previous package remains available in Homebrew.
 
 On Linux with clang, lld, LLVM, make, zip, rustup, Python 3 and uv, run these commands from this repository. The simulator needs a graphical session or Xvfb.
 
 ```sh
-git clone -b files-0.1.5-beta source/files-0.1.5-beta.bundle files-build
+git clone -b files-0.1.6-beta source/files-0.1.6-beta.bundle files-build
 cd files-build
 make -C OpenIHU/sdk libs
 make -C apps/files test
