@@ -1,0 +1,1182 @@
+diff --git a/apps/files/Cargo.lock b/apps/files/Cargo.lock
+index 06fe5aa..c9db2fd 100644
+--- a/apps/files/Cargo.lock
++++ b/apps/files/Cargo.lock
+@@ -49,7 +49,7 @@ dependencies = [
+
+ [[package]]
+ name = "files"
+-version = "0.1.5"
++version = "0.1.6"
+ dependencies = [
+  "sensus-share",
+ ]
+diff --git a/apps/files/Cargo.toml b/apps/files/Cargo.toml
+index d2ca7ab..8d149bb 100644
+--- a/apps/files/Cargo.toml
++++ b/apps/files/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "files"
+-version = "0.1.5"
++version = "0.1.6"
+ edition = "2021"
+ license = "MIT"
+ publish = false
+diff --git a/apps/files/README.md b/apps/files/README.md
+index 2120868..0aaa43e 100644
+--- a/apps/files/README.md
++++ b/apps/files/README.md
+@@ -1,20 +1,35 @@
+ # Files
+
+-A file manager for Volvo Sensus head units (IHU). **0.1.5-beta · IHU 3.2 · simulator only.**
++A file manager for Volvo Sensus head units (IHU). **0.1.6-beta · IHU 3.2 · simulator only.**
+
+ > [!CAUTION]
+ > Unofficial software can permanently damage a head unit. You use this at your own risk, and only while parked.
+
+ | Places | Copy to USB | Inventory |
+ |---|---|---|
+-| ![Places](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-places.png) | ![Select a file and a folder](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-usb.png) | ![Saved report](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-inventory.png) |
++| ![Places](https://raw.githubusercontent.com/sakramentas/sensus-apps/files-replace/images/files-places.png) | ![Select a file and a folder](https://raw.githubusercontent.com/sakramentas/sensus-apps/files-replace/images/files-usb.png) | ![Saved report](https://raw.githubusercontent.com/sakramentas/sensus-apps/files-replace/images/files-inventory.png) |
+
+ All from the PC simulator, with made-up files.
+
+ - Shows USB sticks and the folders of the unit, with sizes, dates and free space.
+ - Shows pictures (JPEG, PNG, GIF, BMP) and the first 64 KB of texts.
+-- Copies from anywhere to a USB stick or to **My files**, a folder of its own on the unit's hard disk.
+-- Moves, deletes and makes folders **only on USB sticks and in My files**. Everything else is view only: `src/files.rs` refuses it, whatever the page asks.
++- Copies files and folders to writable locations on the unit or USB.
++- Prompts before replacing an existing file with a local copy.
++
++## Paste and replace
++
++Keep a separate backup. Changing a system file can prevent startup. A backup helps only if you can still access the destination.
++
++1. Give the new file the same name and extension as the existing file. On the unit, open **USB stick**, tap the circle beside the file and choose **Copy**.
++2. Go back to **Places** and open the destination folder. For the Bright theme, open **Programs of the unit** (`\SD2`) → **APL** → **RES** → **Skins** → **Bright**. You can also reach it through **All folders**.
++3. Tap **Copy here**. If the file exists, check the destination and both sizes. **Replace** installs the new file, **Keep both** creates a numbered copy, and **Cancel** leaves this file alone. Each conflict asks separately. A new name creates a new file without a prompt.
++4. Wait for the result before removing the stick. To restore the original, repeat with the backup under the original name.
++
++[Preview the confirmation in the simulator](https://raw.githubusercontent.com/sakramentas/sensus-apps/files-replace/images/files-replace.png)
++
++Files can paste into ordinary local folders where the system permits it. A locked file or a write-protected volume can prevent the operation. Files keeps both copies for folders and same-folder duplicates. It never merges folders. **Move**, **Delete** and **New folder** remain available on USB and in **My files**. Network sharing remains limited to directory listings and metadata.
++
++For a replacement, Files flushes a temporary `.ihupart` file and compares it byte for byte with the source. It rechecks the metadata, renames the old file to a free `.ihuold` name and moves the verified copy into place. If that second rename fails, it attempts to restore the original. If restoration or cleanup fails, it shows the original's recovery path. The two renames are separate operations. A power loss between them can leave the original under the temporary name.
+
+ ## Browse the tree on iPhone
+
+@@ -27,7 +42,7 @@ Connect the parked car and the iPhone to the same trusted Wi-Fi network. The pho
+
+ | Choose an address | Connect from Files |
+ |---|---|
+-| ![Select a local IP](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-share.png) | ![Sample connection screen with mock credentials](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-connect.png) |
++| ![Select a local IP](https://raw.githubusercontent.com/sakramentas/sensus-apps/files-replace/images/files-share.png) | ![Sample connection screen with mock credentials](https://raw.githubusercontent.com/sakramentas/sensus-apps/files-replace/images/files-connect.png) |
+
+ The screenshots use simulated addresses and example credentials. Use the values on your own display.
+
+@@ -37,7 +52,7 @@ The screenshots use simulated addresses and example credentials. Use the values
+
+ **Network check.** A site can load on the car while the app sees only the internal link to another module. When the two Windows IP Helper queries offer no usable address, Files tries a local Winsock interface query if supported and permitted. **Winsock IP** is a candidate from that query. Confirm the phone is in the displayed **IP range** before starting. Never use the car's address from the router in place of the address shown by Files.
+
+-If you see **110002**, compare the [three diagnostic rows](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-network.png) on home Wi-Fi and on a hotspot. After switching networks, reopen **Share tree** or tap **Retry**. **Same unit IP** and **Unit IP changed** compare consecutive failed checks in the same app process when each reports one unambiguous non-private address. A matching address across different networks is consistent with a separate network module. It cannot identify the Wi-Fi network.
++If you see **110002**, compare the [three diagnostic rows](https://raw.githubusercontent.com/sakramentas/sensus-apps/files-replace/images/files-network.png) on home Wi-Fi and on a hotspot. After switching networks, reopen **Share tree** or tap **Retry**. **Same unit IP** and **Unit IP changed** compare consecutive failed checks in the same app process when each reports one unambiguous non-private address. A matching address across different networks is consistent with a separate network module. It cannot identify the Wi-Fi network.
+
+ The example uses simulated addresses. The numbers next to **IPv4 table** and **Adapters** count address entries, which may overlap. Windows supplies the adapter type. **Ethernet** alone does not identify the car's upstream connection. **Shared space**, **Test range**, **Non-private** and **Link-local** are excluded from sharing. The number after the slash is the subnet prefix length. **Unavailable** means the optional query could not be used. When the car provides the hotspot, look for the phone under connected devices. Both hotspot directions require a local path to the head unit.
+
+@@ -63,7 +78,7 @@ The simulator maps the requested TCP port to an ephemeral loopback port only whe
+
+ ## USB shortcuts
+
+-- In **Places**, tap **Copy root** to copy the accessible file tree, including hidden files, mounted internal volumes and empty folders. Check the stick and tap **Copy here**. The new folder is called `Files-root`. [See the confirmation](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-root.png).
++- In **Places**, tap **Copy root** to copy the accessible file tree, including hidden files, mounted internal volumes and empty folders. Check the stick and tap **Copy here**. The new folder is called `Files-root`. [See the confirmation](https://raw.githubusercontent.com/sakramentas/sensus-apps/files-replace/images/files-root.png).
+ - To choose just a few volumes, tap the circles on the right in **Places** and press **Copy to USB**. Selecting **Apps** includes **My files**, so only the last of these two selections stays checked.
+ - Open a folder and press **Folder to USB** to copy that folder and everything below it. For individual items use the circles on the left, then **Copy to USB**. After the first selection, **All** selects the level. **Shown** selects only the displayed rows when a list exceeds 5,000 entries. **Folder to USB** and **Copy root** have no row limit.
+ - For an inventory without file contents, tap **Tree to USB**. It saves `Files-tree.jsonl` at the top of the stick. You can also use **Copy to USB** from a file preview.
+@@ -80,20 +95,11 @@ Each UTF-8 line is a JSON object with a `type` and a full `path`. Records follow
+ - `subtree` totals all descendants of that folder. `summary` closes the file with the total counts and bytes, `excludedUsb`, the error count and `complete`. The screen's 5,000-entry limit does not apply to the inventory. The disk may change while the scan is running.
+ - A directory that cannot be listed yields an `error` with its path and code. Check for `complete: true` in the final summary. A path too long for a CE search gives code 206. An unsafe directory name gives 100001. The scan continues with the other branches. An interrupted or failed USB write does not publish a finished inventory.
+
+-## How to use it
+-
+-1. Tap a place, then folders and files, to open them.
+-2. Tap the circles in front of the files and folders you want, then **Copy**, **Move** or **Delete**.
+-3. For a copy or move, open the USB stick or **My files**, go to the folder, and tap **Copy here** or **Move here**.
+-
+-The unit's internal storage to USB: from any folder. USB to internal storage: into **My files** only.
+-
+ ## Good to know
+
+-Stopping the ordinary **Copy** action rolls back the current item. Earlier items stay. The direct USB shortcuts keep completed files inside the current folder as well.
++Stopping an ordinary **Copy** rolls back the current item before the final rename. Completed items stay. Direct USB exports keep completed files inside the current folder as well. Temporary files left by an interruption are kept when you retry.
+
+-Nothing is overwritten: a second `Trip.txt` becomes `Trip (2).txt`. A copy is called `NAME.ihupart` until it is whole, so if the unit goes off in the middle, such a file is left: delete it. A move to another volume takes the original away only when
+-the copy has its full size. On the hard disk 200 MB are always left free for the unit.
++A cross-volume move removes the original only after checking the size of the copy. On the volume holding **My files**, ordinary copies reserve 200 MiB for the unit. Replacement needs room for both files during the transfer.
+
+ There is no renaming, no search, and no turning of photos by what the camera noted: there is a button for that. Pictures over 64 megapixels (12 for PNG, GIF, BMP and progressive JPEG) are not shown, since the unit's memory is small.
+ **My files** is `data\files` in the app's folder: updates keep it, but removing the app may delete it.
+@@ -103,8 +109,8 @@ There is no renaming, no search, and no turning of photos by what the camera not
+
+ ## Install
+
+-With [Homebrew](https://github.com/aaayd/SPAppstore) on the unit: **Repositories**, **Add repository**, type `sakramentas/sensus-apps`, **Add**, then the **Branch** button under it and `beta`. Then **Apps**, **Files**, **Install**. It is listed for the IHU 3.2.
+-Read [what to know first](https://github.com/sakramentas/sensus-apps#readme). For a first try use a stick whose files you have elsewhere too.
++In [Homebrew](https://github.com/aaayd/SPAppstore), refresh **Repositories** and select **Branch → files-replace** under `sakramentas/sensus-apps`. Alternatively add `sakramentas/sensus-apps@files-replace`. Under **Apps → Files**, install or update to **0.1.6-beta**.
++Read [what to know first](https://github.com/sakramentas/sensus-apps/tree/files-replace#readme). For a first try use a stick whose files you have elsewhere too.
+
+ ## Building
+
+diff --git a/apps/files/app.conf b/apps/files/app.conf
+index 679bd40..eec1f23 100644
+--- a/apps/files/app.conf
++++ b/apps/files/app.conf
+@@ -4,10 +4,10 @@ PartNumber      = 99000186AA
+ ApplicationName = Files
+ Category        = 3
+ ViewProcess     = files.exe
+-Version         = 6              ; what units compare: raise it with every release
+-VersionName     = 0.1.5-beta
++Version         = 7              ; what units compare: raise it with every release
++VersionName     = 0.1.6-beta
+ MemoryKB        = 32768          ; a photo takes most of it
+ AudioPriority   = 1
+ Author          = AYastrebov, sakramentas
+-Summary         = Simulator only. Check local sharing with Winsock and masked IPv4 details. Browse the tree over SMB or copy to USB.
++Summary         = Simulator only. Local paste and confirmed file replacement in writable folders. Back up first. Use while parked.
+ IHU             = 3.2            ; built for the 3.0's processor too, but nobody has tried it there
+diff --git a/apps/files/qml/main.qml b/apps/files/qml/main.qml
+index 90314e3..a0b20c5 100644
+--- a/apps/files/qml/main.qml
++++ b/apps/files/qml/main.qml
+@@ -29,7 +29,9 @@ Item {
+     property string path: ""                // the open folder, whole; "" shows the places
+     property string entry: ""                 // the place through which it was opened: there "back" leaves it
+     property var rows: []                   // [name, folder, size, date, hidden]
+-    property bool into: false               // things may be put here, and taken away
++    property bool into: false               // may move, delete and make folders
++    property bool paste: false              // may try a local copy
++    property var conflict: null
+     property bool more: false
+     property bool loading: false
+     property string error: ""
+@@ -68,13 +70,17 @@ Item {
+             // the stick has been pulled out
+             var stick = volume(path), there = places.some(function (p) { return volume(p.path) === stick; });
+             if (/^\\UH/i.test(path) && !there) { leave(); say("The USB stick is gone"); }
+-            if (carry && /^\\UH/i.test(carry.from) && !places.some(function (p) { return volume(p.path) === volume(carry.from); })) carry = null;
++            if (carry && /^\\UH/i.test(carry.from) && !places.some(function (p) { return volume(p.path) === volume(carry.from); })) {
++                carry = null;
++                say("The USB stick is gone");
++            }
++            if (conflict && (!carry || !path)) dismissConflict();
+         } else if (r.is === "list") {
+             if (r.path !== path && r.path !== "") return;
+             loading = false; opening = "";
+             error = r.error ? reason(r.error) : "";
+             rows = r.rows || [];
+-            into = !!r.into; more = !!r.more; made = r.made || "";
++            into = !!r.into; paste = !!r.paste; more = !!r.more; made = r.made || "";
+             space = r.size ? size(r.free) + " free of " + size(r.size) : "";
+             choose({}); deleting = false;
+             var at = spots[path] || 0;
+@@ -93,6 +99,29 @@ Item {
+         } else if (r.is === "job") {
+             if (!r.end) { job = r; return; }
+             job = null;
++            if (r.what === "copy" && carry) {
++                r.files += carry.files || 0;
++                r.skipped += carry.skipped || 0;
++                r.first = carry.first || r.first;
++                r.replaced = (r.replaced || 0) + (carry.replaced || 0);
++            }
++            if (r.conflict) {
++                if (!carry || !path) { dismissConflict(); return; }
++                carry = { move: false, items: carry.items.slice(r.items), from: carry.from,
++                    files: r.files, skipped: r.skipped, first: r.first, replaced: r.replaced };
++                conflict = r.conflict;
++                return;
++            }
++            if (r.recovery) {
++                var pending = carry ? carry.items.slice(r.items) : [];
++                carry = !r.error && pending.length ? { move: false, items: pending, from: carry.from } : null;
++                notice.title = r.error ? "Original needs recovery" : "Previous copy kept";
++                notice.body = (r.error ? "Could not restore the old name. Original saved at\n" : "File replaced. Previous version saved at\n") + r.recovery
++                    + (pending.length ? "\n" + count(pending.length, "item") + " still to copy." : "");
++                notice.visible = true;
++                if (path !== "") load();
++                return;
++            }
+             if (r.what === "tree") {
+                 if (r.stopped) { say("Stopped. No inventory saved."); return; }
+                 notice.title = r.error ? "Tree export failed" : r.skipped ? "Tree saved with gaps" : "System tree saved";
+@@ -114,6 +143,7 @@ Item {
+                 return;
+             }
+             var done = { usb: "Copied ", copy: "Copied ", move: "Moved ", "delete": "Deleted " }[r.what] + count(r.files, "file");
++            if (r.replaced) done = r.replaced === r.files ? "Replaced " + count(r.files, "file") : done + " (" + r.replaced + " replaced)";
+             if (r.what === "usb" && r.output)
+                 done = (r.files ? done : "Copied") + " to " + r.output;
+             if (r.what === "delete" && !r.files && !r.stopped && !r.error) done = "Deleted";            // empty folders
+@@ -137,13 +167,15 @@ Item {
+         if (n === 2 || n === 3) return "It is no longer there";
+         if (n === 5 || n === 32 || n === 33) return "The unit does not allow it, or is using it";
+         if (n === 8 || n === 14) return "The unit has no memory left";
+-        if (n === 19) return "The stick is write-protected";
++        if (n === 19) return "The volume is write-protected";
+         if (n === 39 || n === 112) return "There is not enough space";
+         if (n === 21 || n === 55 || n === 1110 || n === 1167) return "The stick is gone";
+         if (n === 206) return "A path would be too long";
+         if (n === 100001) return "This location is protected";
+         if (n === 100002) return "A folder cannot go into itself";
+         if (n === 100003) return "It is there already";
++        if (n === 100004) return "The source or destination changed. Check both files and try again";
++        if (n === 100005) return "The staged copy differs from the source. The original was kept";
+         return "The disk reports error " + n;
+     }
+     function count(n, what) { return n + " " + what + (n === 1 ? "" : "s"); }
+@@ -196,11 +228,11 @@ Item {
+     function load() { spots[path] = list.contentY; loading = true; asked("list\n" + path); }
+     function go(to) {
+         if (path !== "") spots[path] = list.contentY;
+-        choose({}); rows = []; error = ""; space = ""; made = ""; into = false; more = false; opening = "";
++        choose({}); rows = []; error = ""; space = ""; made = ""; into = false; paste = false; more = false; opening = "";
+         path = to; loading = true;
+         asked("list\n" + to);
+     }
+-    function leave() { path = ""; entry = ""; rows = []; view = null; error = ""; opening = ""; made = ""; loading = false; deleting = false; into = false; spots = ({}); choose({}); }
++    function leave() { path = ""; entry = ""; rows = []; view = null; error = ""; opening = ""; made = ""; loading = false; deleting = false; into = false; paste = false; spots = ({}); choose({}); }
+     function back() {
+         if (view) view = null;
+         else if (pickedCount > 0) choose({});
+@@ -217,6 +249,16 @@ Item {
+     }
+     function lift(move) { carry = { move: move, items: chosen(), from: path }; choose({}); }
+     function put() { start(carry.move ? "move" : "copy", [path].concat(carry.items)); }
++    function dismissConflict() {
++        conflict = null;
++        asked("dismiss");
++        if (carry && path !== "") load();
++    }
++    function resolveConflict(action) {
++        if (!conflict || !carry || !path || job) return;
++        conflict = null;
++        start(action, [path].concat(carry.items));
++    }
+     function pickable(row) {
+         return !carry && !(path === "\\" && /^(UH[0-9]+|\$device|\$bus)$/i.test(row[0]));
+     }
+@@ -242,7 +284,7 @@ Item {
+     function start(what, fields) {
+         if (job || fields.length < (what === "delete" || what === "tree" ? 1 : 2)) return;
+         toast.text = "";
+-        job = { what: what, files: 0, of: 0, permille: 0 };
++        job = { what: what === "replace" || what === "both" ? "copy" : what, files: 0, of: 0, permille: 0 };
+         asked([what].concat(fields).join("\n"));
+     }
+
+@@ -286,7 +328,7 @@ Item {
+                     width: parent.width
+                     text: root.view ? root.size(root.view.bytes) + (root.view.date ? ", " + root.view.date : "")
+                         : root.path === "" ? "Unit + USB"
+-                        : root.space !== "" && root.path === root.entry ? root.space + (root.into ? "" : ", view only") : root.path + (root.into || root.loading ? "" : ", view only")
++                        : (root.space !== "" && root.path === root.entry ? root.space : root.path) + (root.paste || root.loading ? "" : ", view only")
+                     textFormat: Text.PlainText; elide: Text.ElideLeft; color: "#a0a0a0"; font.pixelSize: 22
+                 }
+             }
+@@ -490,7 +532,10 @@ Item {
+                 elide: Text.ElideRight; wrapMode: Text.Wrap; maximumLineCount: 2
+                 color: "#ffffff"; font.pixelSize: 24
+                 text: !root.carry ? root.pickedCount + " chosen"
+-                    : root.path !== "" && root.into ? root.count(root.carry.items.length, "item") + " to " + (root.carry.move ? "move" : "copy") : "Open a USB stick or My files"
++                    : root.carry.move ? (root.into ? root.count(root.carry.items.length, "item") + " to move" : "Open a USB stick or My files")
++                    : !root.paste ? "Open the destination folder"
++                    : root.carry.items.length === 1 ? root.last(root.carry.items[0]) : root.count(root.carry.items.length, "item") + " to copy"
++                textFormat: Text.PlainText
+             }
+             Row {
+                 id: pickRow
+@@ -512,7 +557,7 @@ Item {
+                 Button {
+                     objectName: "put"
+                     width: 190
+-                    live: root.path !== "" && root.into && !root.loading && root.carry !== null && !(root.carry.move && root.carry.from === root.path)
++                    live: root.path !== "" && !root.loading && root.carry !== null && (root.carry.move ? root.into && root.carry.from !== root.path : root.paste)
+                     label: root.carry && root.carry.move ? "Move here" : "Copy here"
+                     base: "#1f7f48"
+                     onTapped: root.put()
+@@ -536,6 +581,19 @@ Item {
+             Button { objectName: "keep"; label: "Keep"; onTapped: root.deleting = false }
+             Button { objectName: "sure"; label: "Delete"; base: "#a83232"; onTapped: { root.deleting = false; root.start("delete", root.chosen()); } }
+         }
++        Panel {
++            objectName: "fileConflict"
++            visible: root.conflict !== null
++            property var c: root.conflict
++            function bytes(n) { return n < 1000000 ? n + " bytes" : root.size(n); }
++            title: c && c.readOnly ? "Read-only file" : "Replace this file?"
++            body: !c ? "" : c.target + "\nCurrent: " + bytes(c.current) + "     Incoming: " + bytes(c.incoming)
++                 + (c.readOnly ? "\nOnly a separate copy can be created."
++                    : root.into ? "\nKeep both adds a number to the copy." : "\nReplacing a system file can prevent startup.")
++            Button { objectName: "cancelConflict"; label: "Cancel"; onTapped: root.dismissConflict() }
++            Button { objectName: "keepBoth"; label: "Keep both"; width: 188; onTapped: root.resolveConflict("both") }
++            Button { objectName: "replace"; label: "Replace"; visible: root.conflict !== null && !root.conflict.readOnly; base: "#a83232"; onTapped: root.resolveConflict("replace") }
++        }
+         Panel {
+             objectName: "usbPicker"
+             visible: root.usbRequest !== null
+diff --git a/apps/files/src/ce.rs b/apps/files/src/ce.rs
+index 863a29a..6fa6b9e 100644
+--- a/apps/files/src/ce.rs
++++ b/apps/files/src/ce.rs
+@@ -130,6 +130,9 @@ impl Disk for Ce {
+         done(unsafe { FlushFileBuffers(f.0) })
+     }
+     fn mkdir(&self, path: &[u16]) -> Result<(), u32> { done(unsafe { CreateDirectoryW(z(path).as_ptr(), null_mut()) }) }
++    fn discard(&self, path: &[u16]) -> Result<(), u32> {
++        done(unsafe { DeleteFileW(z(path).as_ptr()) })
++    }
+     fn unlink(&self, path: &[u16]) -> Result<(), u32> {
+         let path = z(path);
+         done(unsafe { DeleteFileW(path.as_ptr()) }).or_else(|e| {
+diff --git a/apps/files/src/files.rs b/apps/files/src/files.rs
+index 8fc5939..69d3ebc 100644
+--- a/apps/files/src/files.rs
++++ b/apps/files/src/files.rs
+@@ -3,7 +3,8 @@
+ //! the PC in the tests (tests/files.rs).
+ //!
+ //! Names stay UTF-16 as the disk has them, also when they are no valid text: a name that was changed on the way would be another file.
+-//! Nothing is ever overwritten: a name that is taken gets a number. A copy has the ending PART until it is whole.
++//! A regular file may be replaced only after the local user answers its conflict.
++//! Normal copies use a free name. Exports never replace anything.
+ use alloc::{format, vec, vec::Vec};
+ use core::cmp::Ordering;
+
+@@ -11,6 +12,8 @@ pub type Wide = Vec<u16>;
+ pub fn wide(s: &str) -> Wide { s.encode_utf16().collect() }
+
+ #[path = "inventory.rs"] mod inventory;
++#[path = "paste.rs"] pub mod paste;
++pub use paste::{can_paste, Answer, Conflict, CHANGED};
+
+ #[derive(Default)]
+ pub struct Entry {
+@@ -42,6 +45,8 @@ pub trait Disk {
+     fn mkdir(&self, path: &[u16]) -> Result<(), u32>;
+     /// Also one that is marked read-only
+     fn unlink(&self, path: &[u16]) -> Result<(), u32>;
++    /// Clean up our staging file without changing any permissions.
++    fn discard(&self, path: &[u16]) -> Result<(), u32> { self.unlink(path) }
+     fn rmdir(&self, path: &[u16]) -> Result<(), u32>;
+     /// On one volume. Fails if `to` is there.
+     fn rename(&self, from: &[u16], to: &[u16]) -> Result<(), u32>;
+@@ -93,7 +98,8 @@ pub fn split(path: &[u16]) -> Option<(&[u16], &[u16])> {
+ }
+ fn is_stick(name: &[u16]) -> bool { name.len() > 2 && same(&name[..2], &wide("UH")) && name[2..].iter().all(|c| (48..58).contains(c)) }
+
+-/// Where the app may change something: USB sticks, and its own folder. Everything else of the unit is only looked at.
++/// Move, delete and the separate New folder action keep their original boundaries.
++/// A local copy has a separate destination check in paste.rs.
+ pub struct Rules { pub own: Wide }
+ impl Rules {
+     /// How many parts of the path stand for the place itself, which nobody may delete
+@@ -102,7 +108,7 @@ impl Rules {
+         if is_stick(p.first()?) { return Some(1) }
+         (p.len() >= own.len() && !own.is_empty() && p.iter().zip(&own).all(|(a, b)| same(a, b))).then_some(own.len())
+     }
+-    /// May something be put into this folder?
++    /// May this folder be managed (move, delete and New folder)?
+     pub fn accepts(&self, dir: &[u16]) -> bool { self.root(dir).is_some() }
+     /// May this be moved away or deleted?
+     pub fn gives(&self, path: &[u16]) -> bool { matches!((self.root(path), parts(path)), (Some(n), Some(p)) if p.len() > n) }
+@@ -112,7 +118,7 @@ impl Rules {
+ fn excluded_volume(name: &[u16]) -> bool {
+     is_stick(name) || same(name, &wide("$device")) || same(name, &wide("$bus"))
+ }
+-fn usb_source<D: Disk>(d: &D, path: &[u16]) -> Result<Entry, u32> {
++fn checked_entry<D: Disk>(d: &D, path: &[u16]) -> Result<Entry, u32> {
+     // Check intermediate components as well, including a directory entered
+     // in the browser before Copy folder was pressed.
+     for i in 1..=path.len() {
+@@ -196,6 +202,10 @@ fn calendar(time: u64) -> Option<(u32, u32, u32, u32, u32)> {
+
+ #[derive(Clone, Copy, PartialEq, Debug)] pub enum What { Copy, Move, Delete, Tree, Usb }
+ #[derive(Default, Debug)] pub struct Report {
++    pub conflict: Option<Conflict>,
++    pub replaced: u32,
++    /// A previous version that could not be restored or removed.
++    pub recovery: Wide,
+     /// Files done
+     pub files: u32,
+     pub folders: u32,
+@@ -249,6 +259,7 @@ impl<D: Disk, W: Watch> Work<'_, D, W> {
+
+     fn weigh(&mut self, path: &[u16], e: &Entry, deep: u32) -> Step {
+         self.go_on()?;
++        if self.what == What::Copy && (e.attributes & 0x400 != 0 || !paste::ordinary(&e.name)) { return Err(PROTECTED) }
+         let usb = self.what == What::Usb;
+         if usb && (e.attributes & 0x400 != 0 || path.len() + if e.dir { 2 } else { 0 } > LONGEST) {
+             return Ok(()) // counted as skipped on the copy pass
+@@ -272,13 +283,14 @@ impl<D: Disk, W: Watch> Work<'_, D, W> {
+
+     fn copy(&mut self, from: &[u16], e: &Entry, to: &[u16], deep: u32) -> Step {
+         self.go_on()?;
++        if self.what == What::Copy && (e.attributes & 0x400 != 0 || !paste::ordinary(&e.name)) { return Err(PROTECTED) }
+         let usb = self.what == What::Usb;
+         if usb && (e.attributes & 0x400 != 0 || to.len() + if e.dir { 2 } else { PART.len() } > LONGEST) {
+             self.skip(from);
+             return Ok(());
+         }
+         if (!usb && deep > DEEPEST) || to.len() > LONGEST { return Err(TOO_LONG) }
+-        if !e.dir { return self.copy_file(from, e, to) }
++        if !e.dir { return self.copy_file(from, e, to, None) }
+         if from.len() + 2 > LONGEST { return Err(TOO_LONG) }
+         self.d.mkdir(to)?;
+         if usb {
+@@ -313,38 +325,57 @@ impl<D: Disk, W: Watch> Work<'_, D, W> {
+         }
+     }
+
+-    fn copy_file(&mut self, from: &[u16], e: &Entry, to: &[u16]) -> Step {
++    fn copy_file(&mut self, from: &[u16], e: &Entry, to: &[u16], replace: Option<&Conflict>) -> Step {
+         let mut part = to.to_vec();
+         part.extend(wide(PART));
+         if part.len() > LONGEST { return Err(TOO_LONG) }
+-        let Ok(mut source) = self.d.open(from) else { self.skip(from); self.done += e.size; return Ok(()) };
++        let mut source = match self.d.open(from) {
++            Ok(f) => f,
++            Err(code) if replace.is_some() => return Err(code),
++            Err(_) => { self.skip(from); self.done += e.size; return Ok(()) }
++        };
+         let mut target = match self.d.create(&part) {
+-            Err(EXISTS | 183) if self.what == What::Usb => {
++            Err(EXISTS | 183) => {
+                 // A previous .ihupart may be the only copy the owner has.
+                 let (dir, name) = split(&part).ok_or(PROTECTED)?;
+                 part = free_name(self.d, dir, name, false)?;
+                 self.d.create(&part)?
+             }
+-            Err(EXISTS | 183) => { self.d.unlink(&part)?; self.d.create(&part)? } // left by a copy that lost its power
+             t => t?,
+         };
+         let before = self.done;
+         let end = loop {
+             if self.w.stopped() { break Err(0) }
+-            let n = match self.d.read(&mut source, &mut self.buffer) { Ok(0) => break Ok(true), Ok(n) => n, Err(_) => break Ok(false) };
++            let n = match self.d.read(&mut source, &mut self.buffer) {
++                Ok(0) => break Ok(true), Ok(n) => n,
++                Err(code) if replace.is_some() => break Err(code),
++                Err(_) => break Ok(false),
++            };
++            if self.what == What::Copy && self.done - before + n as u64 > e.size { break Err(CHANGED) }
+             // A running service can grow a log faster than the stick writes.
+             if self.what == What::Usb && self.done - before + n as u64 > e.size { break Ok(false) }
+             if let Err(e) = self.d.write(&mut target, &self.buffer[..n]) { break Err(e) }
+             self.done += n as u64;
+             self.tell();
+         };
++        drop(source);
+         let end = match end {
++            Ok(true) if self.what == What::Copy && self.done - before != e.size => { drop(target); Err(CHANGED) }
+             Ok(true) if self.what == What::Usb && self.done - before != e.size => { drop(target); Ok(false) }
+-            Ok(true) => self.d.finish(target, e.time).and_then(|_| self.d.rename(&part, to)).map(|_| true),
++            Ok(true) => self.d.finish(target, e.time).and_then(|_| {
++                if let Some(c) = replace {
++                    self.replace(c, &part)?;
++                    self.report.replaced += 1;
++                    Ok(true)
++                } else {
++                    self.go_on()?;
++                    self.d.rename(&part, to).map(|_| true)
++                }
++            }),
+             other => { drop(target); other }
+         };
+         self.done = before + e.size;
+-        if end != Ok(true) { let _ = self.d.unlink(&part); }
++        if end != Ok(true) { let _ = self.d.discard(&part); }
+         match end { Ok(true) => self.report.files += 1, Ok(false) => self.skip(from), Err(e) => return Err(e) }
+         self.tell();
+         Ok(())
+@@ -365,7 +396,8 @@ impl<D: Disk, W: Watch> Work<'_, D, W> {
+     /// Takes back a copy that did not get whole. It is ours: free_name found nobody there.
+     fn undo(&mut self, path: &[u16], deep: u32) {
+         let Some(e) = self.d.stat(path) else { return };
+-        if !e.dir { let _ = self.d.unlink(path); return }
++        if e.attributes & 0x400 != 0 { return }
++        if !e.dir { let _ = self.d.discard(path); return }
+         if deep > DEEPEST { return }
+         for c in self.children(path).unwrap_or_default() { self.undo(&join(path, &c.name), deep + 1) }
+         let _ = self.d.rmdir(path);
+@@ -388,6 +420,10 @@ impl<D: Disk, W: Watch> Work<'_, D, W> {
+
+ /// `items` are whole paths, `to` a folder; not used by Delete. All of it is checked before anything is changed.
+ pub fn work<D: Disk, W: Watch>(d: &D, w: &W, rules: &Rules, what: What, items: &[Wide], to: &[u16]) -> Report {
++    run_job(d, w, rules, what, items, to, None)
++}
++
++pub fn run_job<D: Disk, W: Watch>(d: &D, w: &W, rules: &Rules, what: What, items: &[Wide], to: &[u16], answer: Option<Answer>) -> Report {
+     let usb = what == What::Usb;
+     if usb || what == What::Tree {
+         // The shortcuts only ever write to the root of an attached USB stick.
+@@ -398,14 +434,17 @@ pub fn work<D: Disk, W: Watch>(d: &D, w: &W, rules: &Rules, what: What, items: &
+         if what == What::Tree { return inventory::export(d, w, to) }
+     }
+     let mut k = Work { d, w, what, report: Report::default(), files: 0, bytes: 0, done: 0, buffer: Vec::new(), refused: 0 };
+-    if let Err(e) = all(&mut k, rules, items, to) { if e == 0 { k.report.stopped = true } else { k.report.error = e } }
++    if let Err(e) = all(&mut k, rules, items, to, answer) { if e == 0 { k.report.stopped = true } else { k.report.error = e } }
+     if usb && k.report.items > 0 && items.len() > 1 { k.report.output = to.to_vec() }
+     k.report
+ }
+
+-fn all<D: Disk, W: Watch>(k: &mut Work<D, W>, rules: &Rules, items: &[Wide], to: &[u16]) -> Step {
++fn all<D: Disk, W: Watch>(k: &mut Work<D, W>, rules: &Rules, items: &[Wide], to: &[u16], mut answer: Option<Answer>) -> Step {
+     let mut found = Vec::new();
+     let usb = k.what == What::Usb;
++    let paste = k.what == What::Copy;
++    if paste { paste::directory(k.d, to)? }
++    if answer.is_some() && (!paste || items.is_empty()) { return Err(CHANGED) }
+     let root_name = wide("Files-root");
+     let root = usb && items.len() == 1 && items[0] == [SLASH];
+     for path in items {
+@@ -417,11 +456,12 @@ fn all<D: Disk, W: Watch>(k: &mut Work<D, W>, rules: &Rules, items: &[Wide], to:
+         if usb && excluded_volume(volume(path)) { return Err(PROTECTED) }
+         if matches!(k.what, What::Move | What::Delete) && !rules.gives(path) { return Err(PROTECTED) }
+         if k.what != What::Delete {
+-            if !rules.accepts(to) { return Err(PROTECTED) }
++            if !paste && !rules.accepts(to) { return Err(PROTECTED) }
+             if within(to, path) { return Err(INSIDE) }
+             if k.what == What::Move && same(dir, to) { return Err(SAME_PLACE) }
+         }
+-        let e = if usb { usb_source(k.d, path)? } else { k.d.stat(path).ok_or(GONE)? };
++        if paste && !can_paste(path) { return Err(PROTECTED) }
++        let e = if usb || paste { checked_entry(k.d, path)? } else { k.d.stat(path).ok_or(GONE)? };
+         found.push((path, name, e));
+     }
+     let near = |path: &[u16]| k.what == What::Move && same(volume(path), volume(to));
+@@ -436,7 +476,8 @@ fn all<D: Disk, W: Watch>(k: &mut Work<D, W>, rules: &Rules, items: &[Wide], to:
+         // For large USB exports the cluster size is unknown. Check payload
+         // bytes here, and still handle a full volume on every write/flush.
+         let need = if usb { k.bytes } else {
+-            k.bytes.saturating_add(k.files as u64 * 32768).saturating_add(if is_stick(volume(to)) { 0 } else { RESERVE })
++            let reserve = if same(volume(to), volume(&rules.own)) { RESERVE } else { 0 };
++            k.bytes.saturating_add(k.files as u64 * 32768).saturating_add(reserve)
+         };
+         if let Some((free, _)) = k.d.space(to) {
+             if free < need || (usb && free == 0) {
+@@ -450,6 +491,23 @@ fn all<D: Disk, W: Watch>(k: &mut Work<D, W>, rules: &Rules, items: &[Wide], to:
+     k.tell();
+     for ((path, name, e), far) in found.iter().zip(far) {
+         k.go_on()?;
++        if paste {
++            paste::directory(k.d, to)?;
++            let collision = paste::collision(k.d, path, e, to)?;
++            if let Some(a) = answer.take() {
++                if collision.as_ref() != Some(&a.conflict) { return Err(CHANGED) }
++                if a.replace {
++                    if a.conflict.read_only() { return Err(5) }
++                    k.copy_file(path, e, &a.conflict.target, Some(&a.conflict))?;
++                    k.report.items += 1;
++                    if !k.report.recovery.is_empty() { return Ok(()) }
++                    continue
++                }
++            } else if collision.is_some() {
++                k.report.conflict = collision;
++                return Ok(());
++            }
++        }
+         let target = free_name(k.d, to, name, e.dir)?;
+         if !far { k.d.rename(path, &target)?; k.report.files += 1; k.report.items += 1; continue }
+         // Ordinary copies roll back an interrupted item. USB exports keep
+diff --git a/apps/files/src/lib.rs b/apps/files/src/lib.rs
+index 3d5bfb7..f829fbd 100644
+--- a/apps/files/src/lib.rs
++++ b/apps/files/src/lib.rs
+@@ -6,6 +6,8 @@
+ //!   open PATH                    -> {"is":"open","path","kind":"picture|text|other", ...} or "error"
+ //!   folder PATH                  -> a list with "made", the new folder's name
+ //!   copy|move TO ITEM...         -> {"is":"job","what","files","of","permille"} now and then, with "end":true the last
++//!   replace|both TO ITEM...      -> answer the one outstanding copy conflict, then resume the queue
++//!   dismiss                      -> forget the conflict
+ //!   tree STICK                   -> a job with file/folder counts and the final inventory path
+ //!   usb STICK ITEM...            -> copy straight to an attached USB root
+ //!   delete ITEM...               -> the same
+@@ -74,6 +76,7 @@ struct App {
+     looks: Vec<Vec<Wide>>,
+     looking: bool,
+     job: Option<Task>,
++    conflict: Option<files::Conflict>,
+     told: u32,
+     sticks: u32,
+     beat: u32,
+@@ -81,7 +84,7 @@ struct App {
+ }
+ struct Slot(RefCell<App>);
+ unsafe impl Sync for Slot {} // the GUI thread only
+-static APP: Slot = Slot(RefCell::new(App { own: Vec::new(), disk: None, asked: Vec::new(), replies: Vec::new(), looks: Vec::new(), looking: false, job: None, told: 0, sticks: 0, beat: 0, number: 0 }));
++static APP: Slot = Slot(RefCell::new(App { own: Vec::new(), disk: None, asked: Vec::new(), replies: Vec::new(), looks: Vec::new(), looking: false, job: None, conflict: None, told: 0, sticks: 0, beat: 0, number: 0 }));
+ fn app<T>(f: impl FnOnce(&mut App) -> T) -> T { f(&mut APP.0.borrow_mut()) }
+
+ /// Files in all that the job has to do
+@@ -117,7 +120,10 @@ impl Watch for Eye<'_> {
+     unit::poll();
+     for what in app(|a| take(&mut a.asked)) { ask(what.split(|c| *c == 10).map(|f| f.to_vec()).collect()) }
+     let news = app(|a| { a.beat += 1; a.beat % 50 == 0 && { let s = ce::sticks(); core::mem::replace(&mut a.sticks, s) != s } });
+-    if news { log("[files] the USB sticks have changed"); look([wide("places")].into()) }
++    if news {
++        app(|a| a.conflict = None);
++        log("[files] the USB sticks have changed"); look([wide("places")].into())
++    }
+     next_look();
+     for r in app(|a| take(&mut a.replies)) { unsafe { host_reply(r.as_ptr(), r.len() as i32) } }
+ }
+@@ -149,13 +155,23 @@ fn reply(j: Json) {
+
+ fn ask(f: Vec<Wide>) {
+     let is = |s: &str| f[0] == wide(s);
++    if is("dismiss") { return app(|a| a.conflict = None) }
++    if is("replace") || is("both") {
++        if let Some(conflict) = app(|a| a.conflict.take()) {
++            if f.len() > 2 {
++                let answer = files::Answer { conflict, replace: is("replace") };
++                return start(What::Copy, f[2..].to_vec(), f[1].clone(), Some(answer))
++            }
++        }
++        return ended(What::Copy, &files::Report { error: files::CHANGED, ..Default::default() })
++    }
+     if is("share") {
+         if f.len() == 2 { return start_share(f[1].clone()) }
+         return share_end(110002)
+     }
+     if is("tree") {
+         if f.len() != 2 { return ended(What::Tree, &files::Report { error: files::PROTECTED, ..Default::default() }) }
+-        return start(What::Tree, Vec::new(), f[1].clone());
++        return start(What::Tree, Vec::new(), f[1].clone(), None);
+     }
+     let what = if is("usb") { What::Usb } else if is("copy") { What::Copy } else if is("move") { What::Move } else if is("delete") { What::Delete } else if is("stop") {
+         network::ACTIVE.store(false, Release);
+@@ -163,7 +179,7 @@ fn ask(f: Vec<Wide>) {
+     } else { return look(f) };
+     let skip = if what == What::Delete { 1 } else { 2 };
+     if f.len() <= skip { return ended(what, &files::Report::default()) } // the page waits for an end
+-    start(what, f[skip..].to_vec(), if skip == 2 { f[1].clone() } else { Vec::new() })
++    start(what, f[skip..].to_vec(), if skip == 2 { f[1].clone() } else { Vec::new() }, None)
+ }
+
+ /* ---- looking ---- */
+@@ -195,7 +211,7 @@ fn see(d: &Ce, rules: &Rules, f: &[Wide]) -> Json {
+     }
+     let (rows, more) = match files::folder(d, path) { Ok(r) => r, Err(e) => { log(&format!("[files] a folder cannot be listed: error {e}")); return trouble("list", path, e) } };
+     let mut j = Json::default();
+-    j.raw("{\"is\":\"list\",\"path\":").text(path).raw(&format!(",\"more\":{more},\"into\":{}", rules.accepts(path)));
++    j.raw("{\"is\":\"list\",\"path\":").text(path).raw(&format!(",\"more\":{more},\"into\":{},\"paste\":{}", rules.accepts(path), files::can_paste(path)));
+     if path.len() > 1 { free(&mut j, d, path) }
+     if let Some((_, name)) = made.as_deref().and_then(files::split) { j.raw(",\"made\":").text(name); }
+     j.raw(",\"rows\":[");
+@@ -254,7 +270,15 @@ fn name(what: What) -> &'static str { match what { What::Copy => "copy", What::M
+ fn ended(what: What, r: &files::Report) {
+     let mut j = Json::default();
+     j.raw(&format!("{{\"is\":\"job\",\"end\":true,\"what\":\"{}\",\"files\":{},\"items\":{},\"skipped\":{},\"error\":{},\"stopped\":{},\"first\":", name(what), r.files, r.items, r.skipped, r.error, r.stopped))
+-        .text(&r.first).raw(&format!(",\"folders\":{},\"needed\":{},\"available\":{},\"output\":", r.folders, r.needed, r.available)).text(&r.output).raw("}");
++        .text(&r.first).raw(&format!(",\"folders\":{},\"needed\":{},\"available\":{},\"output\":", r.folders, r.needed, r.available)).text(&r.output);
++    if let Some(c) = &r.conflict {
++        let (incoming, current) = c.sizes();
++        j.raw(",\"conflict\":{\"target\":").text(&c.target)
++            .raw(&format!(",\"incoming\":{incoming},\"current\":{current},\"readOnly\":{}}}", c.read_only()));
++    }
++    if r.replaced > 0 { j.raw(&format!(",\"replaced\":{}", r.replaced)); }
++    if !r.recovery.is_empty() { j.raw(",\"recovery\":").text(&r.recovery); }
++    j.raw("}");
+     reply(j)
+ }
+
+@@ -301,13 +325,14 @@ fn start_share(ip: Wide) {
+     app(|a| a.job = task)
+ }
+
+-fn start(what: What, items: Vec<Wide>, to: Wide) {
++fn start(what: What, items: Vec<Wide>, to: Wide, answer: Option<files::Answer>) {
++    app(|a| a.conflict = None);
+     let Some((own, disk)) = app(|a| if a.job.is_some() { None } else { a.disk.map(|d| (a.own.clone(), d)) }) else { return };
+     log(&format!("[files] {} of {} begins", name(what), items.len()));
+     OF.store(0, Relaxed);
+     FILES.store(0, Relaxed);
+     WORKING.store(true, Relaxed);
+-    let task = unit::background(move |line| { let r = files::work(&disk, &Eye(line, what), &Rules { own }, what, &items, &to); WORKING.store(false, Release); r }, move |n| match n {
++    let task = unit::background(move |line| { let r = files::run_job(&disk, &Eye(line, what), &Rules { own }, what, &items, &to, answer); WORKING.store(false, Release); r }, move |n| match n {
+         News::Progress(p) => {
+             let t = unsafe { GetTickCount() };
+             if app(|a| t.wrapping_sub(a.told) < 200 || { a.told = t; false }) { return }
+@@ -317,8 +342,8 @@ fn start(what: What, items: Vec<Wide>, to: Wide) {
+         }
+         News::Done(r) => {
+             log(&format!("[files] {} ends: {} files, {} left out, error {}{}", name(what), r.files, r.skipped, r.error, if r.stopped { ", stopped" } else { "" }));
+-            app(|a| a.job = None);
+             ended(what, &r);
++            app(|a| { a.job = None; a.conflict = r.conflict; });
+             look([wide("places")].into())
+         }
+     });
+diff --git a/apps/files/src/paste.rs b/apps/files/src/paste.rs
+new file mode 100644
+index 0000000..effed2e
+--- /dev/null
++++ b/apps/files/src/paste.rs
+@@ -0,0 +1,116 @@
++// SPDX-License-Identifier: MIT
++//! Local paste. A decision belongs to one pair of files, never to a directory
++//! or to all remaining items. Access times can change just by reading.
++use super::*;
++
++pub const CHANGED: u32 = 100_004;
++pub const VERIFY: u32 = 100_005;
++pub const RECOVERY: u32 = 100_006;
++
++pub(super) fn ordinary(n: &[u16]) -> bool {
++    good_name(n) && !matches!(n.last(), Some(32 | 46))
++}
++
++/// The root shown as "All folders" is a volume chooser. A normal directory
++/// can receive copies without granting any move/delete or network rights.
++pub fn can_paste(path: &[u16]) -> bool {
++    parts(path).is_some_and(|p| !p.is_empty() && p.iter().all(|n| ordinary(n))
++        && !same(p[0], &wide("$device")) && !same(p[0], &wide("$bus")))
++}
++
++pub(super) fn directory<D: Disk>(d: &D, dir: &[u16]) -> Step {
++    if !can_paste(dir) || !checked_entry(d, dir)?.dir { return Err(PROTECTED) }
++    Ok(())
++}
++
++#[derive(Debug, PartialEq)]
++struct Stamp { bytes: u64, created: u64, written: u64, id: u32, flags: u32 }
++fn stamp(e: &Entry) -> Stamp {
++    Stamp { bytes: e.size, created: e.created, written: e.time, id: e.oid, flags: e.attributes }
++}
++
++#[derive(Debug, PartialEq)]
++pub struct Conflict {
++    pub source: Wide,
++    pub target: Wide,
++    incoming: Stamp,
++    current: Stamp,
++}
++impl Conflict {
++    pub fn read_only(&self) -> bool { self.current.flags & 1 != 0 }
++    pub fn sizes(&self) -> (u64, u64) { (self.incoming.bytes, self.current.bytes) }
++}
++
++pub struct Answer { pub conflict: Conflict, pub replace: bool }
++
++pub(super) fn collision<D: Disk>(d: &D, path: &[u16], source: &Entry, dir: &[u16]) -> Result<Option<Conflict>, u32> {
++    let (parent, name) = split(path).ok_or(PROTECTED)?;
++    // Duplicating beside the original always means Keep both.
++    if source.dir || same(parent, dir) { return Ok(None) }
++    let target = join(dir, name);
++    if target.len() > LONGEST { return Err(TOO_LONG) }
++    let Some(old) = d.stat(&target) else { return Ok(None) };
++    if old.attributes & 0x400 != 0 { return Err(PROTECTED) }
++    if old.dir { return Ok(None) } // folders are never merged or removed
++    if !same(name, &old.name) { return Err(PROTECTED) }
++    Ok(Some(Conflict { source: path.to_vec(), target: join(dir, &old.name),
++                       incoming: stamp(source), current: stamp(&old) }))
++}
++
++impl<D: Disk, W: Watch> Work<'_, D, W> {
++    /// Re-open the flushed staging file, comparing its payload to the source in
++    /// bounded memory. Short reads are legal on either handle.
++    fn verify_staged(&mut self, c: &Conflict, part: &[u16]) -> Step {
++        let mut source = self.d.open(&c.source)?;
++        let mut staged = self.d.open(part)?;
++        let half = self.buffer.len() / 2;
++        let (a, b) = self.buffer.split_at_mut(half);
++        let mut left = c.incoming.bytes;
++        while left > 0 {
++            if self.w.stopped() { return Err(0) }
++            let count = left.min(a.len() as u64) as usize;
++            let n = self.d.read(&mut source, &mut a[..count])?;
++            if n == 0 { return Err(CHANGED) }
++            let mut read = 0;
++            while read < n {
++                let got = self.d.read(&mut staged, &mut b[read..n])?;
++                if got == 0 { return Err(VERIFY) }
++                read += got;
++            }
++            if a[..n] != b[..n] { return Err(VERIFY) }
++            left -= n as u64;
++        }
++        if self.d.read(&mut source, &mut a[..1])? != 0 { return Err(CHANGED) }
++        if self.d.read(&mut staged, &mut b[..1])? != 0 { return Err(VERIFY) }
++        Ok(())
++    }
++
++    /// MoveFileW refuses an existing destination. Both renames stay on the
++    /// destination volume. Never truncate a live file or delete it to retry.
++    pub(super) fn replace(&mut self, c: &Conflict, part: &[u16]) -> Step {
++        self.go_on()?;
++        self.verify_staged(c, part)?;
++        let (dir, name) = split(&c.target).ok_or(PROTECTED)?;
++        let mut old_name = name.to_vec();
++        old_name.extend(wide(".ihuold"));
++        let old = free_name(self.d, dir, &old_name, false)?;
++        let source = checked_entry(self.d, &c.source)?;
++        let current = checked_entry(self.d, &c.target)?;
++        let stage = checked_entry(self.d, part)?;
++        if current.dir || source.dir || stage.dir || stage.size != c.incoming.bytes
++            || c.current != stamp(&current) || c.incoming != stamp(&source) { return Err(CHANGED) }
++        // Last cancellation point. Do not pause for any other operation between
++        // parking the original and installing the new name (or rolling back).
++        self.go_on()?;
++        self.d.rename(&c.target, &old)?;
++        if let Err(code) = self.d.rename(part, &c.target) {
++            if self.d.rename(&old, &c.target).is_err() {
++                self.report.recovery = old;
++                return Err(RECOVERY);
++            }
++            return Err(code);
++        }
++        if self.d.discard(&old).is_err() { self.report.recovery = old }
++        Ok(())
++    }
++}
+diff --git a/apps/files/tests/files.rs b/apps/files/tests/files.rs
+index be6c057..404e330 100644
+--- a/apps/files/tests/files.rs
++++ b/apps/files/tests/files.rs
+@@ -6,13 +6,20 @@ extern crate alloc;
+ use files::*;
+ use std::{cell::{Cell, RefCell}, fs, io::{Read, Write}, path::PathBuf};
+
+-struct Pc { opened: Cell<u32>, fail_flush: Cell<bool>, root: PathBuf, free: Cell<u64>, /** error of the n-th write from now */ bad_write: Cell<Option<(u32, u32)>>, unreadable: RefCell<String>, renames: Cell<u32>, changes: Cell<u32>, /** a file that grows when the next one is made */ grows: Cell<Option<&'static str>>, /** this cannot be deleted */ stuck: Cell<&'static str> }
++#[derive(Default)]
++struct Faults {
++    bad_renames: Cell<u32>, // bit i blocks the i-th rename, counting from zero
++    corrupt: Cell<bool>,
++    read_only: Cell<&'static str>,
++    reparse: Cell<&'static str>,
++}
++struct Pc { faults: Faults, opened: Cell<u32>, fail_flush: Cell<bool>, root: PathBuf, free: Cell<u64>, /** error of the n-th write from now */ bad_write: Cell<Option<(u32, u32)>>, unreadable: RefCell<String>, renames: Cell<u32>, changes: Cell<u32>, /** a file that grows when the next one is made */ grows: Cell<Option<&'static str>>, /** this cannot be deleted */ stuck: Cell<&'static str> }
+ impl Pc {
+     fn new(name: &str) -> Pc {
+         let root = std::env::temp_dir().join(format!("ihu-files-{}-{name}", std::process::id()));
+         let _ = fs::remove_dir_all(&root);
+         for d in ["UH10", "UH20", "HDD3/Qt/app/data/files", "SD/Qt"] { fs::create_dir_all(root.join(d)).unwrap() }
+-        Pc { opened: Cell::new(0), fail_flush: Cell::new(false), root, free: Cell::new(1 << 40), bad_write: Cell::new(None), unreadable: RefCell::new("-".into()), renames: Cell::new(0), changes: Cell::new(0), grows: Cell::new(None), stuck: Cell::new("-") }
++        Pc { faults: Faults::default(), opened: Cell::new(0), fail_flush: Cell::new(false), root, free: Cell::new(1 << 40), bad_write: Cell::new(None), unreadable: RefCell::new("-".into()), renames: Cell::new(0), changes: Cell::new(0), grows: Cell::new(None), stuck: Cell::new("-") }
+     }
+     fn at(&self, p: &[u16]) -> PathBuf { let s = String::from_utf16(p).unwrap(); self.root.join(s.trim_start_matches('\\').replace('\\', "/")) }
+     fn put(&self, p: &str, b: impl AsRef<[u8]>) { let p = self.at(&wide(p)); fs::create_dir_all(p.parent().unwrap()).unwrap(); fs::write(p, b).unwrap() }
+@@ -33,19 +40,32 @@ impl Disk for Pc {
+         for e in code(fs::read_dir(self.at(dir)))? { if !each(Pc::entry(&e.unwrap().path()).unwrap()) { break } }
+         Ok(())
+     }
+-    fn stat(&self, p: &[u16]) -> Option<Entry> { Pc::entry(&self.at(p)) }
++    fn stat(&self, p: &[u16]) -> Option<Entry> {
++        let mut e = Pc::entry(&self.at(p))?;
++        if text(p) == self.faults.read_only.get() { e.attributes |= 1 }
++        if text(p) == self.faults.reparse.get() { e.attributes |= 0x400 }
++        Some(e)
++    }
+     fn open(&self, p: &[u16]) -> Result<fs::File, u32> { self.opened.set(self.opened.get() + 1); if self.at(p).ends_with(&*self.unreadable.borrow()) { return Err(5) } code(fs::File::open(self.at(p))) }
+     fn read(&self, f: &mut fs::File, to: &mut [u8]) -> Result<usize, u32> { code(f.read(to)) }
+     fn create(&self, p: &[u16]) -> Result<fs::File, u32> { self.changes.set(self.changes.get() + 1); if let Some(g) = self.grows.take() { self.put(g, "longer than before") } code(fs::File::create_new(self.at(p))) }
+     fn write(&self, f: &mut fs::File, b: &[u8]) -> Result<(), u32> {
+         if let Some((n, e)) = self.bad_write.get() { if n == 0 { return Err(e) } self.bad_write.set(Some((n - 1, e))) }
++        if self.faults.corrupt.replace(false) && !b.is_empty() {
++            let mut bytes = b.to_vec();
++            bytes[0] ^= 1;
++            return code(f.write_all(&bytes));
++        }
+         code(f.write_all(b))
+     }
+     fn finish(&self, _: fs::File, _: u64) -> Result<(), u32> { if self.fail_flush.get() { Err(1167) } else { Ok(()) } }
+     fn mkdir(&self, p: &[u16]) -> Result<(), u32> { self.changes.set(self.changes.get() + 1); code(fs::create_dir(self.at(p))) }
+     fn unlink(&self, p: &[u16]) -> Result<(), u32> { self.changes.set(self.changes.get() + 1); if self.at(p).ends_with(self.stuck.get()) { return Err(19) } code(fs::remove_file(self.at(p))) }
+     fn rmdir(&self, p: &[u16]) -> Result<(), u32> { self.changes.set(self.changes.get() + 1); code(fs::remove_dir(self.at(p))) }
+-    fn rename(&self, a: &[u16], b: &[u16]) -> Result<(), u32> { self.changes.set(self.changes.get() + 1); self.renames.set(self.renames.get() + 1); if self.at(b).exists() { return Err(EXISTS) } code(fs::rename(self.at(a), self.at(b))) }
++    fn rename(&self, a: &[u16], b: &[u16]) -> Result<(), u32> { self.changes.set(self.changes.get() + 1); let n = self.renames.get();
++        self.renames.set(n + 1);
++        if n < 32 && self.faults.bad_renames.get() & (1 << n) != 0 { return Err(32) }
++        if self.at(b).exists() { return Err(EXISTS) } code(fs::rename(self.at(a), self.at(b))) }
+     fn space(&self, _: &[u16]) -> Option<(u64, u64)> { Some((self.free.get(), 1 << 41)) }
+ }
+ #[derive(Default)] struct Eye { stop_after: Option<u32>, asked: Cell<u32>, seen: RefCell<Vec<(u32, u32, u32)>> }
+@@ -67,11 +87,11 @@ fn text(w: &[u16]) -> String { String::from_utf16_lossy(w) }
+     assert!(r.gives(&wide("\\UH10\\a")) && r.gives(&wide("\\HDD3\\Qt\\app\\data\\files\\a")));
+     assert!(!Rules { own: vec![] }.accepts(&wide("\\SD")) && !Rules { own: wide("\\") }.accepts(&wide("\\SD")));
+ }
+-#[test] fn nothing_of_the_unit_is_touched() {
++#[test] fn management_and_invalid_paths_still_protected() {
+     let d = Pc::new("unit");
+     d.put("\\SD\\set.ini", "x"); d.put("\\UH10\\a", "a");
+     let before = d.tree("\\");
+-    for (w, item, to) in [(What::Delete, "\\SD\\set.ini", ""), (What::Move, "\\SD\\set.ini", "\\UH10"), (What::Copy, "\\UH10\\a", "\\SD"), (What::Move, "\\UH10\\a", "\\HDD3"), (What::Delete, "\\UH10", ""), (What::Delete, "\\UH10\\..\\SD\\set.ini", ""), (What::Copy, "\\UH10\\a", "\\"), (What::Move, "\\HDD3\\Qt\\app\\data\\files", "\\UH10")] {
++    for (w, item, to) in [(What::Delete, "\\SD\\set.ini", ""), (What::Move, "\\SD\\set.ini", "\\UH10"), (What::Copy, "\\UH10\\a", "\\SD\\.."), (What::Move, "\\UH10\\a", "\\HDD3"), (What::Delete, "\\UH10", ""), (What::Delete, "\\UH10\\..\\SD\\set.ini", ""), (What::Copy, "\\UH10\\a", "\\"), (What::Move, "\\HDD3\\Qt\\app\\data\\files", "\\UH10")] {
+         assert_eq!(run(&d, w, &[item], to).error, PROTECTED, "{w:?} {item} {to}")
+     }
+     // one bad item among good ones: nothing happens at all
+@@ -129,9 +149,13 @@ fn text(w: &[u16]) -> String { String::from_utf16_lossy(w) }
+         assert!(r.stopped || from.is_empty(), "{n}");
+         for f in to { d.put(&format!("\\UH10\\{f}"), d.get(&format!("\\UH20\\{f}")).unwrap()); fs::remove_file(d.at(&wide(&format!("\\UH20\\{f}")))).unwrap() }
+     }
+-    // left by a power cut
++    // A stale part can belong to somebody else. Do not remove or reuse it.
+     d.put(&format!("\\UH20\\b{PART}"), "old and longer");
+-    assert_eq!((run(&d, What::Copy, &["\\UH10\\b"], "\\UH20").error, d.tree("\\UH20"), d.get("\\UH20\\b")), (0, vec!["b".into()], Some(b"b".to_vec())));
++    assert_eq!((run(&d, What::Copy, &["\\UH10\\b"], "\\UH20").error, d.tree("\\UH20"), d.get("\\UH20\\b")), (0, vec!["b".into(), "b.ihupart".into()], Some(b"b".to_vec())));
++    assert_eq!(d.get("\\UH20\\b.ihupart").unwrap(), b"old and longer");
++    d.put(r"\UH20\a.ihupart", "partial");
++    assert_eq!(run(&d, What::Move, &[r"\UH10\a"], r"\UH20").error, 0);
++    assert_eq!(d.get(r"\UH20\a.ihupart").unwrap(), b"partial");
+ }
+ #[test] fn a_folder_that_is_stopped_leaves_no_half() {
+     let d = Pc::new("half");
+@@ -432,3 +456,180 @@ fn text(w: &[u16]) -> String { String::from_utf16_lossy(w) }
+     assert!(d.get("\\UH20\\changed").is_none());
+     assert!(d.tree("\\UH20").iter().all(|f| !f.ends_with(PART)));
+ }
++
++// Local paste with a removable source and a fixed destination.
++const SRC: &str = r"\UH10\img_hmc_am_S4.png";
++const BRIGHT: &str = r"\SD2\APL\RES\Skins\Bright";
++const DST: &str = r"\SD2\APL\RES\Skins\Bright\img_hmc_am_S4.png";
++fn question(d: &Pc) -> Conflict {
++    let r = run(d, What::Copy, &[SRC], BRIGHT);
++    assert_eq!((r.error,r.items,r.files), (0,0,0));
++    let c = r.conflict.unwrap();
++    assert_eq!(c.target,wide(DST));
++    c
++}
++fn answer(d: &Pc, c: Conflict, replace: bool) -> Report {
++    run_job(d, &Eye::default(), &rules(), What::Copy, &[wide(SRC)], &wide(BRIGHT), Some(Answer { conflict:c, replace }))
++}
++fn fixture(name: &str) -> Pc {
++    let d = Pc::new(name);
++    d.put(SRC, b"test"); d.put(DST, b"orig");
++    d
++}
++
++#[test] fn local_paste_works_on_mounted_folders_and_respects_os_boundaries() {
++    let d = fixture("paste");
++    d.free.set(100_000); // a volume much smaller than the app disk's reserve
++    let c = question(&d);
++    assert_eq!(c.sizes(),(4,4));
++    assert_eq!(d.changes.get(),0);
++    let r = answer(&d, c, true);
++    assert_eq!((r.files,r.replaced,r.items,r.error),(1,1,1,0));
++    assert_eq!(d.get(DST).unwrap(),b"test");
++    assert_eq!(d.get(SRC).unwrap(),b"test");
++    assert_eq!(d.tree(BRIGHT),["img_hmc_am_S4.png"]);
++    d.put(SRC, b"orig");
++    assert_eq!(answer(&d, question(&d), true).replaced,1);
++    assert_eq!(d.get(DST).unwrap(),b"orig");
++    d.put(r"\UH10\other.raw",b"anything");
++    d.put(r"\UH10\sub\more",b"data");
++    d.put(r"\HDD4\unrelated\other.raw",b"previous file");
++    let other = run(&d, What::Copy, &[r"\UH10\other.raw"], r"\HDD4\unrelated").conflict.unwrap();
++    let result = run_job(&d,&Eye::default(),&rules(), What::Copy, &[wide(r"\UH10\other.raw")], &wide(r"\HDD4\unrelated"), Some(Answer { conflict:other, replace:true }));
++    assert_eq!(result.replaced,1);
++    assert_eq!(d.get(r"\HDD4\unrelated\other.raw").unwrap(), b"anything");
++    assert_eq!(run(&d, What::Copy, &[r"\UH10\sub"], r"\SD").files, 1);
++    assert_eq!(d.get(r"\SD\sub\more").unwrap(),b"data");
++    for path in [r"\",r"\$bus",r"\$DEVICE\path",r"\SD2\..",r"\SD2\bad.",r"\SD2\bad ",r"\SD2\..\abc",r"\SD2\\a",r"\SD2\test:x"] {
++        assert!(!can_paste(&wide(path)), "{path}");
++        assert_eq!(run(&d, What::Copy,&[SRC],path).error, PROTECTED);
++    }
++    for path in [r"\UH10",r"\SD2\APL",BRIGHT,DST,SRC] {
++        d.faults.reparse.set(path);
++        assert_eq!(run(&d, What::Copy,&[SRC],BRIGHT).error, PROTECTED,"{path}");
++    }
++}
++
++#[test] fn keep_both_does_not_change_the_original_or_old_sidecars() {
++    let d = fixture("both");
++    d.put(&format!("{DST}.ihupart"), "foreign");
++    d.put(&format!("{DST}.ihuold"), "previous");
++    let r=answer(&d,question(&d),false);
++    assert_eq!((r.error,r.items,r.replaced),(0,1,0));
++    assert_eq!(d.get(DST).unwrap(),b"orig");
++    assert_eq!(d.get(&format!(r"{BRIGHT}\img_hmc_am_S4 (2).png")).unwrap(),b"test");
++    assert_eq!(answer(&d,question(&d),true).replaced,1);
++    assert_eq!(d.get(&format!("{DST}.ihupart")).unwrap(),b"foreign");
++    assert_eq!(d.get(&format!("{DST}.ihuold")).unwrap(),b"previous");
++}
++
++#[test] fn a_decision_is_bound_to_one_file_and_rechecked() {
++    let d = fixture("resume");
++    let c=question(&d);
++    d.put(DST,b"other contents");
++    assert_eq!(answer(&d,c,true).error,CHANGED);
++    let c=question(&d);d.put(SRC,b"different source");
++    assert_eq!(answer(&d,c,true).error,CHANGED);
++    let c=question(&d);
++    d.put(r"\SD\img_hmc_am_S4.png","other contents");
++    let r=run_job(&d,&Eye::default(),&rules(),What::Copy,&[wide(SRC)],&wide(r"\SD"),Some(Answer{conflict:c,replace:true}));
++    assert_eq!(r.error,CHANGED);
++    d.faults.read_only.set(DST);
++    let c=question(&d);
++    assert!(c.read_only());
++    assert_eq!(answer(&d,c,true).error,5);
++    assert_eq!(d.changes.get(),0);
++    d.faults.read_only.set("");
++    let c=question(&d);fs::remove_file(d.at(&wide(DST))).unwrap();
++    assert_eq!(answer(&d,c,true).error,CHANGED);
++    assert_eq!(d.changes.get(),0);
++}
++
++#[test] fn confirmation_is_never_reused_for_the_next_collision() {
++    let d=fixture("batch");
++    d.put(r"\UH10\plain","1");d.put(r"\UH10\z","2");d.put(&format!(r"{BRIGHT}\z"),"3");
++    let batch=[r"\UH10\plain",SRC,r"\UH10\z"];
++    let r=run(&d, What::Copy,&batch,BRIGHT);
++    assert_eq!((r.items,r.files),(1,1));
++    let r=run_job(&d,&Eye::default(),&rules(),What::Copy,&[wide(SRC),wide(batch[2])],&wide(BRIGHT),Some(Answer {conflict:r.conflict.unwrap(),replace:true}));
++    assert_eq!((r.items,r.replaced),(1,1));
++    assert_eq!(r.conflict.unwrap().source,wide(batch[2]));
++    assert_eq!(d.get(&format!(r"{BRIGHT}\z")).unwrap(), b"3");
++}
++
++#[test] fn failed_copy_or_flush_never_removes_the_live_file() {
++    for err in [FULL, 1167, 5, paste::VERIFY, CHANGED] {
++        let d = fixture("stage");
++        let c = question(&d);
++        match err {
++            FULL => d.free.set(1),
++            1167 => d.fail_flush.set(true),
++            5 => d.bad_write.set(Some((0,5))),
++            paste::VERIFY => d.faults.corrupt.set(true),
++            CHANGED => d.grows.set(Some(SRC)),
++            _ => unreachable!(),
++        }
++        let r=answer(&d,c,true);
++        assert_eq!((r.error,r.items,r.replaced),(err,0,0));
++        assert_eq!(d.renames.get(),0);
++        assert_eq!(d.get(DST).unwrap(),b"orig");
++        assert_eq!(d.tree(BRIGHT),["img_hmc_am_S4.png"]);
++    }
++}
++
++#[test] fn a_failed_read_or_late_target_change_preserves_the_live_file() {
++    let d = fixture("late-change");
++    let c = question(&d);
++    *d.unreadable.borrow_mut() = "img_hmc_am_S4.png".into();
++    assert_eq!(answer(&d, c, true).error, 5);
++    assert_eq!(d.get(DST).unwrap(), b"orig");
++    *d.unreadable.borrow_mut() = "-".into();
++    let c = question(&d);
++    d.grows.set(Some(DST)); // changes after confirmation, while staging
++    assert_eq!(answer(&d, c, true).error, CHANGED);
++    assert_eq!(d.get(DST).unwrap(), b"longer than before");
++    assert_eq!(d.renames.get(), 0);
++    assert_eq!(d.tree(BRIGHT), ["img_hmc_am_S4.png"]);
++}
++
++#[test] fn a_locked_file_or_failed_install_rolls_back() {
++    for faults in [1,2,6] {
++        let d = fixture("fault");
++        let c=question(&d);
++        d.faults.bad_renames.set(faults);
++        let r=answer(&d,c,true);
++        assert_eq!(r.replaced,0);
++        if faults==6 {
++            assert_eq!(r.error,paste::RECOVERY);
++            assert_eq!(d.get(&text(&r.recovery)).unwrap(), b"orig");
++            assert_eq!(d.tree(BRIGHT),["img_hmc_am_S4.png.ihuold"]);
++        } else {
++            assert_eq!(r.error,32);
++            assert_eq!(d.get(DST).unwrap(),b"orig");
++            assert_eq!(d.tree(BRIGHT),["img_hmc_am_S4.png"]);
++        }
++    }
++    let d=fixture("keep-old");d.stuck.set("img_hmc_am_S4.png.ihuold");
++    let r=answer(&d,question(&d),true);
++    assert_eq!((r.error,r.replaced),(0,1));
++    assert_eq!(d.get(&text(&r.recovery)).unwrap(),b"orig");
++    assert_eq!(d.get(DST).unwrap(),b"test");
++}
++
++#[test] fn cancellation_cannot_leave_a_partial_replacement() {
++    let d=fixture("stop-replace");
++    let big=vec![54u8;310000];
++    d.put(SRC,&big);
++    for n in 0..40 {
++        let eye=Eye { stop_after: Some(n),..Eye::default() };
++        let r=run_job(&d,&eye,&rules(),What::Copy,&[wide(SRC)],&wide(BRIGHT),Some(Answer{conflict:question(&d),replace:true}));
++        assert_eq!(r.error,0);
++        assert_eq!(d.tree(BRIGHT),["img_hmc_am_S4.png"]);
++        if !r.stopped {
++            assert_eq!(d.get(DST).unwrap(), big);
++            return
++        }
++        assert_eq!(d.get(DST).unwrap(),b"orig");
++    }
++    panic!("no completed replacement");
++}
+diff --git a/apps/files/tests/run.py b/apps/files/tests/run.py
+index 894a3e9..fec5077 100644
+--- a/apps/files/tests/run.py
++++ b/apps/files/tests/run.py
+@@ -272,8 +272,7 @@ def page():
+         tap('copy'); tap('put')
+         until('copied beside', idle); expect('copied beside', rows(), ['broken (2).png', 'broken.png', 'huge.png', 'Sommer 100% #1 (2).jpg', 'Sommer 100% #1.jpg'])
+         row('Sommer 100% #1.jpg', True); tap('copy'); tap('back'); until('up', lambda: 'music.mp3' in rows()); tap('back'); expect('at the places', item.property('path'), '')
+-        place('Settings of the unit'); expect('view only', (item.property('into'), find('put').property('live'), seen(find('newFolder'))), (False, False, False)); shot('full-carry')
+-        n = len(asks); tap('put'); expect('nothing is put there', len(asks), n)
++        place('Settings of the unit'); expect('paste without management', (item.property('into'), find('put').property('live'), seen(find('newFolder'))), (False, True, False)); shot('full-carry')
+         tap('back'); place('My files'); expect('empty', find('empty').property('text'), 'This folder is empty'); shot('full-empty')
+         tap('newFolder'); until('folder', lambda: rows() == ['New folder']); shot('full-made')
+         row('New folder'); until('in it', lambda: item.property('path').endswith('New folder') and ready())
+@@ -412,6 +411,51 @@ def page():
+         until('removing the stick cancels the picker', lambda: len(js('sticks')) == 1 and js('usbRequest') is None)
+         expect('no automatic copy after unplugging', js('job'), None)
+         expect('no parts left', list(root.rglob('*.ihupart')), [])
++
++        # Mounted volume with an existing icon. Use two app fixtures, not car assets.
++        bright = root / 'SD2/APL/RES/Skins/Bright'
++        bright.mkdir(parents=True)
++        icon = 'img_hmc_am_S4.png'
++        original, incoming = (pkg / 'mini.png').read_bytes(), (pkg / 'icon.png').read_bytes()
++        (bright / icon).write_bytes(original)
++        (root / 'UH20' / icon).write_bytes(incoming)
++        if item.property('path'): tap('back')
++        until('places for paste', lambda: not item.property('path') and idle())
++        def paste_icon():
++            place('USB stick')
++            row(icon, True); tap('copy'); tap('back')
++            place('All folders')
++            for folder in ['SD2', 'APL', 'RES', 'Skins', 'Bright']:
++                row(folder); until(folder, lambda: item.property('path').endswith(folder) and ready())
++            expect('can paste on SD2', find('put').property('live'), True)
++            tap('put')
++            until('question', lambda: js('conflict') and idle())
++        paste_icon()
++        expect('name before writing', js('conflict')['target'], r'\SD2\APL\RES\Skins\Bright\img_hmc_am_S4.png')
++        shot('full-replace'); tile(); shot('tile-replace')
++        tap('cancelConflict'); until('cancel', lambda: not js('conflict') and idle())
++        expect('cancel leaves original', (bright / icon).read_bytes(), original)
++        tap('put'); until('retry', lambda: js('conflict') and idle())
++        tap('replace'); until('replaced', lambda: not js('carry') and idle())
++        expect('installed bytes', (bright / icon).read_bytes(), incoming)
++        expect('unchanged USB', (root / 'UH20' / icon).read_bytes(), incoming)
++        expect('no leftovers', rows(), [icon])
++        expect('replacement result', find('toast').property('text'), 'Replaced 1 file')
++        full()
++        def back_to_places():
++            for _ in range(6):
++                tap('back'); until('parent', idle)
++            expect('returned to places', item.property('path'), '')
++        back_to_places()
++        paste_icon(); tap('keepBoth'); until('both', lambda: not js('carry') and idle())
++        expect('numbered second copy', (bright / 'img_hmc_am_S4 (2).png').read_bytes(), incoming)
++        back_to_places()
++        (root / 'UH20' / icon).write_bytes(original)
++        paste_icon()
++        (root / 'UH20').rename(root / 'unplugged')
++        until('unplug cancels replacement', lambda: not js('conflict') and not js('carry') and idle())
++        expect('no replacement after unplugging', (bright / icon).read_bytes(), incoming)
++        expect('no temporary files after unplugging', len(list(bright.iterdir())), 2)
+     except TimeoutError: pass
+     expect('only what was asked for is written to', sorted(str(f.relative_to(root)) for f in (root / 'SD').rglob('*')), ['SD/a.txt', 'SD/big.bin', 'SD/deep', 'SD/deep/b'])
+     unit.stdin.close(); unit.kill(); unit.wait(); log.flush()

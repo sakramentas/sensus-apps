@@ -21,23 +21,20 @@ Everything else was tested in a PC simulator only. With an IHU 3.0 or 3.1, read 
 |---|---|---|---|
 | Slint Showcase | 0.1.10-beta | 3.2 | [Source](https://github.com/AYastrebov/sensus-slint/tree/slint-showcase-0.1.10-beta/apps/slint-showcase), [GPL 3.0](LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/slint-showcase-0.1.10-beta/apps/slint-showcase/THIRD-PARTY.md) |
 | Stopwatch | 0.1.6-beta | 3.2 | [Source](https://github.com/AYastrebov/sensus-slint/tree/stopwatch-0.1.6-beta/apps/stopwatch-tile), [MIT](https://github.com/AYastrebov/sensus-slint/blob/stopwatch-0.1.6-beta/apps/stopwatch-tile/LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/stopwatch-0.1.6-beta/apps/stopwatch-tile/THIRD-PARTY.md) |
-| Files | 0.1.5-beta | 3.2 | [Tagged source](source/files-0.1.5-beta.bundle) · [Changes](source/files-0.1.5-beta.patch) · [MIT](https://github.com/AYastrebov/sensus-slint/blob/files-0.1.0-beta/apps/files/LICENSE) · [Third-party licences](source/files-0.1.5-beta-licences.md) |
+| Files | 0.1.6-beta | 3.2 | [Tagged source](source/files-0.1.6-beta.bundle) · [Changes](source/files-0.1.6-beta.patch) · [MIT](https://github.com/AYastrebov/sensus-slint/blob/files-0.1.0-beta/apps/files/LICENSE) · [Third-party licences](source/files-0.1.6-beta-licences.md) |
 | NES Player | 0.1.1-beta | 3.2 | [Source](https://github.com/AYastrebov/sensus-slint/tree/nes-0.1.1-beta/apps/nes), [GPL 2.0](https://github.com/AYastrebov/sensus-slint/blob/nes-0.1.1-beta/apps/nes/LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/nes-0.1.1-beta/apps/nes/THIRD-PARTY.md) |
 | DIM Test | 0.1.0-beta | 3.2, with the 12.3-inch driver display | [Source](https://github.com/AYastrebov/sensus-slint/tree/dim-test-0.1.0-beta/apps/dim-test), [MIT](https://github.com/AYastrebov/sensus-slint/blob/dim-test-0.1.0-beta/apps/dim-test/LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/dim-test-0.1.0-beta/apps/dim-test/THIRD-PARTY.md) |
 
 The Files update in this fork includes [its own source tag](#building-files). All other versions come from **[sensus-slint](https://github.com/AYastrebov/sensus-slint)**, under the tag with its number, also of those that Homebrew can go back to:
 Showcase [0.1.9](https://github.com/AYastrebov/sensus-slint/tree/slint-showcase-0.1.9-beta/apps/slint-showcase) and [0.1.8](https://github.com/AYastrebov/sensus-slint/tree/slint-showcase-0.1.8-beta/apps/slint-showcase),
 Stopwatch [0.1.5](https://github.com/AYastrebov/sensus-slint/tree/stopwatch-0.1.5-beta/apps/stopwatch-tile) and [0.1.4](https://github.com/AYastrebov/sensus-slint/tree/stopwatch-0.1.4-beta/apps/stopwatch-tile),
-Files [0.1.4](source/files-0.1.4-beta.bundle), [0.1.3](source/files-0.1.3-beta.bundle), [0.1.2](source/files-0.1.2-beta.bundle), [0.1.1](source/files-0.1.1-beta.bundle) and [0.1.0](https://github.com/AYastrebov/sensus-slint/tree/files-0.1.0-beta/apps/files),
+Files [0.1.5](source/files-0.1.5-beta.bundle), [0.1.4](source/files-0.1.4-beta.bundle), [0.1.3](source/files-0.1.3-beta.bundle), [0.1.2](source/files-0.1.2-beta.bundle), [0.1.1](source/files-0.1.1-beta.bundle) and [0.1.0](https://github.com/AYastrebov/sensus-slint/tree/files-0.1.0-beta/apps/files),
 NES Player [0.1.0](https://github.com/AYastrebov/sensus-slint/tree/nes-0.1.0-beta/apps/nes). That of Showcase 0.1.7 and Stopwatch 0.1.3 is
 [in this repository's history](https://github.com/AYastrebov/sensus-apps/tree/529146b/source).
 
 ## Install
 
-In Homebrew: **Repositories**, **Add repository**, type `sakramentas/sensus-apps`, **Add** and choose the `beta` branch for Files 0.1.5-beta. Then **Apps**, choose one, **Install**.
-
-For an update: **Repositories**, the refresh arrow, then **Update** next to the app. When there is a `beta` branch, the **Branch** button under the repository switches to it: it has versions that
-nobody has tried in a car yet.
+For Files 0.1.6-beta, open **Repositories** in Homebrew, refresh and select **Branch → files-replace** under `sakramentas/sensus-apps`. Alternatively add `sakramentas/sensus-apps@files-replace`. Then open **Apps → Files** and choose **Install** or **Update**.
 
 ## If a unit keeps restarting
 
@@ -89,7 +86,22 @@ at the last time it saved.
 
 ## Files
 
-**0.1.5-beta · IHU 3.2 · simulator only.** Use while parked. Tested with SMB clients on a PC. Connectivity on a physical IHU and compatibility with iPhone Files still need confirmation.
+**0.1.6-beta · IHU 3.2 · simulator only.** Use while parked. Tested with SMB clients on a PC. Connectivity on a physical IHU and compatibility with iPhone Files still need confirmation.
+
+### Paste and replace
+
+Keep a separate backup. Changing a system file can prevent startup. A backup helps only if you can still access the destination.
+
+1. Give the new file the same name and extension as the existing file. On the unit, open **USB stick**, tap the circle beside the file and choose **Copy**.
+2. Go back to **Places** and open the destination folder. For the Bright theme, open **Programs of the unit** (`\SD2`) → **APL** → **RES** → **Skins** → **Bright**. You can also reach it through **All folders**.
+3. Tap **Copy here**. If the file exists, check the destination and both sizes. **Replace** installs the new file, **Keep both** creates a numbered copy, and **Cancel** leaves this file alone. Each conflict asks separately. A new name creates a new file without a prompt.
+4. Wait for the result before removing the stick. To restore the original, repeat with the backup under the original name.
+
+[Preview the confirmation in the simulator](images/files-replace.png)
+
+Files can paste into ordinary local folders where the system permits it. A locked file or a write-protected volume can prevent the operation. Files keeps both copies for folders and same-folder duplicates. It never merges folders. **Move**, **Delete** and **New folder** remain available on USB and in **My files**. Network sharing remains limited to directory listings and metadata.
+
+For a replacement, Files flushes a temporary `.ihupart` file and compares it byte for byte with the source. It rechecks the metadata, renames the old file to a free `.ihuold` name and moves the verified copy into place. If that second rename fails, it attempts to restore the original. If restoration or cleanup fails, it shows the original's recovery path. The two renames are separate operations. A power loss between them can leave the original under the temporary name.
 
 ### Browse the tree on iPhone
 
@@ -143,7 +155,7 @@ Use a private stick and keep the car parked. A root copy may include personal da
 
 Files checks the minimum space needed when free space is available. Filesystem overhead can still fill the stick. If you tap **Stop** or a write fails, completed files remain on the stick. An interrupted root copy keeps the `Files-root.partial` name. A power loss can leave a temporary `.ihupart` file. Wait for the result before unplugging.
 
-For other destinations use **Copy** and **Copy here**. Changes on the unit are limited to **My files**, the app’s own folder. Uninstalling Files may delete that folder.
+For other destinations use **Copy** and **Copy here**. Ordinary copies reserve 200 MiB on the volume that holds **My files**. Uninstalling Files may delete **My files**.
 
 ### Reading the inventory
 
@@ -153,12 +165,12 @@ Each `subtree` record totals that folder's descendants. Read the last `summary` 
 
 ### Building Files
 
-The [Git bundle](source/files-0.1.5-beta.bundle) contains the `files-0.1.5-beta` tag, build inputs and simulator. [Review the patch](source/files-0.1.5-beta.patch) against [0.1.4-beta](source/files-0.1.4-beta.bundle). The previous package remains available in Homebrew.
+The [Git bundle](source/files-0.1.6-beta.bundle) contains the `files-0.1.6-beta` tag, build inputs and simulator. [Review the patch](source/files-0.1.6-beta.patch) against [0.1.5-beta](source/files-0.1.5-beta.bundle). The previous package remains available in Homebrew.
 
 On Linux with clang, lld, LLVM, make, zip, rustup, Python 3 and uv, run these commands from this repository. The simulator needs a graphical session or Xvfb.
 
 ```sh
-git clone -b files-0.1.5-beta source/files-0.1.5-beta.bundle files-build
+git clone -b files-0.1.6-beta source/files-0.1.6-beta.bundle files-build
 cd files-build
 make -C OpenIHU/sdk libs
 make -C apps/files test

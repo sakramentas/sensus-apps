@@ -19,17 +19,27 @@
     {
       "id": "0x000000BA",
       "name": "Files",
-      "version": "0.1.5-beta",
-      "versionCode": 6,
-      "summary": "Simulator only. Check local sharing with Winsock and masked IPv4 details. Browse the tree over SMB or copy to USB.",
+      "version": "0.1.6-beta",
+      "versionCode": 7,
+      "summary": "Simulator only. Local paste and confirmed file replacement in writable folders. Back up first. Use while parked.",
       "author": "AYastrebov, sakramentas",
-      "url": "packages/0x000000BA-0.1.5-beta.zip",
-      "size": 125669,
-      "sha256": "fb0a51fd209f09752af01c48c442ec76577a44f7d33098f8879fc845f8e16df3",
+      "url": "packages/0x000000BA-0.1.6-beta.zip",
+      "size": 131360,
+      "sha256": "e4eca1922d93402afb323d1580caf2ee5590c8acc626b8840a992827b4136add",
       "ihu": [
         "3.2"
       ],
       "versions": [
+        {
+          "version": "0.1.5-beta",
+          "versionCode": 6,
+          "url": "packages/0x000000BA-0.1.5-beta.zip",
+          "size": 125669,
+          "sha256": "fb0a51fd209f09752af01c48c442ec76577a44f7d33098f8879fc845f8e16df3",
+          "ihu": [
+            "3.2"
+          ]
+        },
         {
           "version": "0.1.4-beta",
           "versionCode": 5,
