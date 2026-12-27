@@ -21,19 +21,20 @@ Everything else was tested in a PC simulator only. With an IHU 3.0 or 3.1, read 
 |---|---|---|---|
 | Slint Showcase | 0.1.10-beta | 3.2 | [Source](https://github.com/AYastrebov/sensus-slint/tree/slint-showcase-0.1.10-beta/apps/slint-showcase), [GPL 3.0](LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/slint-showcase-0.1.10-beta/apps/slint-showcase/THIRD-PARTY.md) |
 | Stopwatch | 0.1.6-beta | 3.2 | [Source](https://github.com/AYastrebov/sensus-slint/tree/stopwatch-0.1.6-beta/apps/stopwatch-tile), [MIT](https://github.com/AYastrebov/sensus-slint/blob/stopwatch-0.1.6-beta/apps/stopwatch-tile/LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/stopwatch-0.1.6-beta/apps/stopwatch-tile/THIRD-PARTY.md) |
-| Files | 0.1.0-beta | 3.2 | [Source](https://github.com/AYastrebov/sensus-slint/tree/files-0.1.0-beta/apps/files), [MIT](https://github.com/AYastrebov/sensus-slint/blob/files-0.1.0-beta/apps/files/LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/files-0.1.0-beta/apps/files/THIRD-PARTY.md) |
+| Files | 0.1.1-beta | 3.2 | [Tagged source](source/files-0.1.1-beta.bundle) · [Changes](source/files-0.1.1-beta.patch) · [MIT](https://github.com/AYastrebov/sensus-slint/blob/files-0.1.0-beta/apps/files/LICENSE) · [Third-party licences](https://github.com/AYastrebov/sensus-slint/blob/files-0.1.0-beta/apps/files/THIRD-PARTY.md) |
 | NES Player | 0.1.1-beta | 3.2 | [Source](https://github.com/AYastrebov/sensus-slint/tree/nes-0.1.1-beta/apps/nes), [GPL 2.0](https://github.com/AYastrebov/sensus-slint/blob/nes-0.1.1-beta/apps/nes/LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/nes-0.1.1-beta/apps/nes/THIRD-PARTY.md) |
 | DIM Test | 0.1.0-beta | 3.2, with the 12.3-inch driver display | [Source](https://github.com/AYastrebov/sensus-slint/tree/dim-test-0.1.0-beta/apps/dim-test), [MIT](https://github.com/AYastrebov/sensus-slint/blob/dim-test-0.1.0-beta/apps/dim-test/LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/dim-test-0.1.0-beta/apps/dim-test/THIRD-PARTY.md) |
 
-The source of each version is in **[sensus-slint](https://github.com/AYastrebov/sensus-slint)**, under the tag with its number, also of those that Homebrew can go back to:
+The Files update in this fork includes [its own source tag](#building-files). All other versions come from **[sensus-slint](https://github.com/AYastrebov/sensus-slint)**, under the tag with its number, also of those that Homebrew can go back to:
 Showcase [0.1.9](https://github.com/AYastrebov/sensus-slint/tree/slint-showcase-0.1.9-beta/apps/slint-showcase) and [0.1.8](https://github.com/AYastrebov/sensus-slint/tree/slint-showcase-0.1.8-beta/apps/slint-showcase),
 Stopwatch [0.1.5](https://github.com/AYastrebov/sensus-slint/tree/stopwatch-0.1.5-beta/apps/stopwatch-tile) and [0.1.4](https://github.com/AYastrebov/sensus-slint/tree/stopwatch-0.1.4-beta/apps/stopwatch-tile),
+Files [0.1.0](https://github.com/AYastrebov/sensus-slint/tree/files-0.1.0-beta/apps/files),
 NES Player [0.1.0](https://github.com/AYastrebov/sensus-slint/tree/nes-0.1.0-beta/apps/nes). That of Showcase 0.1.7 and Stopwatch 0.1.3 is
 [in this repository's history](https://github.com/AYastrebov/sensus-apps/tree/529146b/source).
 
 ## Install
 
-In Homebrew: **Repositories**, **Add repository**, type `AYastrebov/sensus-apps`, **Add**. Then **Apps**, choose one, **Install**.
+In Homebrew: **Repositories**, **Add repository**, type `sakramentas/sensus-apps`, **Add** and choose the `beta` branch for Files 0.1.1-beta. Then **Apps**, choose one, **Install**.
 
 For an update: **Repositories**, the refresh arrow, then **Update** next to the app. When there is a `beta` branch, the **Branch** button under the repository switches to it: it has versions that
 nobody has tried in a car yet.
@@ -88,17 +89,36 @@ at the last time it saved.
 
 ## Files
 
-A file manager: it shows USB sticks and the unit's folders, with pictures and texts, and copies between them. **No car has run it yet.** For a first try use a stick whose files you have elsewhere too.
+**0.1.1-beta · IHU 3.2 · simulator only.** Use while parked. The names in the inventory and the files you copy can be private. Keep the stick with you.
 
-- From the unit to a stick: any file or folder. From a stick to the unit: into **My files**, a folder of its own on the hard disk.
-- It moves and deletes only on sticks and in My files. All other folders of the unit are view only.
-- Leave the stick in while it copies. Uninstalling the app may delete My files.
+| Places | Select files and folders | Completed inventory |
+|---|---|---|
+| ![Tree to USB](images/files-places.png) | ![Copy to USB](images/files-usb.png) | ![System tree saved](images/files-inventory.png) |
 
-| ![Places](images/files-places.png) | ![Chosen files](images/files-chosen.png) |
-|---|---|
-| USB sticks and the unit's folders | Files on a stick, to copy, move or delete |
+- Tap **Tree to USB** in Places. Files scans from the root of the unit, skips USB drives and writes `Files-tree.jsonl` at the top of the stick. It reads directory metadata only. It can include hidden and system files even when a preview is unavailable.
+- For the original bytes, tap the circles next to files or folders and press **Copy to USB**. The button is also available in the file preview. Each item is copied to the stick with its original name and subfolders. A name in use gets a number. The original stays in place.
+- With one stick the job starts immediately. With several, tap **Next USB** to select a destination. Wait for the result before unplugging. **Stop** cancels the job. A power loss can leave a temporary `.ihupart` file.
+- For other destinations use **Copy** and **Copy here**. Changes on the unit are still limited to **My files**, the app's own folder. Uninstalling Files may delete that folder.
 
-[More about it, with all pictures](https://github.com/AYastrebov/sensus-slint/tree/files-0.1.0-beta/apps/files#readme).
+### Reading the inventory
+
+Each UTF-8 line is a JSON object. The `root` record identifies the format. Each `file` or `folder` includes a full path, depth, name, byte size, attribute mask, individual flags, CE object ID and available creation, access and modification times in UTC and raw FILETIME ticks. Files include their extension. Unavailable dates are null.
+
+Each `subtree` record totals that folder's descendants. Read the last `summary` record for totals, skipped USB drives, errors and `complete`. An `error` record gives the path and code when the unit denies access or a directory path exceeds the CE search limit. Other folders are still scanned. The inventory has no 5,000-entry display limit. Ordinary logs contain no file names or contents.
+
+### Building Files
+
+The [Git bundle](source/files-0.1.1-beta.bundle) contains the `files-0.1.1-beta` tag, build inputs and simulator. [Review the patch](source/files-0.1.1-beta.patch) against [the upstream 0.1.0-beta source](https://github.com/AYastrebov/sensus-slint/tree/files-0.1.0-beta/apps/files). The previous package remains available in Homebrew.
+
+On Linux with clang, lld, LLVM, make, zip, rustup, Python 3 and uv, run these commands from this repository. The simulator needs a graphical session or Xvfb.
+
+```sh
+git clone -b files-0.1.1-beta source/files-0.1.1-beta.bundle files-build
+cd files-build
+make -C OpenIHU/sdk libs
+make -C apps/files test
+make -C apps/files dist
+```
 
 ## NES Player
 

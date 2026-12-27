@@ -19,15 +19,27 @@
     {
       "id": "0x000000BA",
       "name": "Files",
-      "version": "0.1.0-beta",
-      "versionCode": 1,
-      "summary": "Beta, not yet tried in a car. Shows the unit's folders and USB sticks, with pictures and texts. Copies, moves and deletes on sticks and in its own folder only.",
-      "author": "AYastrebov",
-      "url": "packages/0x000000BA-0.1.0-beta.zip",
-      "size": 68062,
-      "sha256": "0403609e7293e00e615f323fbf810305175c76b6fc5a5c6b7c5a568bc68bbc40",
+      "version": "0.1.1-beta",
+      "versionCode": 2,
+      "summary": "Simulator only. Export the unit's folder tree and file metadata to USB, or copy selected files and folders to a stick.",
+      "author": "AYastrebov, sakramentas",
+      "url": "packages/0x000000BA-0.1.1-beta.zip",
+      "size": 74367,
+      "sha256": "45b782f719b44914457ee7d7b045366bf1daa727c9908d249a6ce77308a969d6",
       "ihu": [
         "3.2"
+      ],
+      "versions": [
+        {
+          "version": "0.1.0-beta",
+          "versionCode": 1,
+          "url": "packages/0x000000BA-0.1.0-beta.zip",
+          "size": 68062,
+          "sha256": "0403609e7293e00e615f323fbf810305175c76b6fc5a5c6b7c5a568bc68bbc40",
+          "ihu": [
+            "3.2"
+          ]
+        }
       ]
     },
     {
