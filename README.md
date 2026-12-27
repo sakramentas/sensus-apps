@@ -21,20 +21,20 @@ Everything else was tested in a PC simulator only. With an IHU 3.0 or 3.1, read 
 |---|---|---|---|
 | Slint Showcase | 0.1.10-beta | 3.2 | [Source](https://github.com/AYastrebov/sensus-slint/tree/slint-showcase-0.1.10-beta/apps/slint-showcase), [GPL 3.0](LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/slint-showcase-0.1.10-beta/apps/slint-showcase/THIRD-PARTY.md) |
 | Stopwatch | 0.1.6-beta | 3.2 | [Source](https://github.com/AYastrebov/sensus-slint/tree/stopwatch-0.1.6-beta/apps/stopwatch-tile), [MIT](https://github.com/AYastrebov/sensus-slint/blob/stopwatch-0.1.6-beta/apps/stopwatch-tile/LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/stopwatch-0.1.6-beta/apps/stopwatch-tile/THIRD-PARTY.md) |
-| Files | 0.1.3-beta | 3.2 | [Tagged source](source/files-0.1.3-beta.bundle) · [Changes](source/files-0.1.3-beta.patch) · [MIT](https://github.com/AYastrebov/sensus-slint/blob/files-0.1.0-beta/apps/files/LICENSE) · [Third-party licences](source/files-0.1.3-beta-licences.md) |
+| Files | 0.1.4-beta | 3.2 | [Tagged source](source/files-0.1.4-beta.bundle) · [Changes](source/files-0.1.4-beta.patch) · [MIT](https://github.com/AYastrebov/sensus-slint/blob/files-0.1.0-beta/apps/files/LICENSE) · [Third-party licences](source/files-0.1.4-beta-licences.md) |
 | NES Player | 0.1.1-beta | 3.2 | [Source](https://github.com/AYastrebov/sensus-slint/tree/nes-0.1.1-beta/apps/nes), [GPL 2.0](https://github.com/AYastrebov/sensus-slint/blob/nes-0.1.1-beta/apps/nes/LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/nes-0.1.1-beta/apps/nes/THIRD-PARTY.md) |
 | DIM Test | 0.1.0-beta | 3.2, with the 12.3-inch driver display | [Source](https://github.com/AYastrebov/sensus-slint/tree/dim-test-0.1.0-beta/apps/dim-test), [MIT](https://github.com/AYastrebov/sensus-slint/blob/dim-test-0.1.0-beta/apps/dim-test/LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/dim-test-0.1.0-beta/apps/dim-test/THIRD-PARTY.md) |
 
 The Files update in this fork includes [its own source tag](#building-files). All other versions come from **[sensus-slint](https://github.com/AYastrebov/sensus-slint)**, under the tag with its number, also of those that Homebrew can go back to:
 Showcase [0.1.9](https://github.com/AYastrebov/sensus-slint/tree/slint-showcase-0.1.9-beta/apps/slint-showcase) and [0.1.8](https://github.com/AYastrebov/sensus-slint/tree/slint-showcase-0.1.8-beta/apps/slint-showcase),
 Stopwatch [0.1.5](https://github.com/AYastrebov/sensus-slint/tree/stopwatch-0.1.5-beta/apps/stopwatch-tile) and [0.1.4](https://github.com/AYastrebov/sensus-slint/tree/stopwatch-0.1.4-beta/apps/stopwatch-tile),
-Files [0.1.2](source/files-0.1.2-beta.bundle), [0.1.1](source/files-0.1.1-beta.bundle) and [0.1.0](https://github.com/AYastrebov/sensus-slint/tree/files-0.1.0-beta/apps/files),
+Files [0.1.3](source/files-0.1.3-beta.bundle), [0.1.2](source/files-0.1.2-beta.bundle), [0.1.1](source/files-0.1.1-beta.bundle) and [0.1.0](https://github.com/AYastrebov/sensus-slint/tree/files-0.1.0-beta/apps/files),
 NES Player [0.1.0](https://github.com/AYastrebov/sensus-slint/tree/nes-0.1.0-beta/apps/nes). That of Showcase 0.1.7 and Stopwatch 0.1.3 is
 [in this repository's history](https://github.com/AYastrebov/sensus-apps/tree/529146b/source).
 
 ## Install
 
-In Homebrew: **Repositories**, **Add repository**, type `sakramentas/sensus-apps`, **Add** and choose the `beta` branch for Files 0.1.3-beta. Then **Apps**, choose one, **Install**.
+In Homebrew: **Repositories**, **Add repository**, type `sakramentas/sensus-apps`, **Add** and choose the `beta` branch for Files 0.1.4-beta. Then **Apps**, choose one, **Install**.
 
 For an update: **Repositories**, the refresh arrow, then **Update** next to the app. When there is a `beta` branch, the **Branch** button under the repository switches to it: it has versions that
 nobody has tried in a car yet.
@@ -89,7 +89,7 @@ at the last time it saved.
 
 ## Files
 
-**0.1.3-beta · IHU 3.2 · simulator only.** Use while parked. Tested with SMB clients on a PC. Connectivity on a physical IHU and compatibility with iPhone Files still need confirmation.
+**0.1.4-beta · IHU 3.2 · simulator only.** Use while parked. Tested with SMB clients on a PC. Connectivity on a physical IHU and compatibility with iPhone Files still need confirmation.
 
 ### Browse the tree on iPhone
 
@@ -110,7 +110,7 @@ The screenshots use simulated addresses and example credentials. Use the values 
 
 **Privacy.** File names may reveal sensitive information. SMB 2.0.2/2.1 signs messages but does not encrypt this traffic. Use a network you control. Sharing is off at launch. Only the chosen private IPv4 address is bound. The first authenticated phone's IP is retained for the session. The session ends after ten minutes, five unsuccessful sign-ins, loss of the address, or when the app is hidden or closed. The app makes no outgoing connections and changes no firewall or system share settings.
 
-**Network check in 0.1.3-beta.** A working browser and a Wi-Fi symbol do not tell Files which IPv4 address it can use. If the phone provides the hotspot, use the address on the car display. If the car provides the hotspot, check the iPhone appears under connected devices. Both setups require a local path to the unit. Mobile data alone cannot provide that path.
+**Network check.** A working browser and a Wi-Fi symbol do not tell Files which IPv4 address it can use. If the phone provides the hotspot, use the address on the car display. If the car provides the hotspot, check the iPhone appears under connected devices. Both setups require a local path to the unit. Mobile data alone cannot provide that path.
 
 | Screen | What happened |
 |---|---|
@@ -130,10 +130,16 @@ Retry and Refresh only check addresses. Neither starts sharing. For support, rep
 |---|---|---|
 | ![Tree to USB](images/files-places.png) | ![Copy to USB](images/files-usb.png) | ![System tree saved](images/files-inventory.png) |
 
-- Tap **Tree to USB** in Places. Files scans from the root of the unit, skips USB drives and writes `Files-tree.jsonl` at the top of the stick. It reads directory metadata only. It can include hidden and system files even when a preview is unavailable.
-- For the original bytes, tap the circles next to files or folders and press **Copy to USB**. The button is also available in the file preview. Each item is copied to the stick with its original name and subfolders. A name in use gets a number. The original stays in place.
-- With one stick the job starts immediately. With several, tap **Next USB** to select a destination. Wait for the result before unplugging. **Stop** cancels the job. A power loss can leave a temporary `.ihupart` file.
-- For other destinations use **Copy** and **Copy here**. Changes on the unit are still limited to **My files**, the app's own folder. Uninstalling Files may delete that folder.
+- In **Places**, tap **Copy root** to copy the accessible file tree, including hidden files, mounted internal volumes and empty folders. Check the stick and tap **Copy here**. The new folder is called `Files-root`. [See the confirmation](images/files-root.png).
+- To choose just a few volumes, tap the circles on the right in **Places** and press **Copy to USB**. Selecting **Apps** includes **My files**, so only the last of these two selections stays checked.
+- Open a folder and press **Folder to USB** to copy that folder and everything below it. For individual items use the circles on the left, then **Copy to USB**. After the first selection, **All** selects the level. **Shown** selects only the displayed rows when a list exceeds 5,000 entries. **Folder to USB** and **Copy root** have no row limit.
+- For an inventory without file contents, tap **Tree to USB**. It saves `Files-tree.jsonl` at the top of the stick. You can also use **Copy to USB** from a file preview.
+
+Use a private stick and keep the car parked. A root copy may include personal data and take a long time. With several sticks, tap **Next USB** to choose one. The shortcuts keep the originals and number duplicate names. They do not copy USB mounts, device namespaces or reparse points. The app counts skipped entries such as inaccessible files, paths too long for the destination and files that change size during the read. The unit stays live during the copy.
+
+Files checks the minimum space needed when free space is available. Filesystem overhead can still fill the stick. If you tap **Stop** or a write fails, completed files remain on the stick. An interrupted root copy keeps the `Files-root.partial` name. A power loss can leave a temporary `.ihupart` file. Wait for the result before unplugging.
+
+For other destinations use **Copy** and **Copy here**. Changes on the unit are limited to **My files**, the app’s own folder. Uninstalling Files may delete that folder.
 
 ### Reading the inventory
 
@@ -143,12 +149,12 @@ Each `subtree` record totals that folder's descendants. Read the last `summary` 
 
 ### Building Files
 
-The [Git bundle](source/files-0.1.3-beta.bundle) contains the `files-0.1.3-beta` tag, build inputs and simulator. [Review the patch](source/files-0.1.3-beta.patch) against [0.1.2-beta](source/files-0.1.2-beta.bundle). The previous package remains available in Homebrew.
+The [Git bundle](source/files-0.1.4-beta.bundle) contains the `files-0.1.4-beta` tag, build inputs and simulator. [Review the patch](source/files-0.1.4-beta.patch) against [0.1.3-beta](source/files-0.1.3-beta.bundle). The previous package remains available in Homebrew.
 
 On Linux with clang, lld, LLVM, make, zip, rustup, Python 3 and uv, run these commands from this repository. The simulator needs a graphical session or Xvfb.
 
 ```sh
-git clone -b files-0.1.3-beta source/files-0.1.3-beta.bundle files-build
+git clone -b files-0.1.4-beta source/files-0.1.4-beta.bundle files-build
 cd files-build
 make -C OpenIHU/sdk libs
 make -C apps/files test

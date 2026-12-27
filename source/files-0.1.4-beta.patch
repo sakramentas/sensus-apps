@@ -1,0 +1,850 @@
+diff --git a/apps/files/Cargo.lock b/apps/files/Cargo.lock
+index 8dbbe43..9370f61 100644
+--- a/apps/files/Cargo.lock
++++ b/apps/files/Cargo.lock
+@@ -49,7 +49,7 @@ dependencies = [
+
+ [[package]]
+ name = "files"
+-version = "0.1.3"
++version = "0.1.4"
+ dependencies = [
+  "sensus-share",
+ ]
+diff --git a/apps/files/Cargo.toml b/apps/files/Cargo.toml
+index 927027e..a8769e8 100644
+--- a/apps/files/Cargo.toml
++++ b/apps/files/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "files"
+-version = "0.1.3"
++version = "0.1.4"
+ edition = "2021"
+ license = "MIT"
+ publish = false
+diff --git a/apps/files/README.md b/apps/files/README.md
+index 5b6e493..b2d8494 100644
+--- a/apps/files/README.md
++++ b/apps/files/README.md
+@@ -1,6 +1,6 @@
+ # Files
+
+-A file manager for Volvo Sensus head units (IHU). **0.1.3-beta · IHU 3.2 · simulator only.**
++A file manager for Volvo Sensus head units (IHU). **0.1.4-beta · IHU 3.2 · simulator only.**
+
+ > [!CAUTION]
+ > Unofficial software can permanently damage a head unit. You use this at your own risk, and only while parked.
+@@ -35,7 +35,7 @@ The screenshots use simulated addresses and example credentials. Use the values
+
+ **Privacy.** File names may reveal sensitive information. SMB 2.0.2/2.1 signs messages but does not encrypt this traffic. Use a network you control. Sharing is off at launch. Only the chosen private IPv4 address is bound. The first authenticated phone's IP is retained for the session. The session ends after ten minutes, five unsuccessful sign-ins, loss of the address, or when the app is hidden or closed. The app makes no outgoing connections and changes no firewall or system share settings.
+
+-**Network check in 0.1.3-beta.** A working browser and a Wi-Fi symbol do not tell Files which IPv4 address it can use. If the phone provides the hotspot, use the address on the car display. If the car provides the hotspot, check the iPhone appears under connected devices. Both setups require a local path to the unit. Mobile data alone cannot provide that path.
++**Network check.** A working browser and a Wi-Fi symbol do not tell Files which IPv4 address it can use. If the phone provides the hotspot, use the address on the car display. If the car provides the hotspot, check the iPhone appears under connected devices. Both setups require a local path to the unit. Mobile data alone cannot provide that path.
+
+ | Screen | What happened |
+ |---|---|
+@@ -59,11 +59,14 @@ The simulator maps the requested TCP port to an ephemeral loopback port only whe
+
+ ## USB shortcuts
+
+-**Tree to USB** on Places walks the unit from `\` and writes `Files-tree.jsonl` at the top of the stick. It skips every USB mount. It reads directory records only. It never opens a file to read its contents for this report. File names and paths can be private. Keep the report separate from support logs.
++- In **Places**, tap **Copy root** to copy the accessible file tree, including hidden files, mounted internal volumes and empty folders. Check the stick and tap **Copy here**. The new folder is called `Files-root`. [See the confirmation](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-root.png).
++- To choose just a few volumes, tap the circles on the right in **Places** and press **Copy to USB**. Selecting **Apps** includes **My files**, so only the last of these two selections stays checked.
++- Open a folder and press **Folder to USB** to copy that folder and everything below it. For individual items use the circles on the left, then **Copy to USB**. After the first selection, **All** selects the level. **Shown** selects only the displayed rows when a list exceeds 5,000 entries. **Folder to USB** and **Copy root** have no row limit.
++- For an inventory without file contents, tap **Tree to USB**. It saves `Files-tree.jsonl` at the top of the stick. You can also use **Copy to USB** from a file preview.
+
+-**Copy to USB** appears when you select one or more files or folders on the unit with the circles, or open a file, even if Files cannot preview it. It makes a copy of each selection at the top of the stick. Use **All folders** to select something at the root. The originals stay in place.
++Use a private stick and keep the car parked. A root copy may include personal data and take a long time. With several sticks, tap **Next USB** to choose one. The shortcuts keep the originals and number duplicate names. They do not copy USB mounts, device namespaces or reparse points. The app counts skipped entries such as inaccessible files, paths too long for the destination and files that change size during the read. The unit stays live during the copy.
+
+-With one stick the action starts immediately. With several, use **Next USB** to check the mount name and free space, then **Save tree** or **Copy here**. Wait for completion before unplugging. **Stop** cancels a running job. The app refuses to use internal storage as a fallback.
++Files checks the minimum space needed when free space is available. Filesystem overhead can still fill the stick. If you tap **Stop** or a write fails, completed files remain on the stick. An interrupted root copy keeps the `Files-root.partial` name. A power loss can leave a temporary `.ihupart` file. Wait for the result before unplugging.
+
+ ### Reading the inventory
+
+@@ -83,7 +86,7 @@ The unit's internal storage to USB: from any folder. USB to internal storage: in
+
+ ## Good to know
+
+-If you stop a copy, the file or folder it was at is taken back; those before it stay.
++Stopping the ordinary **Copy** action rolls back the current item. Earlier items stay. The direct USB shortcuts keep completed files inside the current folder as well.
+
+ Nothing is overwritten: a second `Trip.txt` becomes `Trip (2).txt`. A copy is called `NAME.ihupart` until it is whole, so if the unit goes off in the middle, such a file is left: delete it. A move to another volume takes the original away only when
+ the copy has its full size. On the hard disk 200 MB are always left free for the unit.
+@@ -108,7 +111,7 @@ On Linux, with clang, lld, llvm, make, rustup, Python 3 and uv:
+ ```sh
+ make -C ../../OpenIHU/sdk libs     # once
+ make                               # build/pkg, the package
+-make test                          # 18 groups. Use ONLY="page logic" for a subset
++make test                          # 24 groups. Use ONLY="page logic" for a subset
+ make test-share                    # protocol tests and live loopback clients against the ARM executable
+ make dist                          # the package as a zip
+ ```
+diff --git a/apps/files/app.conf b/apps/files/app.conf
+index 5c1dc7f..837afda 100644
+--- a/apps/files/app.conf
++++ b/apps/files/app.conf
+@@ -4,10 +4,10 @@ PartNumber      = 99000186AA
+ ApplicationName = Files
+ Category        = 3
+ ViewProcess     = files.exe
+-Version         = 4              ; what units compare: raise it with every release
+-VersionName     = 0.1.3-beta
++Version         = 5              ; what units compare: raise it with every release
++VersionName     = 0.1.4-beta
+ MemoryKB        = 32768          ; a photo takes most of it
+ AudioPriority   = 1
+ Author          = AYastrebov, sakramentas
+-Summary         = Simulator only. Check local network addresses, browse the folder tree over SMB, export or copy to USB.
++Summary         = Simulator only. Copy selected files, folders or the entire accessible root to USB. Export an inventory or browse over SMB.
+ IHU             = 3.2            ; built for the 3.0's processor too, but nobody has tried it there
+diff --git a/apps/files/qml/Button.qml b/apps/files/qml/Button.qml
+index c55763a..c2e6708 100644
+--- a/apps/files/qml/Button.qml
++++ b/apps/files/qml/Button.qml
+@@ -3,6 +3,7 @@ import QtQuick 2.0
+
+ Rectangle {
+     id: button
++    property int pixels: 28
+     property string label
+     property string picture: ""             // instead of the label
+     property color base: "#404040"
+@@ -21,7 +22,7 @@ Rectangle {
+         text: button.label
+         textFormat: Text.PlainText
+         color: "#ffffff"
+-        font.pixelSize: 28
++        font.pixelSize: button.pixels
+     }
+     Image { anchors.centerIn: parent; visible: button.picture !== ""; source: button.picture }
+     MouseArea { id: area; anchors.fill: parent; onClicked: if (button.live) button.tapped() }
+diff --git a/apps/files/qml/main.qml b/apps/files/qml/main.qml
+index ce3e654..90314e3 100644
+--- a/apps/files/qml/main.qml
++++ b/apps/files/qml/main.qml
+@@ -25,6 +25,7 @@ Item {
+     readonly property var sticks: places.filter(function (p) { return p.kind === "usb"; })
+     property var usbRequest: null
+     property int usbIndex: 0
++    property bool rootCopy: false
+     property string path: ""                // the open folder, whole; "" shows the places
+     property string entry: ""                 // the place through which it was opened: there "back" leaves it
+     property var rows: []                   // [name, folder, size, date, hidden]
+@@ -100,8 +101,20 @@ Item {
+                 notice.visible = true;
+                 return;
+             }
++            if (r.what === "usb" && (rootCopy || r.error || r.stopped || r.skipped)) {
++                notice.title = r.error ? "Copy not finished" : r.stopped ? "Copy stopped" : r.skipped ? "Copied with gaps" : "System folders copied";
++                var summary = count(r.files, "file") + ", " + count(r.folders, "folder");
++                notice.body = r.needed > 0
++                    ? "Not enough space. The files need at least " + size(r.needed) + ". " + size(r.available) + " is free. Try fewer folders."
++                    : (r.error ? reason(r.error) + ".\n" : "") + (r.output ? r.output + "\n" : "")
++                      + summary + (r.skipped ? ". Skipped " + count(r.skipped, "item") + ". First skipped: " + r.first : ".");
++                rootCopy = false;
++                if (!r.error && !r.stopped && !r.skipped) choose({});
++                notice.visible = true;
++                return;
++            }
+             var done = { usb: "Copied ", copy: "Copied ", move: "Moved ", "delete": "Deleted " }[r.what] + count(r.files, "file");
+-            if (r.what === "usb" && r.output && !r.skipped && !r.error && !r.stopped)
++            if (r.what === "usb" && r.output)
+                 done = (r.files ? done : "Copied") + " to " + r.output;
+             if (r.what === "delete" && !r.files && !r.stopped && !r.error) done = "Deleted";            // empty folders
+             if (r.what !== "delete" && carry) {                       // what has arrived is not put there again
+@@ -128,7 +141,7 @@ Item {
+         if (n === 39 || n === 112) return "There is not enough space";
+         if (n === 21 || n === 55 || n === 1110 || n === 1167) return "The stick is gone";
+         if (n === 206) return "A path would be too long";
+-        if (n === 100001) return "Only USB sticks and My files can be changed";
++        if (n === 100001) return "This location is protected";
+         if (n === 100002) return "A folder cannot go into itself";
+         if (n === 100003) return "It is there already";
+         return "The disk reports error " + n;
+@@ -160,11 +173,25 @@ Item {
+         picked = ({}); choose(p);
+     }
+     function pickAll() {
+-        var p = {}, all = pickedCount < rows.length;
+-        for (var i = 0; all && i < rows.length; i++) p["/" + rows[i][0]] = true;
+-        choose(p);
++        var p = {};
++        for (var i = 0; i < rows.length; i++)
++            if (pickable(rows[i])) p["/" + rows[i][0]] = true;
++        choose(Object.keys(p).length === pickedCount ? {} : p);
++    }
++    function pickPlace(place) {
++        // My files is already inside Apps. Do not copy it twice.
++        var key = "/" + place.path, next = {};
++        Object.keys(picked).forEach(function (old) {
++            if (old !== key && key.indexOf(old + "\\") !== 0 && old.indexOf(key + "\\") !== 0) next[old] = true;
++        });
++        if (!picked[key]) next[key] = true;
++        choose(next);
++    }
++    function chosen() {
++        return Object.keys(picked).map(function (n) {
++            return path === "" ? n.substring(1) : join(path, n.substring(1));
++        });
+     }
+-    function chosen() { return Object.keys(picked).map(function (n) { return join(path, n.substring(1)); }); }
+
+     function load() { spots[path] = list.contentY; loading = true; asked("list\n" + path); }
+     function go(to) {
+@@ -191,9 +218,9 @@ Item {
+     function lift(move) { carry = { move: move, items: chosen(), from: path }; choose({}); }
+     function put() { start(carry.move ? "move" : "copy", [path].concat(carry.items)); }
+     function pickable(row) {
+-        return !carry && !(path === "\\" && row[1] && /^UH[0-9]+$/i.test(row[0]));
++        return !carry && !(path === "\\" && /^(UH[0-9]+|\$device|\$bus)$/i.test(row[0]));
+     }
+-    function toUsb(what, items) {
++    function toUsb(what, items, whole) {
+         if (job || usbRequest || loading || carry) return;
+         if (!sticks.length) {
+             say("Connect a USB stick first");
+@@ -201,13 +228,16 @@ Item {
+             return;
+         }
+         usbIndex = 0;
+-        usbRequest = { what: what, items: items };
+-        if (sticks.length === 1) sendUsb();
++        usbRequest = { what: what, items: items, whole: !!whole, root: items.length === 1 && items[0] === "\\" };
++        if (sticks.length === 1 && !whole && !usbRequest.root) sendUsb();
+     }
+     function sendUsb() {
+         var request = usbRequest, stick = sticks[usbIndex];
+         usbRequest = null;
+-        if (request && stick) start(request.what, [stick.path].concat(request.items));
++        if (request && stick) {
++            rootCopy = request.root;
++            start(request.what, [stick.path].concat(request.items));
++        }
+     }
+     function start(what, fields) {
+         if (job || fields.length < (what === "delete" || what === "tree" ? 1 : 2)) return;
+@@ -255,7 +285,7 @@ Item {
+                 Text {
+                     width: parent.width
+                     text: root.view ? root.size(root.view.bytes) + (root.view.date ? ", " + root.view.date : "")
+-                        : root.path === "" ? "Unit and USB"
++                        : root.path === "" ? "Unit + USB"
+                         : root.space !== "" && root.path === root.entry ? root.space + (root.into ? "" : ", view only") : root.path + (root.into || root.loading ? "" : ", view only")
+                     textFormat: Text.PlainText; elide: Text.ElideLeft; color: "#a0a0a0"; font.pixelSize: 22
+                 }
+@@ -267,22 +297,34 @@ Item {
+                 spacing: 10
+                 Button {
+                     objectName: "shareTree"
+-                    visible: root.path === "" && !root.carry
+-                    width: 176; label: "Share tree"; base: "#394757"
++                    visible: root.path === "" && !root.carry && root.pickedCount === 0
++                    width: 147; pixels: 23; label: "Share tree"; base: "#394757"
+                     onTapped: share.begin()
+                 }
+                 Button {
+                     objectName: "treeUsb"
+-                    visible: root.path === "" && !root.carry
+-                    width: 204; label: "Tree to USB"; base: "#96501f"
+-                    onTapped: root.toUsb("tree", [])
++                    visible: root.path === "" && !root.carry && root.pickedCount === 0
++                    width: 165; pixels: 23; label: "Tree to USB"; base: "#494039"
++                    onTapped: root.toUsb("tree", [], false)
++                }
++                Button {
++                    objectName: "copyRoot"
++                    visible: root.path === "" && !root.carry && root.pickedCount === 0
++                    width: 148; pixels: 23; label: "Copy root"; base: "#96501f"
++                    onTapped: root.toUsb("usb", ["\\"], true)
+                 }
+                 Button {
+                     objectName: "copyUsb"
+-                    visible: !root.carry && (root.view !== null || root.pickedCount > 0) && !/^UH[0-9]+$/i.test(root.volume(root.path))
+-                    live: !root.loading
+-                    width: 210; label: "Copy to USB"; base: "#96501f"
+-                    onTapped: root.toUsb("usb", root.view ? [root.view.path] : root.chosen())
++                    property bool currentFolder: root.view === null && root.pickedCount === 0
++                    visible: !root.carry && (root.path !== "" || root.pickedCount > 0) && !/^UH[0-9]+$/i.test(root.volume(root.path))
++                    live: !root.loading && (!currentFolder || root.error === "")
++                    width: currentFolder ? 230 : 210; base: "#96501f"
++                    label: !currentFolder ? "Copy to USB" : root.path === "\\" ? "Copy root" : "Folder to USB"
++                    onTapped: {
++                        if (currentFolder) root.toUsb("usb", [root.path], true);
++                        else if (root.view) root.toUsb("usb", [root.view.path], false);
++                        else root.toUsb("usb", root.chosen(), root.path === "" || root.path === "\\");
++                    }
+                 }
+                 Button { objectName: "turn"; width: 84; visible: root.view !== null && root.view.kind === "picture" && root.view.fits; picture: "pics/turn.png"; base: "#303030"; onTapped: root.turned = (root.turned + 90) % 360 }
+                 Button { objectName: "newFolder"; width: 84; visible: root.into && !root.view && root.error === ""; live: !root.loading; picture: "pics/new.png"; base: "#303030"; onTapped: { root.loading = true; root.asked("folder\n" + root.path); } }
+@@ -300,16 +342,41 @@ Item {
+             model: root.places
+             delegate: Rectangle {
+                 width: ListView.view.width; height: 88
+-                color: touch.pressed ? "#303030" : "#181818"
++                id: placeLine
++                property bool selectable: !root.carry && modelData.kind !== "usb" && modelData.path !== "\\"
++                property bool on: root.pickedCount > 0 && root.picked["/" + modelData.path] === true
++                color: on ? "#4a2a10" : touch.pressed ? "#303030" : "#181818"
+                 Image { x: 24; anchors.verticalCenter: parent.verticalCenter; source: modelData.kind === "usb" ? "pics/usb.png" : modelData.kind === "own" ? "pics/own.png" : "pics/disk.png" }
+                 Column {
+-                    x: 100; anchors.verticalCenter: parent.verticalCenter
+-                    Text { text: modelData.name; textFormat: Text.PlainText; color: "#ffffff"; font.pixelSize: 30 }
+-                    Text { text: [modelData.note, modelData.size ? root.size(modelData.free) + " free of " + root.size(modelData.size) : ""].filter(function (s) { return s; }).join(", "); visible: text !== ""; color: "#a0a0a0"; font.pixelSize: 22 }
++                    x: 100; width: parent.width - x - 92; anchors.verticalCenter: parent.verticalCenter
++                    Text { width: parent.width; elide: Text.ElideRight; text: modelData.name; textFormat: Text.PlainText; color: "#ffffff"; font.pixelSize: 30 }
++                    Text {
++                        width: parent.width; elide: Text.ElideRight
++                        text: [modelData.note, modelData.size ? root.size(modelData.free) + " free of " + root.size(modelData.size) : ""].filter(function (s) { return s; }).join(", ")
++                        visible: text !== ""; color: "#a0a0a0"; font.pixelSize: 22
++                    }
+                 }
+-                Text { anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter; text: "view only"; visible: modelData.kind === "unit"; color: "#808080"; font.pixelSize: 22 }
+                 Rectangle { anchors.bottom: parent.bottom; x: 100; width: parent.width - x; height: 1; color: "#303030" }
+-                MouseArea { id: touch; anchors.fill: parent; onClicked: { root.entry = modelData.path; root.go(modelData.path); } }
++                MouseArea {
++                    id: touch; anchors.fill: parent
++                    onClicked: {
++                        if (root.pickedCount > 0) {
++                            if (placeLine.selectable) root.pickPlace(modelData);
++                        } else { root.entry = modelData.path; root.go(modelData.path); }
++                    }
++                }
++                MouseArea {
++                    anchors.right: parent.right; width: 88; height: parent.height
++                    visible: placeLine.selectable
++                    onClicked: root.pickPlace(modelData)
++                    Rectangle {
++                        anchors.centerIn: parent
++                        width: 38; height: 38; radius: 19
++                        color: placeLine.on ? "#ff7800" : "transparent"
++                        border.width: 2; border.color: placeLine.on ? "#ff7800" : "#888888"
++                        Image { anchors.centerIn: parent; visible: placeLine.on; source: "pics/check.png" }
++                    }
++                }
+             }
+         }
+
+@@ -430,8 +497,9 @@ Item {
+                 anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
+                 spacing: 10
+                 visible: root.carry === null
+-                Button { objectName: "all"; visible: root.path !== "\\"; live: !root.loading; width: 90; label: "All"; onTapped: root.pickAll() }
+-                Button { objectName: "copy"; live: !root.loading; width: 130; label: "Copy"; base: "#1f7f48"; onTapped: root.lift(false) }
++                Button { objectName: "clearPlaces"; visible: root.path === ""; width: 132; label: "Clear"; onTapped: root.choose({}) }
++                Button { objectName: "all"; visible: root.path !== ""; live: !root.loading; width: root.more ? 118 : 90; label: root.more ? "Shown" : "All"; onTapped: root.pickAll() }
++                Button { objectName: "copy"; visible: root.path !== ""; live: !root.loading; width: 130; label: "Copy"; base: "#1f7f48"; onTapped: root.lift(false) }
+                 Button { objectName: "move"; live: !root.loading; width: 130; visible: root.into; label: "Move"; base: "#1f7f48"; onTapped: root.lift(true) }
+                 Button { objectName: "delete"; live: !root.loading; width: 130; visible: root.into; label: "Delete"; base: "#a83232"; onTapped: root.deleting = true }
+             }
+@@ -471,21 +539,28 @@ Item {
+         Panel {
+             objectName: "usbPicker"
+             visible: root.usbRequest !== null
+-            title: "Choose a USB stick"
++            property var request: root.usbRequest
++            title: !request ? "" : request.root ? "Copy entire root to USB?" : request.whole
++                ? (root.path === "" || root.pickedCount > 0 ? "Copy selected items to USB?" : "Copy this folder to USB?")
++                : "Choose a USB stick"
+             property var destination: root.sticks[root.usbIndex] || null
+             body: destination ? destination.name + "  " + destination.path
+-                + (destination.size ? "  (" + root.size(destination.free) + " free)" : "") : ""
++                + (destination.size ? "  (" + root.size(destination.free) + " free)" : "")
++                + (!request || !request.whole ? "" : request.root
++                    ? "\nAll readable files and subfolders, including private data. USB drives are excluded. This can take a long time."
++                    : "\n" + (request.items.length === 1 ? request.items[0] : root.count(request.items.length, "item")) + " including all subfolders.") : ""
+             Button { objectName: "usbCancel"; label: "Cancel"; onTapped: root.usbRequest = null }
+-            Button { objectName: "usbNext"; label: "Next USB"; width: 180; onTapped: root.usbIndex = (root.usbIndex + 1) % root.sticks.length }
++            Button { objectName: "usbNext"; visible: root.sticks.length > 1; label: "Next USB"; width: 180; onTapped: root.usbIndex = (root.usbIndex + 1) % root.sticks.length }
+             Button { objectName: "usbSave"; label: root.usbRequest && root.usbRequest.what === "tree" ? "Save tree" : "Copy here"; width: 184; base: "#96501f"; onTapped: root.sendUsb() }
+         }
+         Panel {
+             objectName: "job"
+             visible: root.job !== null
+-            title: !root.job ? "" : { tree: "Saving the system tree", usb: "Copying to USB", copy: "Copying", move: "Moving", "delete": "Deleting" }[root.job.what]
++            title: !root.job ? "" : root.rootCopy ? "Copying the system root" : { tree: "Saving the system tree", usb: "Copying to USB", copy: "Copying", move: "Moving", "delete": "Deleting" }[root.job.what]
+             body: root.job && root.job.what === "tree" ? root.count(root.job.files, "file") + ", " + root.count(root.job.of, "folder") + ". Leave the stick in."
++                : root.job && root.job.what === "usb" && !root.job.of ? "Checking space. " + root.count(root.job.files, "file") + " found."
+                 : root.job && root.job.of ? root.job.files + " of " + root.count(root.job.of, "file") + ". Leave the stick in." : "Looking what there is. Leave the stick in."
+-            part: root.job && root.job.what !== "tree" ? root.job.permille / 1000 : -1
++            part: root.job && root.job.what !== "tree" && root.job.of ? root.job.permille / 1000 : -1
+             Button { objectName: "stop"; label: "Stop"; onTapped: root.asked("stop") }
+         }
+         Share {
+diff --git a/apps/files/src/files.rs b/apps/files/src/files.rs
+index 0e46e1a..8fc5939 100644
+--- a/apps/files/src/files.rs
++++ b/apps/files/src/files.rs
+@@ -12,6 +12,7 @@ pub fn wide(s: &str) -> Wide { s.encode_utf16().collect() }
+
+ #[path = "inventory.rs"] mod inventory;
+
++#[derive(Default)]
+ pub struct Entry {
+     pub name: Wide,
+     pub dir: bool,
+@@ -107,6 +108,23 @@ impl Rules {
+     pub fn gives(&self, path: &[u16]) -> bool { matches!((self.root(path), parts(path)), (Some(n), Some(p)) if p.len() > n) }
+ }
+
++// Skip all removable drives and CE device namespaces on both USB passes.
++fn excluded_volume(name: &[u16]) -> bool {
++    is_stick(name) || same(name, &wide("$device")) || same(name, &wide("$bus"))
++}
++fn usb_source<D: Disk>(d: &D, path: &[u16]) -> Result<Entry, u32> {
++    // Check intermediate components as well, including a directory entered
++    // in the browser before Copy folder was pressed.
++    for i in 1..=path.len() {
++        if i < path.len() && path[i] != SLASH { continue }
++        let e = d.stat(&path[..i]).ok_or(GONE)?;
++        if e.attributes & 0x400 != 0 { return Err(PROTECTED) }
++        if i == path.len() { return Ok(e) }
++        if !e.dir { return Err(GONE) }
++    }
++    Err(PROTECTED)
++}
++
+ fn volume(path: &[u16]) -> &[u16] { path.get(1..).and_then(|p| p.split(|c| *c == SLASH).next()).unwrap_or(&[]) }
+ fn within(path: &[u16], dir: &[u16]) -> bool { path.len() >= dir.len() && same(&path[..dir.len()], dir) && (path.len() == dir.len() || path[dir.len()] == SLASH) }
+
+@@ -183,6 +201,9 @@ fn calendar(time: u64) -> Option<(u32, u32, u32, u32, u32)> {
+     pub folders: u32,
+     /// The completed inventory or the destination of a USB copy.
+     pub output: Wide,
++    /// Payload bytes and free space when the USB preflight refused the copy.
++    pub needed: u64,
++    pub available: u64,
+     /// Files that could not be read or taken away, and were left where they are
+     pub skipped: u32,
+     /// Items that are finished, from the first on: whoever tries again leaves them out
+@@ -214,43 +235,79 @@ fn visit<D: Disk>(d: &D, dir: &[u16], mut child: impl FnMut(Entry) -> Step) -> R
+ impl<D: Disk, W: Watch> Work<'_, D, W> {
+     fn go_on(&self) -> Step { if self.w.stopped() { Err(0) } else { Ok(()) } }
+     fn tell(&self) {
+-        let permille = if self.bytes > 0 { self.done.min(self.bytes) * 1000 / self.bytes } else { self.report.files as u64 * 1000 / self.files.max(1) as u64 };
++        let permille = if self.bytes > 0 { self.done.min(self.bytes).saturating_mul(1000) / self.bytes } else { self.report.files as u64 * 1000 / self.files.max(1) as u64 };
+         self.w.progress(self.report.files, self.files, permille.min(1000) as u32)
+     }
+     fn skip(&mut self, path: &[u16]) { if self.report.skipped == 0 { self.report.first = path.to_vec() } self.report.skipped += 1 }
+     fn children(&self, dir: &[u16]) -> Result<Vec<Entry>, u32> { let mut v = Vec::new(); self.d.list(dir, &mut |e| { v.push(e); true })?; Ok(v) }
+
++    // Apply the same exclusions during sizing and transfer. The root is a
++    // virtual folder, never enumerated through the 5,000-row UI list.
++    fn omit(&self, parent: &[u16], child: &Entry) -> bool {
++        self.what == What::Usb && parent == [SLASH] && excluded_volume(&child.name)
++    }
++
+     fn weigh(&mut self, path: &[u16], e: &Entry, deep: u32) -> Step {
+         self.go_on()?;
+-        if deep > DEEPEST { return Err(TOO_LONG) }
+-        if !e.dir { self.files += 1; self.bytes += e.size; return Ok(()) }
++        let usb = self.what == What::Usb;
++        if usb && (e.attributes & 0x400 != 0 || path.len() + if e.dir { 2 } else { 0 } > LONGEST) {
++            return Ok(()) // counted as skipped on the copy pass
++        }
++        if !usb && deep > DEEPEST { return Err(TOO_LONG) }
++        if !e.dir {
++            self.files += 1;
++            self.bytes = self.bytes.saturating_add(e.size);
++            if usb { self.w.progress(self.files, 0, 0) }
++            return Ok(())
++        }
+         if path.len() + 2 > LONGEST { return Err(TOO_LONG) }
+-        visit(self.d, path, |c| {
+-            if !good_name(&c.name) { return Err(PROTECTED) }
++        let issue = visit(self.d, path, |c| {
++            if self.omit(path, &c) { return Ok(()) }
++            if !good_name(&c.name) { return if usb { Ok(()) } else { Err(PROTECTED) } }
+             self.weigh(&join(path, &c.name), &c, deep + 1)
+-        })?; // copy reports unreadable directories when it reaches them
++        })?;
++        if usb && deep == 0 { if let Some(code) = issue { return Err(code) } }
+         Ok(())
+     }
+
+     fn copy(&mut self, from: &[u16], e: &Entry, to: &[u16], deep: u32) -> Step {
+         self.go_on()?;
+-        if deep > DEEPEST || to.len() > LONGEST { return Err(TOO_LONG) }
++        let usb = self.what == What::Usb;
++        if usb && (e.attributes & 0x400 != 0 || to.len() + if e.dir { 2 } else { PART.len() } > LONGEST) {
++            self.skip(from);
++            return Ok(());
++        }
++        if (!usb && deep > DEEPEST) || to.len() > LONGEST { return Err(TOO_LONG) }
+         if !e.dir { return self.copy_file(from, e, to) }
+         if from.len() + 2 > LONGEST { return Err(TOO_LONG) }
+         self.d.mkdir(to)?;
++        if usb {
++            self.report.folders += 1;
++            if deep == 0 { self.report.output = to.to_vec() }
++        }
+         match visit(self.d, from, |c| {
+-            if !good_name(&c.name) { return Err(PROTECTED) }
+-            self.copy(&join(from, &c.name), &c, &join(to, &c.name), deep + 1)
++            if self.omit(from, &c) { return Ok(()) }
++            let child = join(from, &c.name);
++            if !good_name(&c.name) {
++                if !usb { return Err(PROTECTED) }
++                self.skip(&child);
++                return Ok(());
++            }
++            self.copy(&child, &c, &join(to, &c.name), deep + 1)
+         }) {
+             Ok(None) => Ok(()),
+-            Ok(Some(_)) => {
++            Ok(Some(code)) => {
+                 self.skip(from);
+-                let _ = self.d.rmdir(to); // only succeeds if nothing arrived
+-                Ok(())
++                if self.d.rmdir(to).is_ok() && usb {
++                    self.report.folders -= 1;
++                    if deep == 0 { self.report.output.clear() }
++                }
++                if usb && deep == 0 { Err(code) } else { Ok(()) }
+             }
+             Err(code) => {
+-                // Only roll back a top-level folder we actually created.
+-                if deep == 0 { self.undo(to, 0) }
++                // USB exports keep completed files. No unbounded rollback of
++                // an entire disk and no traversal of a reinserted stick.
++                if deep == 0 && !usb { self.undo(to, 0) }
+                 Err(code)
+             }
+         }
+@@ -275,11 +332,14 @@ impl<D: Disk, W: Watch> Work<'_, D, W> {
+         let end = loop {
+             if self.w.stopped() { break Err(0) }
+             let n = match self.d.read(&mut source, &mut self.buffer) { Ok(0) => break Ok(true), Ok(n) => n, Err(_) => break Ok(false) };
++            // A running service can grow a log faster than the stick writes.
++            if self.what == What::Usb && self.done - before + n as u64 > e.size { break Ok(false) }
+             if let Err(e) = self.d.write(&mut target, &self.buffer[..n]) { break Err(e) }
+             self.done += n as u64;
+             self.tell();
+         };
+         let end = match end {
++            Ok(true) if self.what == What::Usb && self.done - before != e.size => { drop(target); Ok(false) }
+             Ok(true) => self.d.finish(target, e.time).and_then(|_| self.d.rename(&part, to)).map(|_| true),
+             other => { drop(target); other }
+         };
+@@ -334,7 +394,7 @@ pub fn work<D: Disk, W: Watch>(d: &D, w: &W, rules: &Rules, what: What, items: &
+         if !rules.accepts(to) || !matches!(split(to), Some(([SLASH], name)) if is_stick(name)) {
+             return Report { error: PROTECTED, ..Default::default() };
+         }
+-        if !d.stat(to).is_some_and(|e| e.dir) { return Report { error: GONE, ..Default::default() } }
++        if !d.stat(to).is_some_and(|e| e.dir && e.attributes & 0x400 == 0) { return Report { error: GONE, ..Default::default() } }
+         if what == What::Tree { return inventory::export(d, w, to) }
+     }
+     let mut k = Work { d, w, what, report: Report::default(), files: 0, bytes: 0, done: 0, buffer: Vec::new(), refused: 0 };
+@@ -345,15 +405,24 @@ pub fn work<D: Disk, W: Watch>(d: &D, w: &W, rules: &Rules, what: What, items: &
+
+ fn all<D: Disk, W: Watch>(k: &mut Work<D, W>, rules: &Rules, items: &[Wide], to: &[u16]) -> Step {
+     let mut found = Vec::new();
++    let usb = k.what == What::Usb;
++    let root_name = wide("Files-root");
++    let root = usb && items.len() == 1 && items[0] == [SLASH];
+     for path in items {
++        if root {
++            found.push((path, root_name.as_slice(), Entry { dir: true, ..Entry::default() }));
++            continue;
++        }
+         let (dir, name) = split(path).ok_or(PROTECTED)?;
++        if usb && excluded_volume(volume(path)) { return Err(PROTECTED) }
+         if matches!(k.what, What::Move | What::Delete) && !rules.gives(path) { return Err(PROTECTED) }
+         if k.what != What::Delete {
+             if !rules.accepts(to) { return Err(PROTECTED) }
+             if within(to, path) { return Err(INSIDE) }
+             if k.what == What::Move && same(dir, to) { return Err(SAME_PLACE) }
+         }
+-        found.push((path, name, k.d.stat(path).ok_or(GONE)?));
++        let e = if usb { usb_source(k.d, path)? } else { k.d.stat(path).ok_or(GONE)? };
++        found.push((path, name, e));
+     }
+     let near = |path: &[u16]| k.what == What::Move && same(volume(path), volume(to));
+     let far: Vec<bool> = found.iter().map(|(p, ..)| k.what != What::Delete && !near(p)).collect();
+@@ -364,8 +433,18 @@ fn all<D: Disk, W: Watch>(k: &mut Work<D, W>, rules: &Rules, items: &[Wide], to:
+     }
+     if far.contains(&true) {
+         // each file takes whole clusters; a stick that does not say how much is free is simply tried
+-        let need = k.bytes + k.files as u64 * 32768 + if is_stick(volume(to)) { 0 } else { RESERVE };
+-        if k.d.space(to).is_some_and(|(free, _)| free < need) { return Err(FULL) }
++        // For large USB exports the cluster size is unknown. Check payload
++        // bytes here, and still handle a full volume on every write/flush.
++        let need = if usb { k.bytes } else {
++            k.bytes.saturating_add(k.files as u64 * 32768).saturating_add(if is_stick(volume(to)) { 0 } else { RESERVE })
++        };
++        if let Some((free, _)) = k.d.space(to) {
++            if free < need || (usb && free == 0) {
++                k.report.needed = need;
++                k.report.available = free;
++                return Err(FULL)
++            }
++        }
+         k.buffer = vec![0; 128 << 10];
+     }
+     k.tell();
+@@ -373,14 +452,21 @@ fn all<D: Disk, W: Watch>(k: &mut Work<D, W>, rules: &Rules, items: &[Wide], to:
+         k.go_on()?;
+         let target = free_name(k.d, to, name, e.dir)?;
+         if !far { k.d.rename(path, &target)?; k.report.files += 1; k.report.items += 1; continue }
+-        // an item arrives as a whole or not at all, but for files that cannot be read
++        // Ordinary copies roll back an interrupted item. USB exports keep
++        // completed files and stage a root export until the last rename.
+         let before = (k.report.files, k.report.skipped);
+-        if let Err(code) = k.copy(path, e, &target, 0) {
+-            (k.report.files, k.report.skipped) = before;
++        let staging = if root { free_name(k.d, to, &wide("Files-root.partial"), true)? } else { target.clone() };
++        if let Err(code) = k.copy(path, e, &staging, 0) {
++            if !usb { (k.report.files, k.report.skipped) = before; }
+             return Err(code);
+         }
++        if root {
++            k.go_on()?;
++            k.d.rename(&staging, &target)?;
++            k.report.output = target.clone();
++        }
+         if k.what == What::Move { k.take_away(path, &target) }
+-        if k.what == What::Usb && found.len() == 1 && k.report.skipped == 0 { k.report.output = target }
++        if usb && found.len() == 1 && k.report.skipped == 0 { k.report.output = target }
+         k.report.items += 1;
+         if k.refused != 0 { return Err(k.refused) }
+     }
+diff --git a/apps/files/src/lib.rs b/apps/files/src/lib.rs
+index fa443b5..3d5bfb7 100644
+--- a/apps/files/src/lib.rs
++++ b/apps/files/src/lib.rs
+@@ -95,7 +95,7 @@ impl Watch for Eye<'_> {
+         FILES.store(files, Relaxed);
+         OF.store(of, Relaxed);
+         // No total for an inventory. Wake the page as the counts change.
+-        self.0.progress(if self.1 == What::Tree { files + of + 1 } else { permille + 1 })
++        self.0.progress(if self.1 == What::Tree || (self.1 == What::Usb && of == 0) { files + of + 1 } else { permille + 1 })
+     }
+ }
+
+@@ -254,7 +254,7 @@ fn name(what: What) -> &'static str { match what { What::Copy => "copy", What::M
+ fn ended(what: What, r: &files::Report) {
+     let mut j = Json::default();
+     j.raw(&format!("{{\"is\":\"job\",\"end\":true,\"what\":\"{}\",\"files\":{},\"items\":{},\"skipped\":{},\"error\":{},\"stopped\":{},\"first\":", name(what), r.files, r.items, r.skipped, r.error, r.stopped))
+-        .text(&r.first).raw(&format!(",\"folders\":{},\"output\":", r.folders)).text(&r.output).raw("}");
++        .text(&r.first).raw(&format!(",\"folders\":{},\"needed\":{},\"available\":{},\"output\":", r.folders, r.needed, r.available)).text(&r.output).raw("}");
+     reply(j)
+ }
+
+@@ -312,7 +312,7 @@ fn start(what: What, items: Vec<Wide>, to: Wide) {
+             let t = unsafe { GetTickCount() };
+             if app(|a| t.wrapping_sub(a.told) < 200 || { a.told = t; false }) { return }
+             let mut j = Json::default();
+-            j.raw(&format!("{{\"is\":\"job\",\"what\":\"{}\",\"files\":{},\"of\":{},\"permille\":{}}}", name(what), FILES.load(Relaxed), OF.load(Relaxed), if what == What::Tree { 0 } else { p.saturating_sub(1) }));
++            j.raw(&format!("{{\"is\":\"job\",\"what\":\"{}\",\"files\":{},\"of\":{},\"permille\":{}}}", name(what), FILES.load(Relaxed), OF.load(Relaxed), if what == What::Tree || (what == What::Usb && OF.load(Relaxed) == 0) { 0 } else { p.saturating_sub(1) }));
+             reply(j)
+         }
+         News::Done(r) => {
+diff --git a/apps/files/tests/files.rs b/apps/files/tests/files.rs
+index efd9420..be6c057 100644
+--- a/apps/files/tests/files.rs
++++ b/apps/files/tests/files.rs
+@@ -208,6 +208,9 @@ fn text(w: &[u16]) -> String { String::from_utf16_lossy(w) }
+     let inventory = run(&d, What::Tree, &[], "\\UH10");
+     assert_eq!((inventory.files, inventory.skipped, inventory.error), (MOST as u32 + 1, 0, 0));
+     assert_eq!(fs::read_to_string(d.at(&inventory.output)).unwrap().matches(r#""type":"file""#).count(), MOST + 1);
++    let copied = run(&d, What::Usb, &["\\Windows"], "\\UH10");
++    assert_eq!((copied.files, copied.skipped, copied.error), (MOST as u32 + 1, 0, 0));
++    assert_eq!(fs::read_dir(d.root.join("UH10/Windows")).unwrap().count(), MOST + 1);
+ }
+ #[test] fn dates() {
+     let at = |unix: u64| date((unix + 11_644_473_600) * 10_000_000);
+@@ -339,3 +342,93 @@ fn text(w: &[u16]) -> String { String::from_utf16_lossy(w) }
+     assert_eq!(d.tree("\\UH10"), old);
+     assert_eq!(d.get("\\UH10\\Files-tree.jsonl").unwrap(), b"old");
+ }
++
++#[test] fn root_usb_copy_keeps_structure_and_excludes_every_stick() {
++    let d = Pc::new("usb-root");
++    d.put("\\SD\\Settings\\.secret", [0,1,255]);
++    d.put("\\HDD2\\Maps\\Brasil\\arquivo", "test");
++    d.put("\\top.txt", "top-level");
++    d.put("\\UH10\\Files-root\\keep", "old");
++    d.put("\\UH10\\Files-root.partial\\keep", "old partial");
++    d.put("\\UH20\\other", "other USB");
++    d.put("\\uh99\\third", "lower-case USB");
++    d.put("\\$device\\test", "device");
++    d.put("\\$bus\\test", "device");
++    let deep = format!("\\SD{}\\inside", "\\d".repeat(72));
++    d.put(&deep, "nested");
++    let r = run(&d, What::Usb, &["\\"], "\\UH10");
++    assert_eq!((r.error, r.files, r.items, r.skipped, d.opened.get()), (0,4,1,0,4));
++    assert_eq!(text(&r.output), "\\UH10\\Files-root (2)");
++    let out = d.at(&r.output);
++    assert!(out.join("SD/Qt").is_dir());
++    assert_eq!(fs::read(out.join("SD/Settings/.secret")).unwrap(), [0,1,255]);
++    assert_eq!(fs::read(out.join("HDD2/Maps/Brasil/arquivo")).unwrap(), b"test");
++    assert_eq!(fs::read(out.join("top.txt")).unwrap(), b"top-level");
++    assert_eq!(d.get(&format!("{}{deep}",text(&r.output))).unwrap(), b"nested");
++    for path in ["UH10","UH20","uh99","$device","$bus"] { assert!(!out.join(path).exists()); }
++    assert_eq!(d.get("\\UH10\\Files-root\\keep").unwrap(), b"old");
++    assert_eq!(d.get("\\UH10\\Files-root.partial\\keep").unwrap(), b"old partial");
++}
++
++#[test] fn usb_preflight_and_partial_root_copy() {
++    let d = Pc::new("usb-interrupted");
++    d.put("\\SD\\large", vec![3; 300_000]);
++    d.free.set(295_000);
++    let r = run(&d, What::Usb, &["\\"], "\\UH10");
++    assert_eq!((r.error,r.needed,r.available,d.changes.get(),d.opened.get()),(FULL,300_000,295_000,0,0));
++    d.free.set(10_000_000);
++    d.bad_write.set(Some((1, FULL)));
++    let r = run(&d, What::Usb, &["\\"], "\\UH10");
++    assert_eq!((r.error,r.files,text(&r.output)),(FULL,0,"\\UH10\\Files-root.partial".to_string()));
++    assert!(d.tree("\\UH10").iter().all(|f| !f.ends_with(PART)));
++    assert!(!d.at(&wide("\\UH10\\Files-root")).exists());
++    d.bad_write.set(None);
++    d.put("\\SD\\second", "intact");
++    // Stop after exactly one published file, never depend on directory order.
++    struct First<'a>(&'a Pc, u32);
++    impl Watch for First<'_> {
++        fn stopped(&self) -> bool { self.0.renames.get() > self.1 }
++        fn progress(&self, _:u32, _:u32, _:u32) {}
++    }
++    let r = work(&d, &First(&d,d.renames.get()), &rules(), What::Usb, &[wide("\\")], &wide("\\UH20"));
++    assert!(r.stopped);
++    assert_eq!((r.files,r.items,text(&r.output)), (1,0,"\\UH20\\Files-root.partial".into()));
++    assert!(!d.at(&wide("\\UH20\\Files-root")).exists());
++    assert_eq!(d.get("\\SD\\large").unwrap().len(),300_000);
++    assert_eq!(d.get("\\SD\\second").unwrap(), b"intact");
++    assert!(d.tree("\\UH20").iter().all(|f| !f.ends_with(PART)));
++}
++
++#[test] fn usb_root_is_explicit_and_can_only_target_a_stick() {
++    let d = Pc::new("usb-validation");
++    d.put("\\SD\\a","yes");
++    d.put("\\UH20\\old","preserve");
++    for bad in ["\\SD","\\UH20\\old","\\","\\HDD3\\Qt\\app\\data\\files"] {
++        assert_eq!(run(&d, What::Usb, &["\\"], bad).error, PROTECTED);
++    }
++    for what in [What::Copy,What::Move,What::Delete] {
++        assert_eq!(run(&d,what,&["\\"],"\\UH10").error,PROTECTED);
++    }
++    for p in ["\\", "\\UH20", "\\UH20\\old", "\\UH10", "\\SD\\..\\UH10", "\\$device", "\\$bus"] {
++        assert_eq!(run(&d, What::Usb, &["\\SD",p], "\\UH10").error,PROTECTED);
++    }
++    assert_eq!((d.changes.get(),d.opened.get()),(0,0));
++}
++
++#[test] fn usb_root_skips_inaccessible_and_oversize_paths() {
++    let d = Pc::new("usb-gaps");
++    d.put("\\SD\\locked\\a","inaccessible");
++    *d.unreadable.borrow_mut() = "SD/locked".into();
++    d.put("\\SD\\ok","readable");
++    d.put(&format!("\\SD\\{}", "a".repeat(240)), "destination path too long");
++    let r = run(&d, What::Usb, &["\\"], "\\UH20");
++    assert_eq!((r.files,r.error,r.skipped), (1,0,2));
++    assert!(!r.first.is_empty());
++    assert_eq!(d.get("\\UH20\\Files-root\\SD\\ok").unwrap(), b"readable");
++    d.put("\\SD\\changed","1");
++    d.grows.set(Some("\\SD\\changed"));
++    let r = run(&d, What::Usb, &["\\SD\\changed"], "\\UH20");
++    assert_eq!((r.files, r.skipped, r.error), (0, 1, 0));
++    assert!(d.get("\\UH20\\changed").is_none());
++    assert!(d.tree("\\UH20").iter().all(|f| !f.ends_with(PART)));
++}
+diff --git a/apps/files/tests/run.py b/apps/files/tests/run.py
+index eb14132..0e98863 100644
+--- a/apps/files/tests/run.py
++++ b/apps/files/tests/run.py
+@@ -177,13 +177,14 @@ def page():
+         for _ in range(4): turn()
+         p = lst.mapToScene(lst.boundingRect().topLeft())
+         click(p.x() + (40 if circle else 300), p.y() + i * 80 + 40 - lst.property('contentY'))
+-    def place(name):
++    def place(name, select=False):
+         i = [p['name'] for p in js('places')].index(name)
+         lst = find('places')
+         lst.setProperty('contentY', max(0, min(i * 88 - 88, len(js('places')) * 88 - lst.height())))
+         turn()
+         p = lst.mapToScene(lst.boundingRect().topLeft())
+-        click(p.x() + 300, p.y() + i * 88 + 44 - lst.property('contentY'))
++        click(p.x() + (704 if select else 300), p.y() + i * 88 + 44 - lst.property('contentY'))
++        if select: return
+         until(name, lambda: item.property('path') and not item.property('loading'))
+     def ready(): return not item.property('loading')
+     def shot(name):
+@@ -303,10 +304,51 @@ def page():
+         tap('back'); place('All folders'); expect('all folders', rows()[:2], ['HDD3', 'SD']); row('SD'); until('SD', lambda: 'deep' in rows()); tap('back'); until('root', lambda: 'HDD3' in rows())
+         tap('back'); expect('back at the places', item.property('path'), '')
+
++        # USB sources on Places can be picked without opening them.
++        stick = root / 'UH20'
++        tile()
++        place('My files', True)
++        expect('My files selected', item.property('pickedCount'), 1)
++        place('Apps', True)
++        expect('avoid duplicate of My files', item.property('pickedCount'), 1)
++        place('Settings of the unit', True)
++        expect('two selected places', item.property('pickedCount'), 2)
++        shot('tile-multi'); tap('copyUsb')
++        expect('volume confirmation', seen(find('usbPicker')), True)
++        tap('usbSave'); until('selected volumes', idle, 45)
++        expect('folder from Places', (stick / 'SD/deep/b').read_bytes(), b'b' * 5000)
++        expect('app data', (stick / OWN / 'constructor').read_bytes(), b'c')
++        expect('no duplicate from shortcut', (stick / 'files').exists(), False)
++        place('Settings of the unit')
++        expect('entire open folder', find('copyUsb').property('label'), 'Folder to USB')
++        tap('copyUsb'); tap('usbSave'); until('numbered full folder', idle, 45)
++        expect('preserve hierarchy', (stick / 'SD (2)/deep/b').read_bytes(), b'b' * 5000)
++        tap('back')
++        place('All folders')
++        expect('root shortcut while browsing', find('copyUsb').property('label'), 'Copy root')
++        row('SD', True); tap('all')
++        expect('All never includes drives', item.property('pickedCount'), len([n for n in rows() if not n.startswith('UH')]))
++        tap('back'); tap('back'); full()
++
+         # Real CE calls in the ARM program. Include a hidden file and an empty folder.
+         stick = root / 'UH20'
+         (root / 'SD/.hidden.ini').write_bytes(b'this must stay private')
+         (root / 'SD/empty').mkdir()
++        tile(); tap('copyRoot')
++        expect('explicit root copy', find('usbPicker').property('title'), 'Copy entire root to USB?')
++        expect('still idle before approval', js('job'), None)
++        shot('root-confirm'); tap('usbCancel')
++        expect('cancel before writing', (stick / 'Files-root').exists(), False)
++        tap('copyRoot'); tap('usbSave')
++        until('root copy finished', lambda: idle() and seen(find('notice')), 60)
++        shot('root-done')
++        backup = stick / 'Files-root'
++        expect('root copied', find('notice').property('title'), 'System folders copied')
++        expect('root and hidden', (backup / 'SD/.hidden.ini').read_bytes(), b'this must stay private')
++        expect('root has empty folder', (backup / 'SD/empty').is_dir(), True)
++        expect('skip destination', (backup / 'UH20').exists(), False)
++        expect('root contained app', (backup / OWN / 'constructor').read_text(), 'c')
++        tap('ok'); full()
+         tap('treeUsb')
+         until('inventory finished', lambda: idle() and seen(find('notice')), 60)
+         report = stick / 'Files-tree.jsonl'
+@@ -342,6 +384,11 @@ def page():
+         expect('only chosen USB', (stick / 'big.bin').exists(), False)
+         expect('binary unchanged', (root / 'UH30/big.bin').read_bytes(), (root / 'SD/big.bin').read_bytes())
+         tap('back'); tap('back')
++        tap('copyRoot'); tap('usbNext'); tap('usbSave')
++        until('root on second stick', lambda: idle() and seen(find('notice')), 60)
++        expect('second stick got root', (root / 'UH30/Files-root/SD/a.txt').read_text(), 'secret-name')
++        expect('skip other USB drive', (root / 'UH30/Files-root/UH20').exists(), False)
++        tap('ok')
+         tap('treeUsb')
+         item.setProperty('reply', json.dumps({'is':'places', 'rows':js('places')}))
+         expect('same mounts keep picker open', seen(find('usbPicker')), True)
+diff --git a/apps/files/tests/shots.py b/apps/files/tests/shots.py
+index f0394da..e770251 100644
+--- a/apps/files/tests/shots.py
++++ b/apps/files/tests/shots.py
+@@ -110,7 +110,10 @@ sheet.setProperty('mode', 'starting')
+ page.setProperty('reply', json.dumps(dict(is_='share', state=1, password='exampleonly45678', left=592)).replace('is_', 'is'))
+ shot('files-connect', 1); shot('files-connect-tile', 0)
+ sheet.reset()
+-page.toUsb('tree', [])
++page.toUsb('usb', ['\\'], True)
++shot('files-root', 0)
++page.setProperty('usbRequest', None)
++page.toUsb('tree', [], False)
+ until(lambda: any(r.get('end') and r.get('output') for r in replies))
+ shot('files-inventory', 1)
+ page.findChild(object, 'notice').setProperty('visible', False)
