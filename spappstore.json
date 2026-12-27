@@ -19,17 +19,27 @@
     {
       "id": "0x000000BA",
       "name": "Files",
-      "version": "0.1.4-beta",
-      "versionCode": 5,
-      "summary": "Simulator only. Copy selected files, folders or the entire accessible root to USB. Export an inventory or browse over SMB.",
+      "version": "0.1.5-beta",
+      "versionCode": 6,
+      "summary": "Simulator only. Check local sharing with Winsock and masked IPv4 details. Browse the tree over SMB or copy to USB.",
       "author": "AYastrebov, sakramentas",
-      "url": "packages/0x000000BA-0.1.4-beta.zip",
-      "size": 118764,
-      "sha256": "fc8e6efa32f5d5ec81a8f71e78e7204b5056011ad638da0dea24b39a7aea3788",
+      "url": "packages/0x000000BA-0.1.5-beta.zip",
+      "size": 125669,
+      "sha256": "fb0a51fd209f09752af01c48c442ec76577a44f7d33098f8879fc845f8e16df3",
       "ihu": [
         "3.2"
       ],
       "versions": [
+        {
+          "version": "0.1.4-beta",
+          "versionCode": 5,
+          "url": "packages/0x000000BA-0.1.4-beta.zip",
+          "size": 118764,
+          "sha256": "fc8e6efa32f5d5ec81a8f71e78e7204b5056011ad638da0dea24b39a7aea3788",
+          "ihu": [
+            "3.2"
+          ]
+        },
         {
           "version": "0.1.3-beta",
           "versionCode": 4,

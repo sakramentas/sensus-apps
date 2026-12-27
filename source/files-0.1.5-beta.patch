@@ -1,0 +1,886 @@
+diff --git a/apps/files/Cargo.lock b/apps/files/Cargo.lock
+index 9370f61..06fe5aa 100644
+--- a/apps/files/Cargo.lock
++++ b/apps/files/Cargo.lock
+@@ -49,7 +49,7 @@ dependencies = [
+
+ [[package]]
+ name = "files"
+-version = "0.1.4"
++version = "0.1.5"
+ dependencies = [
+  "sensus-share",
+ ]
+diff --git a/apps/files/Cargo.toml b/apps/files/Cargo.toml
+index a8769e8..d2ca7ab 100644
+--- a/apps/files/Cargo.toml
++++ b/apps/files/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "files"
+-version = "0.1.4"
++version = "0.1.5"
+ edition = "2021"
+ license = "MIT"
+ publish = false
+diff --git a/apps/files/README.md b/apps/files/README.md
+index b2d8494..2120868 100644
+--- a/apps/files/README.md
++++ b/apps/files/README.md
+@@ -1,6 +1,6 @@
+ # Files
+
+-A file manager for Volvo Sensus head units (IHU). **0.1.4-beta · IHU 3.2 · simulator only.**
++A file manager for Volvo Sensus head units (IHU). **0.1.5-beta · IHU 3.2 · simulator only.**
+
+ > [!CAUTION]
+ > Unofficial software can permanently damage a head unit. You use this at your own risk, and only while parked.
+@@ -35,17 +35,21 @@ The screenshots use simulated addresses and example credentials. Use the values
+
+ **Privacy.** File names may reveal sensitive information. SMB 2.0.2/2.1 signs messages but does not encrypt this traffic. Use a network you control. Sharing is off at launch. Only the chosen private IPv4 address is bound. The first authenticated phone's IP is retained for the session. The session ends after ten minutes, five unsuccessful sign-ins, loss of the address, or when the app is hidden or closed. The app makes no outgoing connections and changes no firewall or system share settings.
+
+-**Network check.** A working browser and a Wi-Fi symbol do not tell Files which IPv4 address it can use. If the phone provides the hotspot, use the address on the car display. If the car provides the hotspot, check the iPhone appears under connected devices. Both setups require a local path to the unit. Mobile data alone cannot provide that path.
++**Network check.** A site can load on the car while the app sees only the internal link to another module. When the two Windows IP Helper queries offer no usable address, Files tries a local Winsock interface query if supported and permitted. **Winsock IP** is a candidate from that query. Confirm the phone is in the displayed **IP range** before starting. Never use the car's address from the router in place of the address shown by Files.
++
++If you see **110002**, compare the [three diagnostic rows](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-network.png) on home Wi-Fi and on a hotspot. After switching networks, reopen **Share tree** or tap **Retry**. **Same unit IP** and **Unit IP changed** compare consecutive failed checks in the same app process when each reports one unambiguous non-private address. A matching address across different networks is consistent with a separate network module. It cannot identify the Wi-Fi network.
++
++The example uses simulated addresses. The numbers next to **IPv4 table** and **Adapters** count address entries, which may overlap. Windows supplies the adapter type. **Ethernet** alone does not identify the car's upstream connection. **Shared space**, **Test range**, **Non-private** and **Link-local** are excluded from sharing. The number after the slash is the subnet prefix length. **Unavailable** means the optional query could not be used. When the car provides the hotspot, look for the phone under connected devices. Both hotspot directions require a local path to the head unit.
+
+ | Screen | What happened |
+ |---|---|
+-| Sharing is off (110002) | Files could not find a usable private IPv4 address. It has not tried port 445 yet. **IPv4 table** and **Adapters** show the number of address entries or an API error. Wait for a lease and tap **Retry**. |
++| Sharing is off (110002) | Files could not find a usable private IPv4 address. It has not tried port 445 yet. Check the masked rows and tap **Retry** after connecting. |
+ | 10013 or 10048 | The unit denied access to port 445 or the port was busy, respectively. |
+ | Ready to connect | The local port opened. If it stays here, check the IP range and whether the network allows devices to communicate. |
+ | Client detected | A local TCP connection reached Files. Sign-in has yet to complete. |
+ | Connected | A signed SMB session is active. |
+
+-Retry and Refresh only check addresses. Neither starts sharing. For support, report the stage, the reason and the two counts or errors. Keep passwords, addresses and personal information out of screenshots.
++Retry and Refresh only check addresses. Neither starts sharing. For support, report the stage, the reason and the masked rows on the error screen. Keep passwords, addresses and personal information out of screenshots.
+
+ [Apple's instructions for connecting to a file server](https://support.apple.com/guide/iphone/iphe9aff429a/ios)
+
+@@ -53,7 +57,7 @@ Retry and Refresh only check addresses. Neither starts sharing. For support, rep
+
+ The `share/` crate implements a subset of SMB2 for browsing. Its catalog interface exposes directory iteration, metadata and capacity. Windows CE uses one search handle per open directory, with bounded TCP frames, three connections and up to 32 handles per connection. IPC$ serves only the in-memory share list. The local account uses NTLMv2 with a fresh random challenge per connection and requires SMB signing. This is an experimental implementation with no SMB3, guest mode, ACL editing, alternate short names, live notifications or file reads.
+
+-The IP picker uses both GetIpAddrTable and GetAdaptersInfo on a worker. The first reads binary addresses, the second reads adapter address strings. Both APIs are optional. When sources disagree on a valid mask for an IP, the smaller subnet wins. Only real host addresses on a private IPv4 subnet with a contiguous mask are candidates. The unit checks again before binding and verifies the address and mask every five seconds.
++The IP picker uses both GetIpAddrTable and GetAdaptersInfo on a worker. The first reads binary addresses, the second reads adapter address strings. When neither query returns a usable address, the app can request SIO_GET_INTERFACE_LIST on an unbound UDP socket. It does not send any packets. The fallback discards inactive, loopback and point-to-point entries. The app retains one rejected IP in memory for comparison only, clearing it on a successful or ambiguous check or process exit. When sources disagree on a valid mask for an IP, the smaller subnet wins. Only real host addresses on a private IPv4 subnet with a contiguous mask are candidates. The unit checks again before binding and verifies the address and mask every five seconds.
+
+ The simulator maps the requested TCP port to an ephemeral loopback port only when explicitly started with `--share-loopback`. It never opens a LAN listener. The protocol tests use synthetic data. The network tests run the ARM executable with simulated Windows APIs and real TCP traffic over loopback. They cannot establish that the actual unit accepts inbound connections or that the iPhone client supports this server.
+
+@@ -111,7 +115,7 @@ On Linux, with clang, lld, llvm, make, rustup, Python 3 and uv:
+ ```sh
+ make -C ../../OpenIHU/sdk libs     # once
+ make                               # build/pkg, the package
+-make test                          # 24 groups. Use ONLY="page logic" for a subset
++make test                          # 27 groups. Use ONLY="page logic" for a subset
+ make test-share                    # protocol tests and live loopback clients against the ARM executable
+ make dist                          # the package as a zip
+ ```
+diff --git a/apps/files/app.conf b/apps/files/app.conf
+index 837afda..679bd40 100644
+--- a/apps/files/app.conf
++++ b/apps/files/app.conf
+@@ -4,10 +4,10 @@ PartNumber      = 99000186AA
+ ApplicationName = Files
+ Category        = 3
+ ViewProcess     = files.exe
+-Version         = 5              ; what units compare: raise it with every release
+-VersionName     = 0.1.4-beta
++Version         = 6              ; what units compare: raise it with every release
++VersionName     = 0.1.5-beta
+ MemoryKB        = 32768          ; a photo takes most of it
+ AudioPriority   = 1
+ Author          = AYastrebov, sakramentas
+-Summary         = Simulator only. Copy selected files, folders or the entire accessible root to USB. Export an inventory or browse over SMB.
++Summary         = Simulator only. Check local sharing with Winsock and masked IPv4 details. Browse the tree over SMB or copy to USB.
+ IHU             = 3.2            ; built for the 3.0's processor too, but nobody has tried it there
+diff --git a/apps/files/qml/Share.qml b/apps/files/qml/Share.qml
+index d6136db..918346a 100644
+--- a/apps/files/qml/Share.qml
++++ b/apps/files/qml/Share.qml
+@@ -17,7 +17,9 @@ Rectangle {
+     property string password: ""
+     property int status: 0
+     property string problem: ""
+-    property string diagnostics: ""
++    property var diagnostics: []
++    property bool viaWinsock: false
++    property string comparison: ""
+     readonly property string selected: addresses[current] || ""
+     readonly property bool live: mode === "live"
+     readonly property bool ready: mode === "choose"
+@@ -32,7 +34,7 @@ Rectangle {
+     function reset() {
+         password = ""; mode = ""; current = 0; remaining = 0;
+         status = 0; addresses = []; problem = "";
+-        ranges = []; diagnostics = "";
++        ranges = []; diagnostics = []; viaWinsock = false; comparison = "";
+     }
+     function fail(n, report) {
+         reset();
+@@ -56,15 +58,22 @@ Rectangle {
+                 loopback: "Files sees only the unit's loopback address. Wi-Fi may still be connected.",
+                 unassigned: "No IPv4 address has been assigned to a usable adapter yet. Wait and retry.",
+                 linkLocal: "Files sees a self-assigned address. Check that the router assigned an IPv4 address.",
+-                nonPrivate: "Files sees no private LAN address. Check the network on both devices.",
++                nonPrivate: "Files sees no private IPv4. The car may handle Wi-Fi on a separate module.",
+                 hostOnly: "A private address has a /32 mask. It has no local subnet for the phone.",
+                 mask: "Files found a private address without a usable subnet mask.",
+                 reserved: "The reported IPv4 address is reserved for the network or broadcast.",
+-                unavailable: "Both Windows network queries failed. Check the codes below."
++                unavailable: "Network details are unavailable on this unit."
+             };
+-            var result = function (value) { return value < 0 ? "error " + (-value) : String(value); };
++            var count = function (value) { return value < 0 ? "" : "  " + value; };
+             reasons["110002"] = why[report.reason] || reasons["110002"];
+-            diagnostics = "IPv4 table  " + result(report.table) + "     •     Adapters  " + result(report.adapters);
++            comparison = report.comparison === "same" ? "Same unit IP" : report.comparison === "changed" ? "Unit IP changed" : "";
++            if (report.details && report.details.length === 3) {
++                diagnostics = [
++                    ["IPv4 table" + count(report.table), report.details[0]],
++                    ["Adapters" + count(report.adapters), report.details[1]],
++                    ["Winsock", report.details[2]]
++                ];
++            }
+         }
+         problem = (reasons[String(n)] || "Could not start the network session.") + " (" + n + ")";
+         mode = "error";
+@@ -73,7 +82,7 @@ Rectangle {
+         if (r.is === "network") {
+             if (mode !== "search") return;
+             if (r.error || !r.ips || r.ips.length === 0) { fail(r.error || 110002, r); return; }
+-            addresses = r.ips; ranges = r.ranges || []; mode = "choose";
++            addresses = r.ips; ranges = r.ranges || []; viaWinsock = r.via === "winsock"; mode = "choose";
+         } else if (r.end) {
+             if (r.error) fail(r.error);
+             else reset();
+@@ -107,7 +116,7 @@ Rectangle {
+                 }
+                 Text {
+                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+-                    text: sheet.live ? sheet.clock(sheet.remaining) : sheet.ready ? "10 minutes" : ""
++                    text: sheet.live ? sheet.clock(sheet.remaining) : sheet.ready ? "10 minutes" : sheet.comparison
+                     color: "#ff993f"; font.pixelSize: 28
+                 }
+             }
+@@ -121,16 +130,27 @@ Rectangle {
+             }
+             Rectangle {
+                 width: parent.width; height: fields.height + (sheet.compact ? 20 : 34)
+-                visible: sheet.ready || sheet.live || sheet.diagnostics !== ""; color: "#151515"; radius: 9
++                visible: sheet.ready || sheet.live || sheet.diagnostics.length > 0; color: "#151515"; radius: 9
+                 Column {
+                     id: fields
+                     width: parent.width - 36
+                     anchors.centerIn: parent
+                     spacing: sheet.compact ? 3 : 12
+-                    Text {
+-                        visible: sheet.diagnostics !== ""
+-                        width: fields.width; font.pixelSize: 22; color: "#ffac5f"
+-                        text: sheet.diagnostics; textFormat: Text.PlainText; wrapMode: Text.WordWrap
++                    Repeater {
++                        model: sheet.diagnostics
++                        delegate: Item {
++                            width: fields.width; height: sheet.compact ? 29 : 35
++                            Text {
++                                anchors.verticalCenter: parent.verticalCenter
++                                text: modelData[0]; color: "#aaa"; font.pixelSize: 22
++                            }
++                            Text {
++                                anchors.verticalCenter: parent.verticalCenter
++                                x: 166; width: parent.width - x
++                                text: modelData[1]; textFormat: Text.PlainText; elide: Text.ElideRight
++                                color: "#ffaf67"; font.pixelSize: 22
++                            }
++                        }
+                     }
+                     Repeater {
+                         model: sheet.live ? 3 : (sheet.ready ? 2 : 0)
+@@ -138,7 +158,7 @@ Rectangle {
+                             width: fields.width; height: sheet.compact ? 34 : 40
+                             Text {
+                                 anchors.verticalCenter: parent.verticalCenter
+-                                text: index === 0 ? (sheet.live ? "Server" : "Local IP")
++                                text: index === 0 ? (sheet.live ? "Server" : sheet.viaWinsock ? "Winsock IP" : "Local IP")
+                                     : !sheet.live ? "IP range" : index === 1 ? "User" : "Password"
+                                 color: "#aaa"; font.pixelSize: 23
+                             }
+diff --git a/apps/files/src/lan.rs b/apps/files/src/lan.rs
+index fadbd1c..2a76492 100644
+--- a/apps/files/src/lan.rs
++++ b/apps/files/src/lan.rs
+@@ -28,6 +28,62 @@ impl Interface {
+             && other & !self.mask != 0
+             && other | self.mask != u32::MAX
+     }
++    // Only display the address class and prefix length on failure. This is
++    // enough to compare networks without putting host addresses in photos.
++    fn label(self) -> String {
++        let addr = dotted(self.ip);
++        let class = match addr.octets() {
++            [127, ..] => return "Loopback".into(),
++            [0, 0, 0, 0] => return "Unassigned".into(),
++            [169, 254, ..] => "Link-local",
++            [100, 64..=127, ..] => "Shared space",
++            [198, 18..=19, ..] => "Test range",
++            [192, 168, ..] => "192.168.x.x",
++            [172, 16..=31, ..] => "172.16–31",
++            [10, ..] => "10.x.x.x",
++            _ => "Non-private",
++        };
++        let mask = u32::from_be(self.mask);
++        if mask == 0 || mask.leading_ones() != mask.count_ones() {
++            format!("{class} (bad mask)")
++        } else {
++            format!("{class} /{}", mask.count_ones())
++        }
++    }
++}
++
++pub fn labels(rows: &[Interface]) -> String {
++    let mut unique = Vec::new();
++    for &i in rows {
++        let label = i.label();
++        if !unique.contains(&label) {
++            unique.push(label);
++        }
++    }
++    // Always put the useful address before loopback in a narrow tile.
++    unique.sort_by_key(|s| s == "Loopback");
++    unique.join(" · ")
++}
++
++// Only compare unambiguous observations. Two APIs often describe the same
++// interface. A different loopback entry tells us nothing about a Wi-Fi change.
++pub fn single_ip(sources: &[&[Interface]]) -> Option<u32> {
++    let mut ip = None;
++    for &row in sources.iter().flat_map(|rows| rows.iter()) {
++        let addr = dotted(row.ip);
++        if addr.is_loopback() || addr.is_unspecified() {
++            continue;
++        }
++        if addr.is_link_local()
++            || addr.is_multicast()
++            || addr.is_broadcast()
++            || ip.is_some_and(|previous| row.ip != previous)
++        {
++            return None;
++        }
++        ip = Some(row.ip);
++    }
++    ip
+ }
+
+ #[derive(Default)]
+@@ -122,8 +178,9 @@ fn ip_text(field: &[u8]) -> Option<u32> {
+         .ok()?;
+     Some(u32::from_ne_bytes(addr.octets()))
+ }
+-pub fn adapters(raw: &[u8], base: u32) -> Rows {
++pub fn adapters(raw: &[u8], base: u32) -> Result<(Vec<Interface>, &'static str), u32> {
+     let mut out = Vec::new();
++    let mut kind = "";
+     let mut seen = Vec::new();
+     let mut slice = |ptr: u32, len: usize| {
+         let i = ptr.checked_sub(base).ok_or(INVALID_DATA)? as usize;
+@@ -139,9 +196,12 @@ pub fn adapters(raw: &[u8], base: u32) -> Rows {
+         let mut at = adapter.checked_add(IP_LIST as u32).ok_or(INVALID_DATA)?;
+         adapter = word(header);
+         // Exclude PPP, loopback, SLIP and cellular adapters.
+-        if matches!(word(&header[TYPE..]), 23 | 24 | 28 | 243 | 244) {
+-            continue;
+-        }
++        let link = match word(&header[TYPE..]) {
++            23 | 24 | 28 | 243 | 244 => continue,
++            6 => "Ethernet",
++            71 => "Wi-Fi",
++            _ => "Other",
++        };
+         while at != 0 {
+             let row = slice(at, IP_ADDR_STRING)?;
+             at = word(row);
+@@ -150,10 +210,45 @@ pub fn adapters(raw: &[u8], base: u32) -> Rows {
+             }
+             let ip = ip_text(&row[4..20]).ok_or(INVALID_DATA)?;
+             let mask = ip_text(&row[20..36]).unwrap_or(0);
++            kind = if kind.is_empty() || kind == link {
++                link
++            } else {
++                "Mixed"
++            };
+             out.push(Interface { ip, mask });
+         }
+     }
+-    Ok(out)
++    Ok((out, kind))
++}
++
++// INTERFACE_INFO in Winsock 2. A DWORD of flags and three sockaddr_gen
++// unions (24 bytes each, including sockaddr_in6_old). Never infer an address
++// from an unknown record layout, a peer address or an incomplete mask.
++pub fn interfaces(raw: &[u32]) -> Rows {
++    const WORDS: usize = 19;
++    const UP: u32 = 1;
++    const LOOPBACK: u32 = 4;
++    const POINT_TO_POINT: u32 = 8;
++    if raw.len() % WORDS != 0 || raw.len() / WORDS > LIMIT {
++        return Err(INVALID_DATA);
++    }
++    let mut rows = Vec::new();
++    for row in raw.chunks_exact(WORDS) {
++        if row[0] & (UP | LOOPBACK | POINT_TO_POINT) != UP {
++            continue;
++        }
++        if row[1] as u16 != 2 {
++            continue;
++        } // AF_INET
++        if !matches!(row[13] as u16, 0 | 2) {
++            return Err(INVALID_DATA);
++        }
++        rows.push(Interface {
++            ip: row[2],
++            mask: row[14],
++        });
++    }
++    Ok(rows)
+ }
+
+ #[cfg(test)]
+@@ -211,6 +306,84 @@ mod tests {
+         }
+     }
+
++    #[test]
++    fn compare_only_one_consistent_unit_ip() {
++        let lo = address("127.0.0.1", "255.0.0.0");
++        let a = address("203.0.113.5", "255.255.255.252");
++        let b = address("203.0.113.6", "255.255.255.252");
++        assert_eq!(single_ip(&[&[lo, a], &[a], &[a]]), Some(a.ip));
++        assert_eq!(single_ip(&[&[lo, a], &[b], &[a]]), None);
++        assert_eq!(single_ip(&[&[lo], &[]]), None);
++    }
++
++    #[test]
++    fn masked_status_prioritizes_the_interface_and_hides_hosts() {
++        let host = address("203.0.113.5", "255.255.255.252");
++        let lo = address("127.0.0.1", "255.0.0.0");
++        assert_eq!(labels(&[lo, host, host]), "Non-private /30 · Loopback");
++        assert_eq!(
++            address("192.168.50.8", "0.0.0.0").label(),
++            "192.168.x.x (bad mask)"
++        );
++        assert_eq!(
++            address("100.127.1.2", "255.255.255.0").label(),
++            "Shared space /24"
++        );
++        assert_eq!(
++            address("198.18.4.9", "255.255.255.0").label(),
++            "Test range /24"
++        );
++        assert_eq!(Snapshot::collect(&[lo, host], &[host]).reason, "nonPrivate");
++    }
++
++    #[test]
++    fn winsock_accepts_only_complete_active_ipv4_records() {
++        let ip = address("192.168.50.8", "255.255.255.0");
++        let mut row = [0u32; 19];
++        row[0] = 3;
++        row[1] = 2;
++        row[2] = ip.ip;
++        row[8] = u32::MAX; // broadcast member is not a mask
++        row[13] = 2;
++        row[14] = ip.mask;
++        assert_eq!(interfaces(&row).unwrap(), vec![ip]);
++        assert_eq!(interfaces(&row[..18]), Err(INVALID_DATA));
++        for flags in [0, 2, 5, 9] {
++            let mut bad = row;
++            bad[0] = flags;
++            assert!(interfaces(&bad).unwrap().is_empty());
++        }
++        row[1] = 23;
++        assert!(interfaces(&row).unwrap().is_empty());
++        row[1] = 2;
++        row[13] = 23;
++        assert_eq!(interfaces(&row), Err(INVALID_DATA));
++    }
++
++    #[test]
++    fn alternative_interface_query_does_not_widen_sharing() {
++        let other = address("203.0.113.5", "255.255.255.252");
++        let home = address("192.168.50.8", "255.255.255.0");
++        let result = Snapshot::collect(&[other], &[other, home]);
++        assert_eq!(result.choices, vec![home]);
++        assert!(result.choices[0].accepts(u32::from_ne_bytes([192, 168, 50, 13])));
++        for ip in [
++            [192, 168, 51, 13],
++            [192, 168, 50, 0],
++            [192, 168, 50, 255],
++            [203, 0, 113, 5],
++        ] {
++            assert!(!result.choices[0].accepts(u32::from_ne_bytes(ip)));
++        }
++        for mask in ["0.0.0.0", "255.255.255.255", "255.0.0.0"] {
++            assert!(
++                Snapshot::collect(&[other], &[address("192.168.50.8", mask)])
++                    .choices
++                    .is_empty()
++            );
++        }
++    }
++
+     #[test]
+     fn walks_32_bit_adapter_and_address_links_inside_buffer_only() {
+         let base: u32 = 0x12000000;
+@@ -224,10 +397,13 @@ mod tests {
+         row(&mut data, 1280, "172.20.10.2", "255.255.255.240");
+         assert_eq!(
+             adapters(&data, base).unwrap(),
+-            vec![
+-                address("192.168.43.1", "255.255.255.0"),
+-                address("172.20.10.2", "255.255.255.240")
+-            ]
++            (
++                vec![
++                    address("192.168.43.1", "255.255.255.0"),
++                    address("172.20.10.2", "255.255.255.240")
++                ],
++                "Ethernet"
++            )
+         );
+         for malformed in [base + 1068, base - 4, base + 1401, base + 1496, u32::MAX] {
+             data[1068..1072].copy_from_slice(&malformed.to_le_bytes());
+diff --git a/apps/files/src/network.rs b/apps/files/src/network.rs
+index 2e2b7dc..08e9db2 100644
+--- a/apps/files/src/network.rs
++++ b/apps/files/src/network.rs
+@@ -11,7 +11,7 @@ use alloc::{format, string::String, vec, vec::Vec};
+ use core::{
+     ffi::c_void,
+     mem::transmute,
+-    sync::atomic::{AtomicBool, Ordering},
++    sync::atomic::{AtomicBool, AtomicU32, Ordering},
+ };
+ use sensus_share::{Session, Zeroizing, MAX_FRAME};
+
+@@ -80,7 +80,7 @@ fn read_table(api: &Library) -> Rows {
+         code => Err(code),
+     }
+ }
+-fn read_adapters(api: &Library) -> Rows {
++fn read_adapters(api: &Library) -> Result<(Vec<Interface>, &'static str)> {
+     let get: extern "C" fn(*mut u8, *mut u32) -> u32 =
+         unsafe { transmute(api.get("GetAdaptersInfo\0")?) };
+     let mut buf = vec![0u8; 8192];
+@@ -91,8 +91,8 @@ fn read_adapters(api: &Library) -> Rows {
+         rc = get(buf.as_mut_ptr(), &mut size);
+     }
+     match rc {
+-        232 => Ok(Vec::new()), // ERROR_NO_DATA
+-        0 if size == 0 => Ok(Vec::new()),
++        232 => Ok((Vec::new(), "")), // ERROR_NO_DATA
++        0 if size == 0 => Ok((Vec::new(), "")),
+         0 => lan::adapters(buf.get(..size as usize).ok_or(13u32)?, buf.as_ptr() as u32),
+         code => Err(code),
+     }
+@@ -101,45 +101,124 @@ struct Discovery {
+     lan: Snapshot,
+     table: i32,
+     adapters: i32,
++    fallback: bool,
++    details: Vec<String>,
++    comparison_ip: Option<u32>,
+ }
+-fn discover() -> Result<Discovery> {
++fn discover(current: Option<&Winsock>) -> Result<Discovery> {
+     let api = Library::open("iphlpapi.dll\0")?;
+     let table = read_table(&api);
+-    let adapters = read_adapters(&api);
+-    // Only counts or API error codes go to diagnostics. Never record addresses.
++    let (adapters, kind) = match read_adapters(&api) {
++        Ok((rows, kind)) => (Ok(rows), kind),
++        Err(code) => (Err(code), ""),
++    };
++    // The disk log gets counts and error codes only.
+     let count = |rows: &Rows| match rows {
+         Ok(v) => v.len() as i32,
+         Err(e) => -((*e).min(i32::MAX as u32) as i32),
+     };
+-    let lan = Snapshot::collect(
+-        table.as_deref().unwrap_or_default(),
+-        adapters.as_deref().unwrap_or_default(),
+-    );
++    let t = table.as_deref().unwrap_or_default();
++    let a = adapters.as_deref().unwrap_or_default();
++    let mut lan = Snapshot::collect(t, a);
++    let mut details = Vec::new();
++    let mut fallback = false;
++    let mut comparison_ip = None;
++    if lan.choices.is_empty() {
++        // Do not start a service, contact peers or retry an access denial.
++        let query = if table == Err(5) || adapters == Err(5) {
++            None
++        } else {
++            Some(match current {
++                Some(ws) => ws.interfaces(),
++                None => Winsock::load().and_then(|ws| ws.interfaces()),
++            })
++        };
++        if let Some(Ok(rows)) = &query {
++            let mut all = a.to_vec();
++            all.extend_from_slice(rows);
++            lan = Snapshot::collect(t, &all);
++            fallback = !lan.choices.is_empty();
++        }
++        if lan.choices.is_empty() {
++            if lan.reason == "nonPrivate" {
++                let w = query
++                    .as_ref()
++                    .and_then(|r| r.as_ref().ok())
++                    .map(Vec::as_slice)
++                    .unwrap_or_default();
++                comparison_ip = lan::single_ip(&[t, a, w]);
++            }
++            if table.is_err() && adapters.is_err() && !matches!(query, Some(Ok(_))) {
++                lan.reason = "unavailable";
++            }
++            let detail = |rows: &Rows, kind: &str| match rows {
++                Ok(rows) if rows.is_empty() => "No addresses".into(),
++                Ok(rows) if kind.is_empty() => lan::labels(rows),
++                Ok(rows) => format!("{kind} · {}", lan::labels(rows)),
++                Err(127 | 10045 | 10022) => "Unavailable".into(),
++                Err(code) => format!("Error {code}"),
++            };
++            details.push(detail(&table, ""));
++            details.push(detail(&adapters, kind));
++            details.push(match &query {
++                Some(rows) => detail(rows, ""),
++                None => "Not queried".into(),
++            });
++        }
++    }
+     Ok(Discovery {
+         lan,
+         table: count(&table),
+         adapters: count(&adapters),
++        fallback,
++        details,
++        comparison_ip,
+     })
+ }
+
+ pub fn options() -> Json {
++    // Retain one unambiguous address only in process memory across manual
++    // checks. Never include a rejected IP in QML or logs. A successful scan,
++    // ambiguous result or failed query resets the previous observation.
++    static PREVIOUS: AtomicU32 = AtomicU32::new(0);
+     let mut j = Json::default();
+-    match discover() {
++    let result = discover(None);
++    let ip = result
++        .as_ref()
++        .ok()
++        .and_then(|r| r.comparison_ip)
++        .unwrap_or(0);
++    let previous = PREVIOUS.swap(ip, Ordering::Relaxed);
++    match result {
+         Ok(Discovery {
+             lan,
+             table,
+             adapters,
++            fallback,
++            details,
++            ..
+         }) => {
+             if lan.choices.is_empty() {
+-                let reason = if table < 0 && adapters < 0 {
+-                    "unavailable"
+-                } else {
+-                    lan.reason
+-                };
++                let reason = lan.reason;
+                 crate::log(&format!(
+                     "[files] no LAN IPv4: {reason} table {table} adapters {adapters}"
+                 ));
+-                j.raw(&format!("{{\"is\":\"network\",\"error\":{NO_ADDRESS},\"reason\":\"{reason}\",\"table\":{table},\"adapters\":{adapters}}}"));
++                j.raw(&format!("{{\"is\":\"network\",\"error\":{NO_ADDRESS},\"reason\":\"{reason}\",\"table\":{table},\"adapters\":{adapters},\"details\":["));
++                for (i, row) in details.iter().enumerate() {
++                    if i > 0 {
++                        j.raw(",");
++                    }
++                    j.text(&wide(row));
++                }
++                j.raw("]");
++                if ip != 0 && previous != 0 {
++                    j.raw(if ip == previous {
++                        ",\"comparison\":\"same\""
++                    } else {
++                        ",\"comparison\":\"changed\""
++                    });
++                }
++                j.raw("}");
+                 return j;
+             }
+             j.raw("{\"is\":\"network\",\"ips\":[");
+@@ -156,7 +235,11 @@ pub fn options() -> Json {
+                 }
+                 j.text(&wide(&item.range()));
+             }
+-            j.raw("]}");
++            j.raw(if fallback {
++                "],\"via\":\"winsock\"}"
++            } else {
++                "]}"
++            });
+         }
+         Err(code) => {
+             j.raw(&format!("{{\"is\":\"network\",\"error\":{code}}}"));
+@@ -228,7 +311,7 @@ impl Set {
+ }
+ macro_rules! winsock {
+     ($( $field:ident : $kind:ty ),+ $(,)?)=>{
+-        pub(super) struct Winsock{_lib:Library,$(pub(super) $field:$kind),+}
++        pub(super) struct Winsock{pub(super) lib:Library,$(pub(super) $field:$kind),+}
+         impl Winsock{
+             pub(super) fn load()->Result<Self>{
+                 let m=Library::open("WS2.dll\0")?;
+@@ -236,7 +319,7 @@ macro_rules! winsock {
+                 $(let $field:$kind=unsafe{transmute(m.get(concat!(stringify!($field),"\0"))?)};)+
+                 let mut buf=[0u32;256];let rc=init(0x202,buf.as_mut_ptr());
+                 if rc!=0{return Err(rc as u32)}
+-                Ok(Self{_lib:m,$($field),+})
++                Ok(Self{lib:m,$($field),+})
+             }
+         }
+     }
+@@ -265,6 +348,45 @@ impl Drop for Winsock {
+     }
+ }
+ impl Winsock {
++    // Optional local query. Use a temporary, unbound datagram socket.
++    // No bind, connect or send. Older CE builds can lack this ioctl.
++    fn interfaces(&self) -> Rows {
++        const GET_INTERFACE_LIST: u32 = 0x4004747f;
++        type Ioctl = extern "C" fn(
++            Socket,
++            u32,
++            *const c_void,
++            u32,
++            *mut u32,
++            u32,
++            *mut u32,
++            *mut c_void,
++            *mut c_void,
++        ) -> i32;
++        let ioctl: Ioctl = unsafe { transmute(self.lib.get("WSAIoctl\0")?) };
++        let s = (self.socket)(2, 2, 17);
++        if s == BAD {
++            return Err((self.WSAGetLastError)());
++        }
++        let socket = Owned(self, s);
++        let mut data = vec![0u32; 19 * 256];
++        let mut used = 0;
++        self.check(ioctl(
++            socket.1,
++            GET_INTERFACE_LIST,
++            core::ptr::null(),
++            0,
++            data.as_mut_ptr(),
++            (data.len() * 4) as u32,
++            &mut used,
++            core::ptr::null_mut(),
++            core::ptr::null_mut(),
++        ))?;
++        if used % 4 != 0 {
++            return Err(13);
++        }
++        lan::interfaces(data.get(..(used / 4) as usize).ok_or(13u32)?)
++    }
+     fn check(&self, n: i32) -> Result<usize> {
+         if n < 0 {
+             Err((self.WSAGetLastError)())
+@@ -355,7 +477,7 @@ impl Client<'_> {
+ }
+
+ pub fn run(d: Ce, ip: &[u16], pw: &str, line: &Line) -> Result<()> {
+-    let chosen = discover()?
++    let chosen = discover(None)?
+         .lan
+         .choices
+         .into_iter()
+@@ -395,7 +517,7 @@ pub fn run(d: Ce, ip: &[u16], pw: &str, line: &Line) -> Result<()> {
+             return Err(EXPIRED);
+         }
+         if t.wrapping_sub(checked) >= 5000 {
+-            if !discover().is_ok_and(|s| s.lan.choices.contains(&chosen)) {
++            if !discover(Some(&ws)).is_ok_and(|s| s.lan.choices.contains(&chosen)) {
+                 return Err(LOST);
+             }
+             checked = t
+diff --git a/apps/files/tests/network.py b/apps/files/tests/network.py
+index a0b01d1..55754f4 100644
+--- a/apps/files/tests/network.py
++++ b/apps/files/tests/network.py
+@@ -98,7 +98,7 @@ def check(root, net, addresses):
+         proc.wait(timeout=10)
+         smbclient.reset_connection_cache(connection_cache=cache,fail_on_error=False)
+
+-for mode, ips in [('unit', ['192.168.50.8', '10.20.30.40']),
++for mode, ips in [('unit', ['192.168.50.8', '10.20.30.40']), ('ws-lan', ['192.168.50.8']),
+                   ('phone-ap', ['172.20.10.2']), ('car-ap', ['192.168.43.1'])]:
+     with tempfile.TemporaryDirectory() as tmp:
+         check(Path(tmp), mode, ips)
+diff --git a/apps/files/tests/run.py b/apps/files/tests/run.py
+index 0e98863..894a3e9 100644
+--- a/apps/files/tests/run.py
++++ b/apps/files/tests/run.py
+@@ -40,7 +40,10 @@ SCENES = {
+     'net-thread': ('--fail thread --state 0.3,3 --signal 1,asked,network --exit-after 3', 0, ['"is":"network","path":"","error":8']),
+     'no-address': ('--net offline --state 0.3,3 --signal 1,asked,network --exit-after 3', 0, ['"is":"network","error":110002,"reason":"empty"']),
+     'no-mask': ('--net no-mask --state 0.3,3 --signal 1,asked,network --exit-after 3', 0, ['"reason":"mask","table":2,"adapters":1']),
+-    'no-lan': ('--net no-lan --state 0.3,3 --signal 1,asked,network --exit-after 3', 0, ['"reason":"nonPrivate","table":2,"adapters":1']),
++    'no-lan': ('--net no-lan --state 0.3,3 --signal 1,asked,network --exit-after 3', 0, ['"reason":"nonPrivate","table":2,"adapters":1', 'Shared space /24', 'Ethernet · Link-local /16', 'Unavailable']),
++    'other-ip': ('--net other-ip --state 0.3,3 --signal 1,asked,network --exit-after 3', 0, ['"reason":"nonPrivate","table":2,"adapters":1', 'Ethernet · Non-private /30', '"Non-private /30"']),
++    'ws-lan': ('--net ws-lan --state 0.3,3 --signal 1,asked,network --exit-after 3', 0, ['"ips":["192.168.50.8"]', '"via":"winsock"', '192.168.50.1 – 192.168.50.254']),
++    'ws-lost': ('--net ws-lost --share-loopback --state 0.3,3 --signal 1,asked,share|192.168.50.8 --exit-after 4', 0, ['local share: listening','"is":"share","end":true,"error":110005']),
+     'restricted': ('--net restricted --state 0.3,3 --signal 1,asked,network --exit-after 3', 0, ['"reason":"unavailable","table":-5,"adapters":-5']),
+     'phone-ap': ('--net phone-ap --state 0.3,3 --signal 1,asked,network --exit-after 3', 0, ['"ips":["172.20.10.2"]', '172.20.10.1 – 172.20.10.14']),
+     'car-ap': ('--net car-ap --state 0.3,3 --signal 1,asked,network --exit-after 3', 0, ['"ips":["192.168.43.1"]', '192.168.43.1 – 192.168.43.254']),
+@@ -72,7 +75,8 @@ def scene(name):
+     log = p.stdout + p.stderr
+     (out / name / 'log.txt').write_text(re.sub(r'"password":"[^"]+"', '"password":"[hidden]"', log))
+     bad = [ln for ln in log.splitlines() if re.search('PROBLEM|ERROR|NOT |panick', ln)] + [f'exit code {p.returncode}'] * (p.returncode != code)
+-    if name in ('no-address','no-random','no-sockets','no-mask','no-lan','restricted','phone-ap','car-ap') and ('"password"' in log or 'local share: listening' in log): bad.append('unexpected listener')
++    if name in ('no-address','no-random','no-sockets','no-mask','no-lan','restricted','phone-ap','car-ap','other-ip','ws-lan') and ('"password"' in log or 'local share: listening' in log): bad.append('unexpected listener')
++    if any(s in log for s in ['203.0.113.5','100.64.0.20','169.254.90.5']): bad.append('private diagnostic data')
+     if name == 'hidden-share' and log.count('local share: listening') != 1: bad.append('restarted without permission')
+     bad += [f'no {t!r} in the log' for t in want if t not in log]
+     if name in ('a9', 'a15') and ((root / 'UH10/a.txt').read_text() != 'secret-name' or (root / 'UH10/marked').exists() or (root / 'UH10/deep/b').read_bytes() != b'b' * 5000): bad.append('the copy differs')
+@@ -216,7 +220,16 @@ def page():
+         expect('no misleading Wi-Fi message', 'loopback' in panel.property('problem'), True)
+         expect('no IP or secret disclosed', panel.property('password'), '')
+         tile(); shot('share-discovery'); tap('refreshIp')
++        until('separate link', lambda: panel.property('mode') == 'error' and 'separate module' in panel.property('problem'))
++        expect('masked adapter', panel.property('diagnostics').toVariant()[1], ['Adapters  1','Ethernet · Non-private /30'])
++        expect('no listener', asks[-1], 'network')
++        shot('share-other-ip'); tap('refreshIp')
++        until('same unit IP', lambda: panel.property('comparison') == 'Same unit IP')
++        shot('share-same-ip'); tap('refreshIp')
++        until('different unit IP', lambda: panel.property('comparison') == 'Unit IP changed')
++        tap('refreshIp')
+         until('local addresses', lambda: panel.property('mode') == 'choose')
++        expect('reset comparison', panel.property('comparison'), '')
+         expect('only discovery before Start', asks[-1], 'network')
+         tap('nextIp')
+         expect('second IP', panel.property('selected'), '10.20.30.40')
+diff --git a/apps/files/tests/shots.py b/apps/files/tests/shots.py
+index e770251..38ae6cb 100644
+--- a/apps/files/tests/shots.py
++++ b/apps/files/tests/shots.py
+@@ -64,7 +64,7 @@ view.resize(768, 1024)
+ view.setSource(QUrl.fromLocalFile(str(pkg / 'qml/main.qml')))
+ page = view.rootObject()
+ page.setProperty('base', 'file://' + str(root))
+-unit = subprocess.Popen([str(SIM), str(pkg / 'files.exe'), '--id', '0xBA', '--root', str(root), '--live', 'asked', '--state', '0.3,3'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
++unit = subprocess.Popen([str(SIM), str(pkg / 'files.exe'), '--id', '0xBA', '--root', str(root), '--live', 'asked', '--net', 'renew', '--state', '0.3,3'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+ lines = []
+ threading.Thread(target=lambda: lines.extend(ln for ln in iter(unit.stdout.readline, '') if 'gets reply' in ln), daemon=True).start()
+ replies = []
+@@ -102,6 +102,13 @@ view.show()
+ until(lambda: replies)
+ shot('files-tile', 0); shot('files-places', 1)
+ sheet = page.findChild(object, 'shareSheet')
++for i in range(4):
++    sheet.begin()
++    until(lambda: sheet.property('mode') == 'error')
++    if i == 2:
++        assert sheet.property('comparison') == 'Same unit IP'
++        shot('files-network', 0)
++    sheet.reset()
+ sheet.begin()
+ until(lambda: sheet.property('mode') == 'choose')
+ shot('files-share', 1)
+diff --git a/sim/ihu-tile-sim.py b/sim/ihu-tile-sim.py
+index 8d933f5..642d688 100755
+--- a/sim/ihu-tile-sim.py
++++ b/sim/ihu-tile-sim.py
+@@ -381,6 +381,9 @@ class TileSim(S.Sim):
+         elif net == 'car-ap': rows = [('192.168.43.1', '255.255.255.0')]
+         elif net == 'no-mask': rows = [local, (lan[0], '0.0.0.0')]
+         elif net == 'no-lan': rows = [local, ('100.64.0.20', '255.255.255.0')]
++        elif net in ('other-ip', 'ws-lan', 'ws-lost') or (net == 'renew' and self.ip_queries in (2,3,4)):
++            self.unit_addr = '203.0.113.6' if self.ip_queries == 4 else '203.0.113.5'
++            rows = [local, (self.unit_addr, '255.255.255.252')]
+         elif net == 'restricted': return 5
+         else: rows = [local, lan, ('10.20.30.40', '255.255.255.0')]
+         data = struct.pack('<I', len(rows))
+@@ -397,6 +400,8 @@ class TileSim(S.Sim):
+         if net == 'renew' and self.ip_queries == 1: return 232
+         if net == 'car-ap': return 50     # Still usable via the IP table.
+         if net == 'phone-ap': ips = [('172.20.10.2', '255.255.255.240')]
++        elif net in ('other-ip', 'ws-lan', 'ws-lost') or (net == 'renew' and self.ip_queries in (2,3,4)):
++            ips = [(self.unit_addr, '255.255.255.252')]
+         elif net == 'no-lan': ips = [('169.254.90.5', '255.255.0.0')]
+         elif net == 'no-mask': ips = [('192.168.50.8', '')]
+         else: ips = [('192.168.50.8', '255.255.255.0')]
+@@ -409,6 +414,29 @@ class TileSim(S.Sim):
+         self.wr(p, bytes(data)); self.w32(n, len(data))
+         return 0
+
++    def n_WSAIoctl(self, s, op, inp, length, out, size, used, overlapped, cb, *_):
++        if (op != 0x4004747f or inp or length or cb or overlapped or not used
++                or self.socks[s].type != socket.SOCK_DGRAM or self.socks[s].getsockname()[1]):
++            self.problem('expected local interface query on an unbound UDP socket')
++            return self.fail(10022)
++        net = self.o.net
++        if net == 'restricted':
++            self.problem('interface query after access denial')
++            return self.fail(10013)
++        if net in ('no-mask','no-lan'): return self.fail(10045)
++        records = [(5,'127.0.0.1','255.0.0.0')]
++        if net in ('other-ip','ws-lan','ws-lost') or (net == 'renew' and self.ip_queries in (2,3,4)):
++            records.append((3,self.unit_addr,'255.255.255.252'))
++        if net == 'ws-lan' or (net == 'ws-lost' and not hasattr(self, 'local_ip')):
++            records.append((3,'192.168.50.8','255.255.255.0'))
++        data = bytearray(76 * len(records))
++        if size < len(data): return self.fail(10014)
++        for i,(flags,ip,mask) in enumerate(records):
++            struct.pack_into('<IH2x4s', data, i*76, flags, 2, socket.inet_aton(ip))
++            struct.pack_into('<H2x4s', data, i*76+52, 2, socket.inet_aton(mask))
++        self.wr(out, bytes(data)); self.w32(used, len(data))
++        return 0
++
+     def n_bind(self, s, a, n, *_):
+         ip = socket.inet_ntoa(self.rd(a + 4, 4))
+         if n != 16 or ip not in ['192.168.50.8', '10.20.30.40', '172.20.10.2', '192.168.43.1'] or self.rd(a + 2, 2) != struct.pack('>H', 445):
+@@ -453,8 +481,9 @@ class TileSim(S.Sim):
+         for a, ip in zip(at, ips): self.wr(a, socket.inet_aton(ip))
+         self.wr(p, struct.pack('<IIhhI', name, 0, 2, 4, p + 16) + struct.pack(f'<{len(at) + 1}I', *at, 0))
+         return p
+-    def n_socket(self, *_):
+-        s = socket.socket(); s.setblocking(False); self.parts = 0
++    def n_socket(self, family, kind, protocol, *_):
++        s = socket.socket(type=socket.SOCK_DGRAM if kind == 2 else socket.SOCK_STREAM)
++        s.setblocking(False); self.parts = 0
+         self.socks[s.fileno()] = s
+         return s.fileno()
+     def n_ioctlsocket(self, *_): return 0
+@@ -470,7 +499,7 @@ class TileSim(S.Sim):
+     def n_select(self, _, r, w, x, t, *_a):
+         sets = [[self.r32(p + 4 + 4 * i) for i in range(self.r32(p))] if p else [] for p in (r, w, x)]
+         got = self.away(lambda: select.select(*sets, self.r32(t) + self.r32(t + 4) / 1e6))
+-        if self.o.net in ('share-expiry', 'lost-ip') and hasattr(self, 'local_ip') and not getattr(self, 'jumped', False):
++        if self.o.net in ('share-expiry', 'lost-ip', 'ws-lost') and hasattr(self, 'local_ip') and not getattr(self, 'jumped', False):
+             self.jumped = True
+             self.o.uptime += 601 if self.o.net == 'share-expiry' else 6
+         for p, g in zip((r, w, x), got):
+@@ -1092,7 +1121,7 @@ def main():
+     ap.add_argument('--free', type=int, default=8000, metavar='MB', help='what every volume says is free')
+     ap.add_argument('--without', action='append', default=[], metavar='DLL', help='a DLL that cannot be loaded')
+     ap.add_argument('--share-loopback', action='store_true', help='map the Files test listener to an ephemeral 127.0.0.1 port')
+-    ap.add_argument('--net', choices=('unit', 'blocked', 'offline', 'share-expiry', 'lost-ip', 'phone-ap', 'car-ap', 'renew', 'no-mask', 'no-lan', 'restricted', 'wrong', 'silent', 'wide', 'names', 'half', 'slow', 'cut'), default='unit',
++    ap.add_argument('--net', choices=('unit', 'blocked', 'offline', 'share-expiry', 'lost-ip', 'phone-ap', 'car-ap', 'renew', 'no-mask', 'no-lan', 'other-ip', 'ws-lan', 'ws-lost', 'restricted', 'wrong', 'silent', 'wide', 'names', 'half', 'slow', 'cut'), default='unit',
+                     help='unit: connections pass once the app has asked as the unit wants it. blocked: never. offline: no names. wrong: another server answers. silent: nothing comes back. '
+                     'wide: a firewall rule for one program does not count. names: nor for the lookup. half: the first address is refused, the second is dead, until all programs may. slow: names take a minute. cut: the line breaks after the first part of the answer')
+     ap.add_argument('--fail', action='append', default=[], choices=('memory', 'disk', 'paint', 'signal', 'message', 'thread', 'random', 'full', 'move', 'list', 'slow'),
