@@ -19,17 +19,27 @@
     {
       "id": "0x000000BA",
       "name": "Files",
-      "version": "0.1.7-beta",
-      "versionCode": 8,
-      "summary": "Simulator only. Browse in Safari with a PIN, share a folder, use iPhone Files via SMB or copy to USB.",
+      "version": "0.1.8-beta",
+      "versionCode": 9,
+      "summary": "Simulator only. Install Sensus Studio themes from USB with a verified backup and restore. Use while parked.",
       "author": "AYastrebov, sakramentas",
-      "url": "packages/0x000000BA-0.1.7-beta.zip",
-      "size": 153590,
-      "sha256": "0f359e5fea545e7d922003bdb2ba59168d448a460cbfffbee185d512ce986ae0",
+      "url": "packages/0x000000BA-0.1.8-beta.zip",
+      "size": 173677,
+      "sha256": "48dd1c9b23341697892a6b2ac8239b7c70b0c41df158f2a864d9532fa8712ce6",
       "ihu": [
         "3.2"
       ],
       "versions": [
+        {
+          "version": "0.1.7-beta",
+          "versionCode": 8,
+          "url": "packages/0x000000BA-0.1.7-beta.zip",
+          "size": 153590,
+          "sha256": "0f359e5fea545e7d922003bdb2ba59168d448a460cbfffbee185d512ce986ae0",
+          "ihu": [
+            "3.2"
+          ]
+        },
         {
           "version": "0.1.6-beta",
           "versionCode": 7,

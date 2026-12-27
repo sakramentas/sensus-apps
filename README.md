@@ -21,20 +21,20 @@ Everything else was tested in a PC simulator only. With an IHU 3.0 or 3.1, read 
 |---|---|---|---|
 | Slint Showcase | 0.1.10-beta | 3.2 | [Source](https://github.com/AYastrebov/sensus-slint/tree/slint-showcase-0.1.10-beta/apps/slint-showcase), [GPL 3.0](LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/slint-showcase-0.1.10-beta/apps/slint-showcase/THIRD-PARTY.md) |
 | Stopwatch | 0.1.6-beta | 3.2 | [Source](https://github.com/AYastrebov/sensus-slint/tree/stopwatch-0.1.6-beta/apps/stopwatch-tile), [MIT](https://github.com/AYastrebov/sensus-slint/blob/stopwatch-0.1.6-beta/apps/stopwatch-tile/LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/stopwatch-0.1.6-beta/apps/stopwatch-tile/THIRD-PARTY.md) |
-| Files | 0.1.7-beta | 3.2 | [Tagged source](source/files-0.1.7-beta.bundle) · [Changes](source/files-0.1.7-beta.patch) · [MIT](https://github.com/AYastrebov/sensus-slint/blob/files-0.1.0-beta/apps/files/LICENSE) · [Third-party licences](source/files-0.1.7-beta-licences.md) |
+| Files | 0.1.8-beta | 3.2 | [Tagged source](source/files-0.1.8-beta.bundle) · [Changes](source/files-0.1.8-beta.patch) · [MIT](https://github.com/AYastrebov/sensus-slint/blob/files-0.1.0-beta/apps/files/LICENSE) · [Third-party licences](source/files-0.1.8-beta-licences.md) |
 | NES Player | 0.1.1-beta | 3.2 | [Source](https://github.com/AYastrebov/sensus-slint/tree/nes-0.1.1-beta/apps/nes), [GPL 2.0](https://github.com/AYastrebov/sensus-slint/blob/nes-0.1.1-beta/apps/nes/LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/nes-0.1.1-beta/apps/nes/THIRD-PARTY.md) |
 | DIM Test | 0.1.0-beta | 3.2, with the 12.3-inch driver display | [Source](https://github.com/AYastrebov/sensus-slint/tree/dim-test-0.1.0-beta/apps/dim-test), [MIT](https://github.com/AYastrebov/sensus-slint/blob/dim-test-0.1.0-beta/apps/dim-test/LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/dim-test-0.1.0-beta/apps/dim-test/THIRD-PARTY.md) |
 
 The Files update in this fork includes [its own source tag](#building-files). All other versions come from **[sensus-slint](https://github.com/AYastrebov/sensus-slint)**, under the tag with its number, also of those that Homebrew can go back to:
 Showcase [0.1.9](https://github.com/AYastrebov/sensus-slint/tree/slint-showcase-0.1.9-beta/apps/slint-showcase) and [0.1.8](https://github.com/AYastrebov/sensus-slint/tree/slint-showcase-0.1.8-beta/apps/slint-showcase),
 Stopwatch [0.1.5](https://github.com/AYastrebov/sensus-slint/tree/stopwatch-0.1.5-beta/apps/stopwatch-tile) and [0.1.4](https://github.com/AYastrebov/sensus-slint/tree/stopwatch-0.1.4-beta/apps/stopwatch-tile),
-Files [0.1.6](source/files-0.1.6-beta.bundle), [0.1.5](source/files-0.1.5-beta.bundle), [0.1.4](source/files-0.1.4-beta.bundle), [0.1.3](source/files-0.1.3-beta.bundle), [0.1.2](source/files-0.1.2-beta.bundle), [0.1.1](source/files-0.1.1-beta.bundle) and [0.1.0](https://github.com/AYastrebov/sensus-slint/tree/files-0.1.0-beta/apps/files),
+Files [0.1.7](source/files-0.1.7-beta.bundle), [0.1.6](source/files-0.1.6-beta.bundle), [0.1.5](source/files-0.1.5-beta.bundle), [0.1.4](source/files-0.1.4-beta.bundle), [0.1.3](source/files-0.1.3-beta.bundle), [0.1.2](source/files-0.1.2-beta.bundle), [0.1.1](source/files-0.1.1-beta.bundle) and [0.1.0](https://github.com/AYastrebov/sensus-slint/tree/files-0.1.0-beta/apps/files),
 NES Player [0.1.0](https://github.com/AYastrebov/sensus-slint/tree/nes-0.1.0-beta/apps/nes). That of Showcase 0.1.7 and Stopwatch 0.1.3 is
 [in this repository's history](https://github.com/AYastrebov/sensus-apps/tree/529146b/source).
 
 ## Install
 
-In Homebrew: **Repositories**, **Add repository**, type `sakramentas/sensus-apps`, **Add** and choose the `beta` branch for Files 0.1.7-beta. Then **Apps**, choose one, **Install**.
+In Homebrew: **Repositories**, **Add repository**, type `sakramentas/sensus-apps`, **Add** and choose the `files-themes` branch for Files 0.1.8-beta. Then **Apps**, choose one, **Install**.
 
 For an update: **Repositories**, the refresh arrow, then **Update** next to the app. When there is a `beta` branch, the **Branch** button under the repository switches to it: it has versions that
 nobody has tried in a car yet.
@@ -89,11 +89,30 @@ at the last time it saved.
 
 ## Files
 
-**0.1.7-beta · version code 8 · IHU 3.2 · simulator only.** The ARM package has been tested with a mobile-sized Chromium window and SMB clients on a PC. Physical IHU connectivity, wired CarPlay and Safari or Files on iOS still require a car test.
+**0.1.8-beta · version code 9 · IHU 3.2 · simulator only.** The ARM package has been tested with a mobile-sized Chromium window and SMB clients on a PC. Physical IHU connectivity, wired CarPlay and Safari or Files on iOS still require a car test.
+
+### Install or restore a theme
+
+Use Files **0.1.8-beta** on the `files-themes` branch. This feature has only run in the simulator and in desktop tests. A theme replaces complete resource files on the head unit. Keep a separate copy of the originals off the unit. **If startup fails, Files may be inaccessible.** Use only your own or trusted themes, verify legibility and leave warning graphics intact. The format checks integrity but does not authenticate the author.
+
+1. Export a `.sntheme` from Sensus Studio. Copy it to a writable USB stick with free space for an uncompressed backup. The internal volumes also need room for staged copies.
+2. While parked, open **USB stick** and tap the filename. Check the groups and file count and tap **Install theme**. Keep power stable and the stick inserted until Files reports the result.
+3. Files checks the current files, writes and verifies a numbered backup such as `Sensus-Backup-0001.sntheme` in the same USB folder, then prepares and checks the replacements. It preserves previous backups. To undo, open that backup and tap **Restore theme**. This makes another backup of the current files.
+4. If the current files differ from the expected base, restore the most recent matching backup before switching themes. After an interrupted installation, open a theme again and choose **Recover** if prompted. Recovery uses local records and can only run if Files still opens. Keep any `.sn-old` files and backups if recovery fails.
+
+| Review the theme | Find the backup |
+|---|---|
+| ![Install theme](images/files-theme-install.png) | ![USB backup](images/files-theme-backup.png) |
+
+The package contains fixed resource IDs. Files resolves them locally to `\SD2\APL\RES\image.iarc`, three navigation symbol files under `\SD2\APL\RES\Navi\DIM_TBT\IMAGE` and thirteen map graphics under `\SD\Navi\GMP`. Only included files are touched. Files checks sizes, layout fingerprints, SHA-256 digests, USB origin and free space. It also recognizes the specific FM trial variant for a factory-based theme. Shared folders have no installation command. This version does not install fonts, instrument firmware or layouts.
+
+### Manual file replacement
+
+The separate **Copy → Copy here → Replace** flow from `files-replace` remains available for single files. It does not create a theme backup. Keep your own copy first. [View the replacement prompt](images/files-replace.png).
 
 ### Browse on iPhone
 
-**0.1.7-beta** is visible under **Places → Share tree**. Use the unit while parked. Keep Files open, use your own phone and connect only on a network you trust. Neither HTTP nor SMB encrypts this traffic. Names and file contents can contain private data.
+**0.1.8-beta** is visible under **Places → Share tree**. Use the unit while parked. Keep Files open, use your own phone and connect only on a network you trust. Neither HTTP nor SMB encrypts this traffic. Names and file contents can contain private data.
 
 | On the unit | On the iPhone | Access |
 |---|---|---|
@@ -175,15 +194,16 @@ Each `subtree` record totals that folder's descendants. Read the last `summary` 
 
 ### Building Files
 
-The [Git bundle](source/files-0.1.7-beta.bundle) contains the `files-0.1.7-beta` tag, build inputs and simulator. [Review the patch](source/files-0.1.7-beta.patch) against [0.1.6-beta](source/files-0.1.6-beta.bundle). The previous package remains available in Homebrew.
+The [Git bundle](source/files-0.1.8-beta.bundle) contains the `files-0.1.8-beta` tag, build inputs and simulator. [Review the patch](source/files-0.1.8-beta.patch) against [0.1.7-beta](source/files-0.1.7-beta.bundle). The previous package remains available in Homebrew.
 
 On Linux with clang, lld, LLVM, make, zip, rustup, Python 3 and uv, run these commands from this repository. The simulator needs a graphical session or Xvfb.
 
 ```sh
-git clone -b files-0.1.7-beta source/files-0.1.7-beta.bundle files-build
+git clone -b files-0.1.8-beta source/files-0.1.8-beta.bundle files-build
 cd files-build
 make -C OpenIHU/sdk libs
 make -C apps/files test
+make -C apps/files test-themes
 make -C apps/files test-share
 make -C apps/files dist
 ```
