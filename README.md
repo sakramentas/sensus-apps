@@ -21,20 +21,20 @@ Everything else was tested in a PC simulator only. With an IHU 3.0 or 3.1, read 
 |---|---|---|---|
 | Slint Showcase | 0.1.10-beta | 3.2 | [Source](https://github.com/AYastrebov/sensus-slint/tree/slint-showcase-0.1.10-beta/apps/slint-showcase), [GPL 3.0](LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/slint-showcase-0.1.10-beta/apps/slint-showcase/THIRD-PARTY.md) |
 | Stopwatch | 0.1.6-beta | 3.2 | [Source](https://github.com/AYastrebov/sensus-slint/tree/stopwatch-0.1.6-beta/apps/stopwatch-tile), [MIT](https://github.com/AYastrebov/sensus-slint/blob/stopwatch-0.1.6-beta/apps/stopwatch-tile/LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/stopwatch-0.1.6-beta/apps/stopwatch-tile/THIRD-PARTY.md) |
-| Files | 0.1.6-beta | 3.2 | [Tagged source](source/files-0.1.6-beta.bundle) · [Changes](source/files-0.1.6-beta.patch) · [MIT](https://github.com/AYastrebov/sensus-slint/blob/files-0.1.0-beta/apps/files/LICENSE) · [Third-party licences](source/files-0.1.6-beta-licences.md) |
+| Files | 0.1.7-beta | 3.2 | [Tagged source](source/files-0.1.7-beta.bundle) · [Changes](source/files-0.1.7-beta.patch) · [MIT](https://github.com/AYastrebov/sensus-slint/blob/files-0.1.0-beta/apps/files/LICENSE) · [Third-party licences](source/files-0.1.7-beta-licences.md) |
 | NES Player | 0.1.1-beta | 3.2 | [Source](https://github.com/AYastrebov/sensus-slint/tree/nes-0.1.1-beta/apps/nes), [GPL 2.0](https://github.com/AYastrebov/sensus-slint/blob/nes-0.1.1-beta/apps/nes/LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/nes-0.1.1-beta/apps/nes/THIRD-PARTY.md) |
 | DIM Test | 0.1.0-beta | 3.2, with the 12.3-inch driver display | [Source](https://github.com/AYastrebov/sensus-slint/tree/dim-test-0.1.0-beta/apps/dim-test), [MIT](https://github.com/AYastrebov/sensus-slint/blob/dim-test-0.1.0-beta/apps/dim-test/LICENSE), with [other people's parts](https://github.com/AYastrebov/sensus-slint/blob/dim-test-0.1.0-beta/apps/dim-test/THIRD-PARTY.md) |
 
 The Files update in this fork includes [its own source tag](#building-files). All other versions come from **[sensus-slint](https://github.com/AYastrebov/sensus-slint)**, under the tag with its number, also of those that Homebrew can go back to:
 Showcase [0.1.9](https://github.com/AYastrebov/sensus-slint/tree/slint-showcase-0.1.9-beta/apps/slint-showcase) and [0.1.8](https://github.com/AYastrebov/sensus-slint/tree/slint-showcase-0.1.8-beta/apps/slint-showcase),
 Stopwatch [0.1.5](https://github.com/AYastrebov/sensus-slint/tree/stopwatch-0.1.5-beta/apps/stopwatch-tile) and [0.1.4](https://github.com/AYastrebov/sensus-slint/tree/stopwatch-0.1.4-beta/apps/stopwatch-tile),
-Files [0.1.5](source/files-0.1.5-beta.bundle), [0.1.4](source/files-0.1.4-beta.bundle), [0.1.3](source/files-0.1.3-beta.bundle), [0.1.2](source/files-0.1.2-beta.bundle), [0.1.1](source/files-0.1.1-beta.bundle) and [0.1.0](https://github.com/AYastrebov/sensus-slint/tree/files-0.1.0-beta/apps/files),
+Files [0.1.6](source/files-0.1.6-beta.bundle), [0.1.5](source/files-0.1.5-beta.bundle), [0.1.4](source/files-0.1.4-beta.bundle), [0.1.3](source/files-0.1.3-beta.bundle), [0.1.2](source/files-0.1.2-beta.bundle), [0.1.1](source/files-0.1.1-beta.bundle) and [0.1.0](https://github.com/AYastrebov/sensus-slint/tree/files-0.1.0-beta/apps/files),
 NES Player [0.1.0](https://github.com/AYastrebov/sensus-slint/tree/nes-0.1.0-beta/apps/nes). That of Showcase 0.1.7 and Stopwatch 0.1.3 is
 [in this repository's history](https://github.com/AYastrebov/sensus-apps/tree/529146b/source).
 
 ## Install
 
-In Homebrew: **Repositories**, **Add repository**, type `sakramentas/sensus-apps`, **Add** and choose the `beta` branch for Files 0.1.5-beta. Then **Apps**, choose one, **Install**.
+In Homebrew: **Repositories**, **Add repository**, type `sakramentas/sensus-apps`, **Add** and choose the `beta` branch for Files 0.1.7-beta. Then **Apps**, choose one, **Install**.
 
 For an update: **Repositories**, the refresh arrow, then **Update** next to the app. When there is a `beta` branch, the **Branch** button under the repository switches to it: it has versions that
 nobody has tried in a car yet.
@@ -89,56 +89,66 @@ at the last time it saved.
 
 ## Files
 
-**0.1.6-beta · IHU 3.2 · simulator only.** Use while parked. Tested with SMB clients on a PC. Connectivity on a physical IHU and compatibility with iPhone Files still need confirmation.
+**0.1.7-beta · version code 8 · IHU 3.2 · simulator only.** The ARM package has been tested with a mobile-sized Chromium window and SMB clients on a PC. Physical IHU connectivity, wired CarPlay and Safari or Files on iOS still require a car test.
 
-### Browse the tree on iPhone
+### Browse on iPhone
 
-For Wi-Fi, connect the parked car and the iPhone to the same trusted network. If the unit only shows **Test range**, see the USB test below. The phone must be able to reach the selected address on TCP port 445. This is a direct connection to the unit. No USB export, computer, cloud account or additional iPhone app is needed.
+**0.1.7-beta** is visible under **Places → Share tree**. Use the unit while parked. Keep Files open, use your own phone and connect only on a network you trust. Neither HTTP nor SMB encrypts this traffic. Names and file contents can contain private data.
 
-1. In **Files** on the unit, open **Places → Share tree**. Compare **IP range** with the IPv4 address under **Settings → Wi-Fi → ⓘ** on your iPhone. Use **Next IP** to pick a matching range, then **Start**. After changing networks tap **Refresh**.
-2. Leave Files visible. On iPhone, open **Files → Browse → … → Connect to Server** and enter the address shown on the unit, including `smb://` and `/Sensus`. If the phone shows a list of shares, choose **Sensus**.
-3. Choose **Registered User**. Enter `files` and the temporary password on the car display. Use only this password. Each start generates a new one.
-4. Open folders to see their contents. Refresh or reopen a folder after changes. Tap **Stop sharing** on the unit to disconnect.
+| On the unit | On the iPhone | Access |
+|---|---|---|
+| **Places → Share tree → Safari** | Safari | Browse the unit's tree, names, sizes and dates |
+| Open a folder on the unit, then **Safari** | Safari | Browse and download files from this folder and its subfolders |
+| **My files → Safari** and turn **Inbox on** | Safari | Also send new files to **My files → Inbox** |
+| **Places → Share tree → Files (SMB)** | Files → Browse → … → Connect to Server | Browse the unit's tree, names, sizes and dates |
 
-| Choose an address | Connect from Files |
+| Choose a service | Confirm a folder | Enter the address and PIN |
+|---|---|---|
+| ![Share tree](images/files-share-menu.png) | ![Folder and IP range](images/files-web-folder.png) | ![Safari sign-in with simulated values](images/files-web.png) |
+
+#### Safari
+
+1. Choose a row above. On a trusted LAN check that the phone's IPv4 address is in **IP range**. Use **Next IP** to change adapters and **Refresh** to recheck. If there is no LAN address, see the cable instructions below.
+2. Check the folder shown under **Share**. Sharing a folder enables downloads of readable files including hidden files. At **My files**, uploads are optional and off by default. Tap **Start**.
+3. Enter the exact address displayed on the unit in Safari, including **http://** and **:8080**. Use the eight-digit PIN shown in Files. The examples above are simulated. Keep your PIN private.
+4. The browser page is in Portuguese. Open a folder, tap a file to download it or use **Filtrar esta página** to filter the current page. Pages contain up to 60 entries. **Enviar para My files › Inbox** appears only if you enabled it on the unit. Choose a file and tap **Enviar**.
+5. Wait for transfers to finish. Tap **Stop sharing** on the unit. The session expires after 15 minutes including transfers. Start a fresh session for a new PIN if you close the browser or lose the cookie.
+
+A PIN pairs one browser session. The temporary cookie is required for every file request. The unit accepts no remote deletes, renames or replacements. The Inbox accepts up to 64 new files and 512 MiB in total per session, subject to available space and the unit's 200 MiB reserve. Started uploads count against these limits. Failed transfers are discarded. Power loss can leave an unfinished .ihupart file. Keep the original until you have checked the copy.
+
+#### iPhone Files (SMB)
+
+Choose **Files (SMB)**, check the IP range and tap **Start**. On iPhone, choose **Connect to Server** and enter the displayed address including **smb://** and **/Sensus**. Use **Registered User**, username **files** and the temporary password shown on the unit. The SMB2 server signs messages and only serves metadata. It runs for up to ten minutes on a LAN or two minutes in the USB test.
+
+| Choose an address | Sign in to SMB |
 |---|---|
-| ![Select a local IP](images/files-share.png) | ![Sample connection screen with mock credentials](images/files-connect.png) |
-
-The screenshots use simulated addresses and example credentials. Use the values on your own display.
-
-**What the phone can see.** The server lists names, sizes and dates on demand. It excludes USB mounts, reparse points and names outside the supported CE path format. The client can hide some entries, including dot files. Opening, previewing or downloading file contents is disabled. For the actual bytes, use **Copy to USB** on the unit. The share cannot create, modify or remove anything.
-
-**Privacy.** File names may reveal sensitive information. SMB 2.0.2/2.1 signs messages but does not encrypt this traffic. Use a network you control. Sharing is off at launch. Files binds to one address chosen for the session. The first authenticated phone's IP is retained for the session. Sessions last up to ten minutes on a LAN or two minutes in the USB test. Five unsuccessful sign-ins, loss of the address or leaving Files ends the session. The app makes no outgoing connections and changes no firewall or system share settings.
-
-**Network check.** A site can load on the car while the app sees only the internal link to another module. When the two Windows IP Helper queries offer no usable address, Files tries a local Winsock interface query if supported and permitted. **Winsock IP** is a candidate from that query. Confirm the phone is in the displayed **IP range** before starting. Never use the car's address from the router in place of the address shown by Files.
-
-If you see **110002**, compare the [three diagnostic rows](images/files-network.png) on home Wi-Fi and on a hotspot. After switching networks, reopen **Share tree** or tap **Retry**. **Same unit IP** and **Unit IP changed** compare consecutive failed checks in the same app process when each reports one unambiguous non-private unit address. A link-local address appearing or disappearing alongside it is ignored for this comparison. A matching address across different networks is consistent with a separate network module. It cannot identify the Wi-Fi network.
-
-The example uses simulated addresses. The numbers next to **IPv4 table** and **Adapters** count address entries, which may overlap. Windows supplies the adapter type. **Ethernet** alone does not identify the car's upstream connection. Files never shares on **Shared space**, **Test range** or **Non-private**. **Link-local** is excluded from the LAN picker. The number after the slash is the subnet prefix length. **Unavailable** means the optional query could not be used. When the car provides the hotspot, look for the phone under connected devices. Both hotspot directions require a local path to the head unit.
-
-**Experimental USB test for a wired iPhone**
-
-Use this test while parked if the unit has just one **Ethernet · Test range /16** address apart from loopback. A new interface can appear with wired CarPlay. Files cannot verify the attached device or whether iOS will allow a connection over this link.
-
-1. Unplug the phone and any wireless CarPlay adapter. Go to **Places → Share tree** or tap **Retry**. Look for the [USB instructions](images/files-usb-check.png).
-2. Connect your own iPhone directly to the CarPlay USB port, start CarPlay, return to Files and tap **Retry**. If Files stayed running, reopening **Share tree** also works.
-3. If [USB test](images/files-usb-link.png) appears, tap it and confirm **Start USB** within two minutes of step 1. If the check expires, unplug and repeat step 1.
-4. Keep Files visible and the cable connected. Follow steps 2 and 3 of the iPhone sign-in instructions above. Use the exact server address on screen. This test only shares names, sizes and dates.
-
-The three Windows queries must agree on the original Ethernet address and a single newly added link-local adapter. The original address is never used to serve files. The additional link is checked again before starting and every second during the session. The connection ends if the observed addresses or masks change.
-
-| Screen | What happened |
-|---|---|
-| Sharing is off (110002) | Files could not find a usable private IPv4 address. It has not tried port 445 yet. Check the masked rows and tap **Retry** after connecting. |
-| 110007 | The extra link could not be confirmed or the two-minute check expired. Disconnect the phone and repeat the check. |
-| 10013 or 10048 | The unit denied access to port 445 or the port was busy, respectively. |
-| Ready to connect | The local port opened. If it stays here, check the IP range and whether the network allows devices to communicate. |
-| Client detected | A local TCP connection reached Files. Sign-in has yet to complete. |
-| Connected | A signed SMB session is active. |
-
-Retry and Refresh only check addresses. Neither starts sharing. For support, report the stage, the reason and the masked rows on the error screen. Keep passwords, addresses and personal information out of screenshots.
+| ![Select a local IP](images/files-share.png) | ![Example connection](images/files-connect.png) |
 
 [Apple's instructions for connecting to a file server](https://support.apple.com/guide/iphone/iphe9aff429a/ios)
+
+#### When the unit sees only an internal link
+
+A website may work on the unit even when the car's connectivity module handles the household Wi-Fi address. **Test range** alone does not provide a phone-facing IP. Changing protocols cannot make that address reachable. Files never starts a listener on that internal link or changes firewall rules. Both hotspot directions require a reachable address on the unit.
+
+**Experimental wired CarPlay**
+
+1. Connect your own iPhone directly to the CarPlay USB port. If Files recognizes a separate USB network adapter it can immediately offer **USB test**. Otherwise unplug the phone and any wireless adapter and tap **Retry**. Look for [the cable prompt](images/files-usb-check.png).
+2. When prompted, reconnect the iPhone directly, start CarPlay and return to Files. Tap **Retry** within two minutes. An extra link must appear alongside the same internal address.
+3. Tap [USB test](images/files-usb-link.png), check the requested access and confirm **Start USB**. Keep the cable connected. Use the displayed Safari or SMB address and credentials. iOS may limit access on this link. Files cannot verify the attached device.
+
+Files starts no server until you confirm. It checks the selected link again before binding and throughout sharing. Only one service runs at a time. The first successful sign-in locks access to that peer address. Leaving the app, losing the link or failing five sign-ins stops the server. USB drives, reparse points and unsupported names are excluded. A network share never starts automatically on return to the app.
+
+| Screen | What it means |
+|---|---|
+| [Sharing is off](images/files-network.png) (110002) | No usable LAN address. The app has not tried to open a port yet. **Same unit IP** compares consecutive checks of the unit's non-private address. |
+| 110007 or 110008 | The cable check changed or expired, or the folder cannot be shared, respectively. |
+| 10013 or 10048 | The selected port was denied or busy. Safari uses TCP 8080 and SMB uses TCP 445. |
+| TCP 0 · HTTP 0 | The listener is open. No accepted client connection yet. Check the phone's route to this address. |
+| TCP above zero · HTTP 0 | A connection arrived without a valid HTTP request. Check the exact address including http://. |
+| Enter PIN in Safari | An HTTP request reached the server. Sign in on the phone. |
+| [Safari paired](images/files-web-paired.png) or Connected | The browser paired or a signed SMB session is active. |
+
+For support, send the version, stage and counters. Hide the address, PIN, password and personal file names.
 
 ### USB shortcuts
 
@@ -148,7 +158,7 @@ Retry and Refresh only check addresses. Neither starts sharing. For support, rep
 
 - In **Places**, tap **Copy root** to copy the accessible file tree, including hidden files, mounted internal volumes and empty folders. Check the stick and tap **Copy here**. The new folder is called `Files-root`. [See the confirmation](images/files-root.png).
 - To choose just a few volumes, tap the circles on the right in **Places** and press **Copy to USB**. Selecting **Apps** includes **My files**, so only the last of these two selections stays checked.
-- Open a folder and press **Folder to USB** to copy that folder and everything below it. For individual items use the circles on the left, then **Copy to USB**. After the first selection, **All** selects the level. **Shown** selects only the displayed rows when a list exceeds 5,000 entries. **Folder to USB** and **Copy root** have no row limit.
+- Open a folder and press **Folder to USB** (**To USB** in the compact My files view) to copy that folder and everything below it. For individual items use the circles on the left, then **Copy to USB**. After the first selection, **All** selects the level. **Shown** selects only the displayed rows when a list exceeds 5,000 entries. **Folder to USB** and **Copy root** have no row limit.
 - For an inventory without file contents, tap **Tree to USB**. It saves `Files-tree.jsonl` at the top of the stick. You can also use **Copy to USB** from a file preview.
 
 Use a private stick and keep the car parked. A root copy may include personal data and take a long time. With several sticks, tap **Next USB** to choose one. The shortcuts keep the originals and number duplicate names. They do not copy USB mounts, device namespaces or reparse points. The app counts skipped entries such as inaccessible files, paths too long for the destination and files that change size during the read. The unit stays live during the copy.
@@ -165,12 +175,12 @@ Each `subtree` record totals that folder's descendants. Read the last `summary` 
 
 ### Building Files
 
-The [Git bundle](source/files-0.1.6-beta.bundle) contains the `files-0.1.6-beta` tag, build inputs and simulator. [Review the patch](source/files-0.1.6-beta.patch) against [0.1.5-beta](source/files-0.1.5-beta.bundle). The previous package remains available in Homebrew.
+The [Git bundle](source/files-0.1.7-beta.bundle) contains the `files-0.1.7-beta` tag, build inputs and simulator. [Review the patch](source/files-0.1.7-beta.patch) against [0.1.6-beta](source/files-0.1.6-beta.bundle). The previous package remains available in Homebrew.
 
 On Linux with clang, lld, LLVM, make, zip, rustup, Python 3 and uv, run these commands from this repository. The simulator needs a graphical session or Xvfb.
 
 ```sh
-git clone -b files-0.1.6-beta source/files-0.1.6-beta.bundle files-build
+git clone -b files-0.1.7-beta source/files-0.1.7-beta.bundle files-build
 cd files-build
 make -C OpenIHU/sdk libs
 make -C apps/files test

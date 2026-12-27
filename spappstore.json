@@ -19,17 +19,27 @@
     {
       "id": "0x000000BA",
       "name": "Files",
-      "version": "0.1.6-beta",
-      "versionCode": 7,
-      "summary": "Simulator only. Try a direct iPhone link, browse the tree over SMB or copy files and folders to USB.",
+      "version": "0.1.7-beta",
+      "versionCode": 8,
+      "summary": "Simulator only. Browse in Safari with a PIN, share a folder, use iPhone Files via SMB or copy to USB.",
       "author": "AYastrebov, sakramentas",
-      "url": "packages/0x000000BA-0.1.6-beta.zip",
-      "size": 127855,
-      "sha256": "a791ea22d853dfca1a842852b5aeaca56f1688b2b2d80000198bb4208be5f579",
+      "url": "packages/0x000000BA-0.1.7-beta.zip",
+      "size": 153590,
+      "sha256": "0f359e5fea545e7d922003bdb2ba59168d448a460cbfffbee185d512ce986ae0",
       "ihu": [
         "3.2"
       ],
       "versions": [
+        {
+          "version": "0.1.6-beta",
+          "versionCode": 7,
+          "url": "packages/0x000000BA-0.1.6-beta.zip",
+          "size": 127855,
+          "sha256": "a791ea22d853dfca1a842852b5aeaca56f1688b2b2d80000198bb4208be5f579",
+          "ihu": [
+            "3.2"
+          ]
+        },
         {
           "version": "0.1.5-beta",
           "versionCode": 6,

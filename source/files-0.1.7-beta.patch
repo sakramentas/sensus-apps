@@ -1,0 +1,2505 @@
+diff --git a/apps/files/Cargo.lock b/apps/files/Cargo.lock
+index c9db2fd..7d8a1ff 100644
+--- a/apps/files/Cargo.lock
++++ b/apps/files/Cargo.lock
+@@ -49,7 +49,7 @@ dependencies = [
+
+ [[package]]
+ name = "files"
+-version = "0.1.6"
++version = "0.1.7"
+ dependencies = [
+  "sensus-share",
+ ]
+diff --git a/apps/files/Cargo.toml b/apps/files/Cargo.toml
+index 8d149bb..07cbbc1 100644
+--- a/apps/files/Cargo.toml
++++ b/apps/files/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "files"
+-version = "0.1.6"
++version = "0.1.7"
+ edition = "2021"
+ license = "MIT"
+ publish = false
+diff --git a/apps/files/Makefile b/apps/files/Makefile
+index 46f0bb8..2bf46ce 100644
+--- a/apps/files/Makefile
++++ b/apps/files/Makefile
+@@ -36,7 +36,7 @@ build/entry.o: $(IHU_SDK)/crt/entry.s | build
+ build: ; mkdir -p build
+ $(QT)/libihu_qt.a: $(SHARED)/qt.imports | build
+ 	python3 $(IHU_SDK)/tools/ihu-cxximports.py $< --lib $(QT) --tmp build/imports
+-$(RUST): rustflags.py $(wildcard src/*.rs share/src/*.rs) share/Cargo.toml ../slint-showcase/src/unit.rs Cargo.toml Cargo.lock armv7-ihu-ce7.json .cargo/config.toml
++$(RUST): rustflags.py $(wildcard src/*.rs src/*.html src/*.js share/src/*.rs) share/Cargo.toml ../slint-showcase/src/unit.rs Cargo.toml Cargo.lock armv7-ihu-ce7.json .cargo/config.toml
+ 	CARGO_ENCODED_RUSTFLAGS="$$(python3 rustflags.py)" cargo build --release --locked
+ $(EXE): $(OBJ) $(RUST) $(QT)/libihu_qt.a
+ 	$(LD) /machine:arm /filealign:0x1000 /subsystem:windows /entry:ihu_arm_entry /nodefaultlib /base:0x10000 /Brepro /map:build/files.map \
+@@ -53,6 +53,7 @@ test-share: pkg
+ 	cd .. && RUSTUP_TOOLCHAIN=$$(cd files && rustup show active-toolchain | cut -d' ' -f1) cargo build --locked --manifest-path files/Cargo.toml -p sensus-share --example fixture
+ 	uv run --no-project --with smbprotocol==1.18.0 --with pysmb==1.2.15 tests/protocol.py target/debug/examples/fixture
+ 	uv run --no-project --with smbprotocol==1.18.0 tests/network.py
++	python3 tests/web.py
+ # pictures for the README: copy them to images/ at the root
+ shots: pkg
+ 	uv run --no-project --python 3.13 --with PySide6-Essentials tests/shots.py $(PKG) build/shots
+diff --git a/apps/files/README.md b/apps/files/README.md
+index 0a3fc49..1e4f249 100644
+--- a/apps/files/README.md
++++ b/apps/files/README.md
+@@ -1,6 +1,6 @@
+ # Files
+
+-A file manager for Volvo Sensus head units (IHU). **0.1.6-beta · IHU 3.2 · simulator only.**
++A file manager for Volvo Sensus head units (IHU). **0.1.7-beta · IHU 3.2 · simulator only.**
+
+ > [!CAUTION]
+ > Unofficial software can permanently damage a head unit. You use this at your own risk, and only while parked.
+@@ -16,60 +16,72 @@ All from the PC simulator, with made-up files.
+ - Copies from anywhere to a USB stick or to **My files**, a folder of its own on the unit's hard disk.
+ - Moves, deletes and makes folders **only on USB sticks and in My files**. Everything else is view only: `src/files.rs` refuses it, whatever the page asks.
+
+-## Browse the tree on iPhone
++## Browse on iPhone
+
+-For Wi-Fi, connect the parked car and the iPhone to the same trusted network. If the unit only shows **Test range**, see the USB test below. The phone must be able to reach the selected address on TCP port 445. This is a direct connection to the unit. No USB export, computer, cloud account or additional iPhone app is needed.
++**0.1.7-beta** is visible under **Places → Share tree**. Use the unit while parked. Keep Files open, use your own phone and connect only on a network you trust. Neither HTTP nor SMB encrypts this traffic. Names and file contents can contain private data.
+
+-1. In **Files** on the unit, open **Places → Share tree**. Compare **IP range** with the IPv4 address under **Settings → Wi-Fi → ⓘ** on your iPhone. Use **Next IP** to pick a matching range, then **Start**. After changing networks tap **Refresh**.
+-2. Leave Files visible. On iPhone, open **Files → Browse → … → Connect to Server** and enter the address shown on the unit, including `smb://` and `/Sensus`. If the phone shows a list of shares, choose **Sensus**.
+-3. Choose **Registered User**. Enter `files` and the temporary password on the car display. Use only this password. Each start generates a new one.
+-4. Open folders to see their contents. Refresh or reopen a folder after changes. Tap **Stop sharing** on the unit to disconnect.
++| On the unit | On the iPhone | Access |
++|---|---|---|
++| **Places → Share tree → Safari** | Safari | Browse the unit's tree, names, sizes and dates |
++| Open a folder on the unit, then **Safari** | Safari | Browse and download files from this folder and its subfolders |
++| **My files → Safari** and turn **Inbox on** | Safari | Also send new files to **My files → Inbox** |
++| **Places → Share tree → Files (SMB)** | Files → Browse → … → Connect to Server | Browse the unit's tree, names, sizes and dates |
+
+-| Choose an address | Connect from Files |
+-|---|---|
+-| ![Select a local IP](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-share.png) | ![Sample connection screen with mock credentials](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-connect.png) |
++| Choose a service | Confirm a folder | Enter the address and PIN |
++|---|---|---|
++| ![Share tree](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-share-menu.png) | ![Folder and IP range](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-web-folder.png) | ![Safari sign-in with simulated values](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-web.png) |
++
++### Safari
++
++1. Choose a row above. On a trusted LAN check that the phone's IPv4 address is in **IP range**. Use **Next IP** to change adapters and **Refresh** to recheck. If there is no LAN address, see the cable instructions below.
++2. Check the folder shown under **Share**. Sharing a folder enables downloads of readable files including hidden files. At **My files**, uploads are optional and off by default. Tap **Start**.
++3. Enter the exact address displayed on the unit in Safari, including **http://** and **:8080**. Use the eight-digit PIN shown in Files. The examples above are simulated. Keep your PIN private.
++4. The browser page is in Portuguese. Open a folder, tap a file to download it or use **Filtrar esta página** to filter the current page. Pages contain up to 60 entries. **Enviar para My files › Inbox** appears only if you enabled it on the unit. Choose a file and tap **Enviar**.
++5. Wait for transfers to finish. Tap **Stop sharing** on the unit. The session expires after 15 minutes including transfers. Start a fresh session for a new PIN if you close the browser or lose the cookie.
+
+-The screenshots use simulated addresses and example credentials. Use the values on your own display.
++A PIN pairs one browser session. The temporary cookie is required for every file request. The unit accepts no remote deletes, renames or replacements. The Inbox accepts up to 64 new files and 512 MiB in total per session, subject to available space and the unit's 200 MiB reserve. Started uploads count against these limits. Failed transfers are discarded. Power loss can leave an unfinished .ihupart file. Keep the original until you have checked the copy.
+
+-**What the phone can see.** The server lists names, sizes and dates on demand. It excludes USB mounts, reparse points and names outside the supported CE path format. The client can hide some entries, including dot files. Opening, previewing or downloading file contents is disabled. For the actual bytes, use **Copy to USB** on the unit. The share cannot create, modify or remove anything.
++### iPhone Files (SMB)
+
+-**Privacy.** File names may reveal sensitive information. SMB 2.0.2/2.1 signs messages but does not encrypt this traffic. Use a network you control. Sharing is off at launch. Files binds to one address chosen for the session. The first authenticated phone's IP is retained for the session. Sessions last up to ten minutes on a LAN or two minutes in the USB test. Five unsuccessful sign-ins, loss of the address or leaving Files ends the session. The app makes no outgoing connections and changes no firewall or system share settings.
++Choose **Files (SMB)**, check the IP range and tap **Start**. On iPhone, choose **Connect to Server** and enter the displayed address including **smb://** and **/Sensus**. Use **Registered User**, username **files** and the temporary password shown on the unit. The SMB2 server signs messages and only serves metadata. It runs for up to ten minutes on a LAN or two minutes in the USB test.
+
+-**Network check.** A site can load on the car while the app sees only the internal link to another module. When the two Windows IP Helper queries offer no usable address, Files tries a local Winsock interface query if supported and permitted. **Winsock IP** is a candidate from that query. Confirm the phone is in the displayed **IP range** before starting. Never use the car's address from the router in place of the address shown by Files.
++| Choose an address | Sign in to SMB |
++|---|---|
++| ![Select a local IP](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-share.png) | ![Example connection](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-connect.png) |
+
+-If you see **110002**, compare the [three diagnostic rows](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-network.png) on home Wi-Fi and on a hotspot. After switching networks, reopen **Share tree** or tap **Retry**. **Same unit IP** and **Unit IP changed** compare consecutive failed checks in the same app process when each reports one unambiguous non-private unit address. A link-local address appearing or disappearing alongside it is ignored for this comparison. A matching address across different networks is consistent with a separate network module. It cannot identify the Wi-Fi network.
++[Apple's instructions for connecting to a file server](https://support.apple.com/guide/iphone/iphe9aff429a/ios)
+
+-The example uses simulated addresses. The numbers next to **IPv4 table** and **Adapters** count address entries, which may overlap. Windows supplies the adapter type. **Ethernet** alone does not identify the car's upstream connection. Files never shares on **Shared space**, **Test range** or **Non-private**. **Link-local** is excluded from the LAN picker. The number after the slash is the subnet prefix length. **Unavailable** means the optional query could not be used. When the car provides the hotspot, look for the phone under connected devices. Both hotspot directions require a local path to the head unit.
++### When the unit sees only an internal link
+
+-**Experimental USB test for a wired iPhone**
++A website may work on the unit even when the car's connectivity module handles the household Wi-Fi address. **Test range** alone does not provide a phone-facing IP. Changing protocols cannot make that address reachable. Files never starts a listener on that internal link or changes firewall rules. Both hotspot directions require a reachable address on the unit.
+
+-Use this test while parked if the unit has just one **Ethernet · Test range /16** address apart from loopback. A new interface can appear with wired CarPlay. Files cannot verify the attached device or whether iOS will allow a connection over this link.
++**Experimental wired CarPlay**
+
+-1. Unplug the phone and any wireless CarPlay adapter. Go to **Places → Share tree** or tap **Retry**. Look for the [USB instructions](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-usb-check.png).
+-2. Connect your own iPhone directly to the CarPlay USB port, start CarPlay, return to Files and tap **Retry**. If Files stayed running, reopening **Share tree** also works.
+-3. If [USB test](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-usb-link.png) appears, tap it and confirm **Start USB** within two minutes of step 1. If the check expires, unplug and repeat step 1.
+-4. Keep Files visible and the cable connected. Follow steps 2 and 3 of the iPhone sign-in instructions above. Use the exact server address on screen. This test only shares names, sizes and dates.
++1. Connect your own iPhone directly to the CarPlay USB port. If Files recognizes a separate USB network adapter it can immediately offer **USB test**. Otherwise unplug the phone and any wireless adapter and tap **Retry**. Look for [the cable prompt](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-usb-check.png).
++2. When prompted, reconnect the iPhone directly, start CarPlay and return to Files. Tap **Retry** within two minutes. An extra link must appear alongside the same internal address.
++3. Tap [USB test](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-usb-link.png), check the requested access and confirm **Start USB**. Keep the cable connected. Use the displayed Safari or SMB address and credentials. iOS may limit access on this link. Files cannot verify the attached device.
+
+-The three Windows queries must agree on the original Ethernet address and a single newly added link-local adapter. The original address is never used to serve files. The additional link is checked again before starting and every second during the session. The connection ends if the observed addresses or masks change.
++Files starts no server until you confirm. It checks the selected link again before binding and throughout sharing. Only one service runs at a time. The first successful sign-in locks access to that peer address. Leaving the app, losing the link or failing five sign-ins stops the server. USB drives, reparse points and unsupported names are excluded. A network share never starts automatically on return to the app.
+
+-| Screen | What happened |
++| Screen | What it means |
+ |---|---|
+-| Sharing is off (110002) | Files could not find a usable private IPv4 address. It has not tried port 445 yet. Check the masked rows and tap **Retry** after connecting. |
+-| 110007 | The extra link could not be confirmed or the two-minute check expired. Disconnect the phone and repeat the check. |
+-| 10013 or 10048 | The unit denied access to port 445 or the port was busy, respectively. |
+-| Ready to connect | The local port opened. If it stays here, check the IP range and whether the network allows devices to communicate. |
+-| Client detected | A local TCP connection reached Files. Sign-in has yet to complete. |
+-| Connected | A signed SMB session is active. |
++| [Sharing is off](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-network.png) (110002) | No usable LAN address. The app has not tried to open a port yet. **Same unit IP** compares consecutive checks of the unit's non-private address. |
++| 110007 or 110008 | The cable check changed or expired, or the folder cannot be shared, respectively. |
++| 10013 or 10048 | The selected port was denied or busy. Safari uses TCP 8080 and SMB uses TCP 445. |
++| TCP 0 · HTTP 0 | The listener is open. No accepted client connection yet. Check the phone's route to this address. |
++| TCP above zero · HTTP 0 | A connection arrived without a valid HTTP request. Check the exact address including http://. |
++| Enter PIN in Safari | An HTTP request reached the server. Sign in on the phone. |
++| [Safari paired](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-web-paired.png) or Connected | The browser paired or a signed SMB session is active. |
+
+-Retry and Refresh only check addresses. Neither starts sharing. For support, report the stage, the reason and the masked rows on the error screen. Keep passwords, addresses and personal information out of screenshots.
+-
+-[Apple's instructions for connecting to a file server](https://support.apple.com/guide/iphone/iphe9aff429a/ios)
++For support, send the version, stage and counters. Hide the address, PIN, password and personal file names.
+
+ ## Implementation and verification
+
++The Safari server uses the same foreground Winsock loop as SMB. HTTP accepts one request per connection with an 8 KiB header limit. It validates the Host, checks the origin of form submissions and streams transfers in 16 KiB chunks. The PIN and session identifier are drawn independently from CeGenRandom. File access stays within the selected directory. Uploads require the native My files path and use create-new temporary files followed by a non-replacing rename.
++
+ The `share/` crate implements a subset of SMB2 for browsing. Its catalog interface exposes directory iteration, metadata and capacity. Windows CE uses one search handle per open directory, with bounded TCP frames, three connections and up to 32 handles per connection. IPC$ serves only the in-memory share list. The local account uses NTLMv2 with a fresh random challenge per connection and requires SMB signing. This is an experimental implementation with no SMB3, guest mode, ACL editing, alternate short names, live notifications or file reads.
+
+-The IP picker uses both GetIpAddrTable and GetAdaptersInfo on a worker. The first reads binary addresses, the second reads adapter address strings. When neither query returns a usable address, the app can request SIO_GET_INTERFACE_LIST on an unbound UDP socket. It does not send any packets. The fallback discards inactive, loopback and point-to-point entries. The comparison and USB checks use in-memory addresses only. An ambiguous observation clears the comparison. A USB offer can be used once and the caller cannot supply an address. When sources disagree on a valid mask for an IP, the smaller subnet wins. The LAN picker accepts only host addresses on a private IPv4 subnet with a contiguous mask. It checks again before binding and every five seconds during a LAN session. The separate USB test accepts peers only in the host portion of 169.254.0.0/16, excluding the first and last /24.
++The IP picker uses both GetIpAddrTable and GetAdaptersInfo on a worker. The first reads binary addresses, the second reads adapter address strings. When neither query returns a usable address, the app can request SIO_GET_INTERFACE_LIST on an unbound UDP socket. It does not send any packets. The fallback discards inactive, loopback and point-to-point entries. The comparison and USB checks use in-memory addresses only. The IPv4 table, adapter snapshot and Winsock query must agree on one Ethernet test-range /16 and one separate link-local /16. For an already connected cable, Files also requires a USB interface type or an exact FNCMVA1 driver name. Otherwise it needs a previous check without the extra adapter. The interface index, addresses, masks and USB classification are checked again on start and every second. An ambiguous observation clears the comparison. A USB offer can be used once and the caller cannot supply an address. When sources disagree on a valid mask for an IP, the smaller subnet wins. The LAN picker accepts only host addresses on a private IPv4 subnet with a contiguous mask. It checks again before binding and every five seconds during a LAN session. The separate USB test accepts peers only in the host portion of 169.254.0.0/16, excluding the first and last /24.
+
+ The simulator maps the requested TCP port to an ephemeral loopback port only when explicitly started with `--share-loopback`. It never opens a LAN listener. The protocol tests use synthetic data. The network tests run the ARM executable with simulated Windows APIs and real TCP traffic over loopback. They cannot establish that the actual unit accepts inbound connections or that the iPhone client supports this server.
+
+@@ -77,7 +89,7 @@ The simulator maps the requested TCP port to an ephemeral loopback port only whe
+
+ - In **Places**, tap **Copy root** to copy the accessible file tree, including hidden files, mounted internal volumes and empty folders. Check the stick and tap **Copy here**. The new folder is called `Files-root`. [See the confirmation](https://raw.githubusercontent.com/sakramentas/sensus-apps/beta/images/files-root.png).
+ - To choose just a few volumes, tap the circles on the right in **Places** and press **Copy to USB**. Selecting **Apps** includes **My files**, so only the last of these two selections stays checked.
+-- Open a folder and press **Folder to USB** to copy that folder and everything below it. For individual items use the circles on the left, then **Copy to USB**. After the first selection, **All** selects the level. **Shown** selects only the displayed rows when a list exceeds 5,000 entries. **Folder to USB** and **Copy root** have no row limit.
++- Open a folder and press **Folder to USB** (**To USB** in the compact My files view) to copy that folder and everything below it. For individual items use the circles on the left, then **Copy to USB**. After the first selection, **All** selects the level. **Shown** selects only the displayed rows when a list exceeds 5,000 entries. **Folder to USB** and **Copy root** have no row limit.
+ - For an inventory without file contents, tap **Tree to USB**. It saves `Files-tree.jsonl` at the top of the stick. You can also use **Copy to USB** from a file preview.
+
+ Use a private stick and keep the car parked. A root copy may include personal data and take a long time. With several sticks, tap **Next USB** to choose one. The shortcuts keep the originals and number duplicate names. They do not copy USB mounts, device namespaces or reparse points. The app counts skipped entries such as inaccessible files, paths too long for the destination and files that change size during the read. The unit stays live during the copy.
+@@ -127,8 +139,8 @@ On Linux, with clang, lld, llvm, make, rustup, Python 3 and uv:
+ ```sh
+ make -C ../../OpenIHU/sdk libs     # once
+ make                               # build/pkg, the package
+-make test                          # 37 groups. Use ONLY="page logic" for a subset
+-make test-share                    # protocol tests and live loopback clients against the ARM executable
++make test                          # 43 groups. Use ONLY="page logic" for a subset
++make test-share                    # SMB and HTTP protocol tests and live loopback clients against the ARM executable
+ make dist                          # the package as a zip
+ ```
+
+diff --git a/apps/files/app.conf b/apps/files/app.conf
+index 092cffa..9f0985c 100644
+--- a/apps/files/app.conf
++++ b/apps/files/app.conf
+@@ -4,10 +4,10 @@ PartNumber      = 99000186AA
+ ApplicationName = Files
+ Category        = 3
+ ViewProcess     = files.exe
+-Version         = 7              ; what units compare: raise it with every release
+-VersionName     = 0.1.6-beta
++Version         = 8              ; what units compare: raise it with every release
++VersionName     = 0.1.7-beta
+ MemoryKB        = 32768          ; a photo takes most of it
+ AudioPriority   = 1
+ Author          = AYastrebov, sakramentas
+-Summary         = Simulator only. Try a direct iPhone link, browse the tree over SMB or copy files and folders to USB.
++Summary         = Simulator only. Browse in Safari with a PIN, share a folder, use iPhone Files via SMB or copy to USB.
+ IHU             = 3.2            ; built for the 3.0's processor too, but nobody has tried it there
+diff --git a/apps/files/qml/Share.qml b/apps/files/qml/Share.qml
+index 8eecc63..6c5c71d 100644
+--- a/apps/files/qml/Share.qml
++++ b/apps/files/qml/Share.qml
+@@ -10,6 +10,19 @@ Rectangle {
+     color: "#ed101010"
+     signal command(string message)
+     property string mode: ""
++    property string build: ""
++    property string folder: "\\"
++    property bool own: false
++    property bool inbox: false
++    property bool web: false
++    property int tcp: 0
++    property int http: 0
++    property int port: 8080
++    readonly property bool menu: mode === "protocol"
++    readonly property bool usb: cable === "ready" || cable === "attached"
++    readonly property bool confirm: mode === "confirmUsb"
++    readonly property string scope: folder === "\\" ? "Tree · names, sizes and dates only" : "Downloads · " + (own ? "My files" : folder)
++    readonly property string service: web ? "Safari" : "Files (SMB)"
+     property var addresses: []
+     property var ranges: []
+     property int current: 0
+@@ -27,24 +40,53 @@ Rectangle {
+     readonly property bool waiting: mode === "starting" || mode === "stopping"
+     readonly property bool compact: height < 500
+
++    function pick() {
++        if (mode !== "") return;
++        reset();
++        mode = "protocol";
++    }
++    function openFolder(path, personal) {
++        if (mode !== "") return;
++        reset();
++        folder = path;
++        own = personal;
++        web = true;
++        begin();
++    }
++    function chooseProtocol(browser) {
++        reset();
++        web = browser;
++        begin();
++    }
++    function start(viaUsb) {
++        mode = "starting";
++        if (web) command("web\n" + (viaUsb ? "usb" : selected) + "\n" + folder + "\n" + (inbox ? "inbox" : "read"));
++        else command(viaUsb ? "share-usb" : "share\n" + selected);
++    }
+     function begin() {
+         if (mode !== "") return;
+         mode = "search";
+         command("network");
+     }
+     function reset() {
++        clear();
++        folder = "\\"; own = false; web = false;
++    }
++    function clear() {
++        tcp = 0; http = 0; inbox = false;
+         password = ""; mode = ""; current = 0; remaining = 0;
+         status = 0; addresses = []; problem = "";
+         ranges = []; diagnostics = []; viaWinsock = false; comparison = ""; cable = "";
+     }
+     function fail(n, report) {
+-        reset();
++        clear();
++        var servicePort = web ? port : 445;
+         var reasons = {
+             "8": "Not enough memory to start sharing.",
+             "126": "A required network library is missing on this unit.",
+             "127": "This unit is missing a required network function.",
+-            "10013": "The unit denied access to TCP port 445.",
+-            "10048": "TCP port 445 is already in use.",
++            "10013": "The unit denied access to TCP port " + servicePort + ".",
++            "10048": "TCP port " + servicePort + " is already in use.",
+             "10049": "The selected address is no longer available.",
+             "110001": "Could not generate a secure password.",
+             "110002": "Files cannot see a usable private IPv4 address. Check the network and retry.",
+@@ -52,7 +94,8 @@ Rectangle {
+             "110004": "Too many failed sign-ins. Start again for a new password.",
+             "110005": "The network link changed or disappeared. Check the connection and retry.",
+             "110006": "Check the date and time on the unit.",
+-            "110007": "USB link not confirmed. Unplug the phone and tap Retry to check again."
++            "110007": "USB link not confirmed. Unplug the phone and tap Retry to check again.",
++            "110008": "This folder cannot be shared. Close this screen and choose a folder on the unit."
+         };
+         if (n === 110002 && report && report.reason) {
+             var why = {
+@@ -72,6 +115,7 @@ Rectangle {
+             if (cable === "connect") reasons["110002"] = "No LAN IP. To test USB, connect iPhone by cable, start CarPlay and tap Retry within 2 minutes.";
+             if (cable === "disconnect") reasons["110002"] = "To identify a new USB link, unplug the phone or CarPlay adapter, then tap Retry.";
+             if (cable === "ready") reasons["110002"] = "A local link appeared. Try USB only if you just connected your own iPhone by cable.";
++            if (cable === "attached") reasons["110002"] = "USB network adapter detected. Try USB only with your own iPhone plugged directly into the car.";
+             comparison = report.comparison === "same" ? "Same unit IP" : report.comparison === "changed" ? "Unit IP changed" : "";
+             if (report.details && report.details.length === 3) {
+                 diagnostics = [
+@@ -81,7 +125,7 @@ Rectangle {
+                 ];
+             }
+         }
+-        problem = (reasons[String(n)] || "Could not start the network session.") + (cable === "ready" ? "" : " (" + n + ")");
++        problem = (reasons[String(n)] || "Could not start the network session.") + (usb ? "" : " (" + n + ")");
+         mode = "error";
+     }
+     function take(r) {
+@@ -95,141 +139,178 @@ Rectangle {
+         } else if (mode === "starting" || live) {
+             if (r.local) { addresses = [r.local]; current = 0; }
+             if (r.password) password = r.password;
++            if (web) {
++                port = r.port || 8080;
++                tcp = r.tcp || 0; http = r.http || 0;
++                if (r.state === 2 || r.state === 6 || r.state === 7) password = "";
++            }
+             remaining = r.left; status = r.state; mode = "live";
+         }
+     }
+     function clock(t) { return Math.floor(t/60) + ":" + (t%60 < 10 ? "0" : "") + (t%60); }
+
++    function title() {
++        if (menu) return "Share tree";
++        if (mode === "error") return usb ? "USB available" : "Sharing is off";
++        if (confirm) return service + " via USB?";
++        if (!live) return service;
++        if (web) return ["", "Open Safari", "Safari paired", "Check the PIN", "TCP reached Files", "Enter PIN in Safari", "Downloading", "Receiving file"][status] || "Safari";
++        return status === 2 ? "Connected" : status === 3 ? "Check your sign-in" : status === 4 ? "Client detected" : "Ready to connect";
++    }
++    function message() {
++        if (menu) return "Browse names, sizes and dates on your iPhone. For downloads, open a folder on the unit and tap Safari.";
++        if (mode === "error") return problem;
++        if (live) {
++            if (web) return password ? "Type the full http:// address in Safari and enter the PIN. Keep Files open on the unit."
++                : inbox ? "Uploads go to My files → Inbox. Keep Files open until the transfer finishes."
++                : "Keep Files open until you finish. Tap Stop sharing to disconnect.";
++            return "On iPhone, open Files and choose Connect to Server. Sign in as a Registered User.";
++        }
++        if (ready || confirm) {
++            if (web) return (confirm ? "Use a direct cable. " : "Use trusted Wi-Fi. ") + "HTTP is unencrypted. "
++                + (own ? (inbox ? "Allow new files in My files → Inbox." : "Uploads are off.") :
++                    folder === "\\" ? "Browse metadata only." : "All files below can be downloaded.");
++            if (confirm) return "Use a direct cable without an adapter. Share names, sizes and dates only. Keep Files open.";
++            return "Use trusted Wi-Fi. Check your phone’s IP is in range. Only names, sizes and dates are shared.";
++        }
++        return mode === "stopping" ? "Closing connections…" : mode === "starting" ? "Starting " + service + "…" : "Checking network addresses…";
++    }
++    function rows() {
++        if (mode === "error") return diagnostics;
++        if (live && web) return [
++            ["Safari", "http://" + selected + ":" + port + "/"],
++            [password ? "PIN" : "Access", password || scope],
++            ["Activity", "TCP  " + tcp + "     HTTP  " + http]
++        ];
++        if (live) return [["Server", "smb://" + selected + "/Sensus"], ["User", "files"], ["Password", password]];
++        var items = [];
++        if (web && (ready || confirm)) items.push(["Share", scope]);
++        if (ready) {
++            items.push([viaWinsock ? "Winsock IP" : "Local IP", selected]);
++            items.push(["IP range", ranges[current] || ""]);
++        }
++        return items;
++    }
+     MouseArea { anchors.fill: parent }
+     Rectangle {
+         anchors.centerIn: parent
+         width: parent.width - 52
+-        height: content.height + (sheet.compact ? 36 : 64)
++        height: content.height + (sheet.compact ? 28 : 64)
+         radius: 14
+         color: "#262626"
+         Column {
+             id: content
+-            width: parent.width - 56
++            width: parent.width - 48
+             anchors.centerIn: parent
+-            spacing: sheet.compact ? 12 : 23
++            spacing: sheet.compact ? 10 : 23
+             Item {
+-                width: parent.width; height: 44
++                width: parent.width; height: 42
+                 Text {
+                     anchors.verticalCenter: parent.verticalCenter
+-                    text: sheet.live ? (sheet.status === 2 ? "Connected" : sheet.status === 3 ? "Check your sign-in"
+-                        : sheet.status === 4 ? "Client detected" : "Ready to connect")
+-                        : sheet.mode === "error" ? "Sharing is off" : sheet.mode === "confirmUsb" ? "Try USB sharing?" : "Share tree"
+-                    color: "#ffffff"; font.pixelSize: 33
++                    text: sheet.title(); color: "#ffffff"; font.pixelSize: 32
+                 }
+                 Text {
+                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+-                    text: sheet.live ? sheet.clock(sheet.remaining) : sheet.ready ? "10 minutes"
+-                        : sheet.mode === "confirmUsb" ? "2 minutes" : sheet.comparison
+-                    color: "#ff993f"; font.pixelSize: 28
++                    text: sheet.live ? sheet.clock(sheet.remaining) : sheet.ready || sheet.confirm ? (sheet.web ? "15 minutes" : sheet.confirm ? "2 minutes" : "10 minutes")
++                        : sheet.menu ? sheet.build : (sheet.comparison || sheet.service) + "  ·  " + sheet.build
++                    color: "#ffab5d"; font.pixelSize: sheet.menu ? 26 : 22
+                 }
+             }
+             Text {
+                 width: parent.width
+-                text: sheet.ready ? "Use trusted Wi-Fi. Check your phone’s IP is in range. Only names, sizes and dates are shared."
+-                    : sheet.mode === "confirmUsb" ? "Use a direct iPhone cable, without an adapter. This experimental link shares names, sizes and dates. Keep Files open."
+-                    : sheet.live && sheet.cable === "ready" ? "Keep the cable connected. In iPhone Files, choose Connect to Server and sign in as a Registered User."
+-                    : sheet.live ? "On iPhone, open Files and choose Connect to Server. Sign in as a Registered User."
+-                    : sheet.mode === "error" ? sheet.problem
+-                    : sheet.mode === "stopping" ? "Closing connections…" : sheet.mode === "starting" ? "Starting SMB…" : "Checking network addresses…"
+-                color: "#cdcdcd"; font.pixelSize: sheet.compact ? 23 : 25; wrapMode: Text.WordWrap
++                text: sheet.message(); textFormat: Text.PlainText
++                color: "#cdcdcd"; font.pixelSize: sheet.compact ? 22 : 25; wrapMode: Text.WordWrap
+             }
+             Rectangle {
+-                width: parent.width; height: fields.height + (sheet.compact ? 20 : 34)
+-                visible: sheet.ready || sheet.live || (sheet.mode === "error" && sheet.diagnostics.length > 0); color: "#151515"; radius: 9
++                width: parent.width; height: fields.height + (sheet.compact ? 18 : 34)
++                visible: rowsModel.count > 0; color: "#151515"; radius: 9
+                 Column {
+                     id: fields
+-                    width: parent.width - 36
++                    width: parent.width - 32
+                     anchors.centerIn: parent
+-                    spacing: sheet.compact ? 3 : 12
++                    spacing: sheet.compact ? 2 : 12
+                     Repeater {
+-                        model: sheet.mode === "error" ? sheet.diagnostics : []
++                        id: rowsModel
++                        model: sheet.rows()
+                         delegate: Item {
+-                            width: fields.width; height: sheet.compact ? 29 : 35
++                            width: fields.width; height: sheet.compact ? 33 : 40
++                            property bool secret: modelData[0] === "Password" || modelData[0] === "PIN"
+                             Text {
+                                 anchors.verticalCenter: parent.verticalCenter
+                                 text: modelData[0]; color: "#aaa"; font.pixelSize: 22
+                             }
+                             Text {
+                                 anchors.verticalCenter: parent.verticalCenter
+-                                x: 166; width: parent.width - x
+-                                text: modelData[1]; textFormat: Text.PlainText; elide: Text.ElideRight
+-                                color: "#ffaf67"; font.pixelSize: 22
+-                            }
+-                        }
+-                    }
+-                    Repeater {
+-                        model: sheet.live ? 3 : (sheet.ready ? 2 : 0)
+-                        delegate: Item {
+-                            width: fields.width; height: sheet.compact ? 34 : 40
+-                            Text {
+-                                anchors.verticalCenter: parent.verticalCenter
+-                                text: index === 0 ? (sheet.live ? "Server" : sheet.viaWinsock ? "Winsock IP" : "Local IP")
+-                                    : !sheet.live ? "IP range" : index === 1 ? "User" : "Password"
+-                                color: "#aaa"; font.pixelSize: 23
+-                            }
+-                            Text {
+-                                anchors.verticalCenter: parent.verticalCenter
+-                                x: 142; width: parent.width - x
+-                                text: index === 0 ? (sheet.live ? "smb://" + sheet.selected + "/Sensus" : sheet.selected)
+-                                    : !sheet.live ? (sheet.ranges[sheet.current] || "") : index === 1 ? "files" : sheet.password
+-                                textFormat: Text.PlainText
+-                                color: index === 2 ? "#ffac5f" : "#ffffff"
+-                                font.pixelSize: index === 0 ? 24 : sheet.live ? 27 : 22
+-                                font.letterSpacing: index === 2 ? 2 : 0
++                                x: sheet.mode === "error" ? 166 : 142; width: parent.width - x
++                                text: modelData[1]; textFormat: Text.PlainText; elide: Text.ElideMiddle
++                                color: parent.secret || sheet.mode === "error" ? "#ffaf67" : "#fff"
++                                font.pixelSize: parent.secret ? 27 : sheet.live && index === 0 ? 25 : 22
++                                font.letterSpacing: parent.secret ? 2 : 0
+                             }
+                         }
+                     }
+                 }
+             }
+             Text {
+-                visible: !sheet.compact && (sheet.ready || sheet.live || sheet.mode === "confirmUsb")
++                visible: !sheet.compact && (sheet.ready || sheet.live || sheet.confirm)
+                 width: parent.width; wrapMode: Text.WordWrap; color: "#bbb"; font.pixelSize: 22
+-                text: sheet.live ? "Keep Files open. Leaving this screen ends sharing."
+-                    : sheet.mode === "confirmUsb" ? "iOS may restrict access on this link. SMB signs data without encrypting it. The app cannot verify the device type."
+-                    : "On iPhone, open Settings → Wi-Fi and tap the info button for your network. SMB signs data without encrypting it."
++                text: sheet.live ? "Leaving Files ends sharing." : sheet.confirm
++                    ? "iOS may restrict access on this link. Files cannot verify the device type."
++                    : "Check the IP range in Settings → Wi-Fi on your phone. Leaving Files ends sharing."
+             }
+             Row {
+-                spacing: 12
++                spacing: 10
+                 anchors.right: parent.right
+                 Button {
+-                    objectName: "shareCancel"
+-                    width: 134
++                    objectName: "shareCancel"; width: 118; pixels: 25
+                     visible: !sheet.live && !sheet.waiting
+                     label: sheet.mode === "error" ? "Close" : "Cancel"
+                     onTapped: sheet.reset()
+                 }
+                 Button {
+-                    objectName: "refreshIp"; width: 148
++                    objectName: "pickSmb"; width: 210; pixels: 26
++                    visible: sheet.menu; label: "Files (SMB)"; base: "#394757"
++                    onTapped: sheet.chooseProtocol(false)
++                }
++                Button {
++                    objectName: "pickSafari"; width: 190
++                    visible: sheet.menu; label: "Safari"; base: "#96501f"
++                    onTapped: sheet.chooseProtocol(true)
++                }
++                Button {
++                    objectName: "refreshIp"; width: 120; pixels: 24
+                     visible: sheet.ready || sheet.mode === "error"
+                     label: sheet.ready ? "Refresh" : "Retry"
+-                    onTapped: { sheet.reset(); sheet.begin(); }
++                    onTapped: { sheet.clear(); sheet.begin(); }
+                 }
+                 Button {
+                     objectName: "usbTrial"; width: 174
+-                    visible: sheet.mode === "error" && sheet.cable === "ready"
++                    visible: sheet.mode === "error" && sheet.usb
+                     label: "USB test"; base: "#96501f"
+                     onTapped: sheet.mode = "confirmUsb"
+                 }
+                 Button {
+-                    objectName: "startUsbTrial"; width: 188
+-                    visible: sheet.mode === "confirmUsb"
+-                    label: "Start USB"; base: "#96501f"
+-                    onTapped: { sheet.mode = "starting"; sheet.command("share-usb"); }
+-                }
+-                Button {
+-                    objectName: "nextIp"; label: "Next IP"; width: 144
++                    objectName: "nextIp"; label: "Next IP"; width: 108; pixels: 23
+                     visible: sheet.ready && sheet.addresses.length > 1
+                     onTapped: sheet.current = (sheet.current + 1) % sheet.addresses.length
+                 }
+                 Button {
+-                    objectName: "shareStart"; visible: sheet.ready
++                    objectName: "enableInbox"; width: 144; pixels: 23
++                    visible: sheet.web && sheet.own && (sheet.ready || sheet.confirm)
++                    label: sheet.inbox ? "Inbox on" : "Inbox off"
++                    base: sheet.inbox ? "#96501f" : "#394757"
++                    onTapped: sheet.inbox = !sheet.inbox
++                }
++                Button {
++                    objectName: "startUsbTrial"; width: 188
++                    visible: sheet.confirm
++                    label: "Start USB"; base: "#96501f"
++                    onTapped: sheet.start(true)
++                }
++                Button {
++                    objectName: "shareStart"; visible: sheet.ready; width: 104; pixels: 25
+                     label: "Start"; base: "#96501f"
+-                    onTapped: { sheet.mode = "starting"; sheet.command("share\n" + sheet.selected); }
++                    onTapped: sheet.start(false)
+                 }
+                 Button {
+                     objectName: "shareStop"; visible: sheet.live || sheet.waiting
+diff --git a/apps/files/qml/main.qml b/apps/files/qml/main.qml
+index 90314e3..a9caa56 100644
+--- a/apps/files/qml/main.qml
++++ b/apps/files/qml/main.qml
+@@ -51,7 +51,9 @@ Item {
+
+     function take(r) {
+         if (r.is === "network" || r.is === "share") {
++            var refreshInbox = r.end && share.inbox && !root.loading && root.path === share.folder;
+             share.take(r);
++            if (refreshInbox) root.load();
+             if (r.password) reply = "";
+             return;
+         }
+@@ -64,6 +66,7 @@ Item {
+                 usbRequest = null;
+                 say("USB sticks changed. Choose the destination again.");
+             }
++            if (r.build) share.build = r.build;
+             places = r.rows;
+             // the stick has been pulled out
+             var stick = volume(path), there = places.some(function (p) { return volume(p.path) === stick; });
+@@ -299,7 +302,14 @@ Item {
+                     objectName: "shareTree"
+                     visible: root.path === "" && !root.carry && root.pickedCount === 0
+                     width: 147; pixels: 23; label: "Share tree"; base: "#394757"
+-                    onTapped: share.begin()
++                    onTapped: share.pick()
++                }
++                Button {
++                    objectName: "shareFolder"
++                    visible: root.path !== "" && root.path !== "\\" && !root.view && !root.carry && root.pickedCount === 0 && !/^(UH[0-9]+|\$device|\$bus)$/i.test(root.volume(root.path))
++                    live: !root.loading && root.error === ""
++                    width: 116; pixels: 24; label: "Safari"; base: "#394757"
++                    onTapped: share.openFolder(root.path, root.places.some(function (p) { return p.kind === "own" && p.path === root.path; }))
+                 }
+                 Button {
+                     objectName: "treeUsb"
+@@ -318,8 +328,8 @@ Item {
+                     property bool currentFolder: root.view === null && root.pickedCount === 0
+                     visible: !root.carry && (root.path !== "" || root.pickedCount > 0) && !/^UH[0-9]+$/i.test(root.volume(root.path))
+                     live: !root.loading && (!currentFolder || root.error === "")
+-                    width: currentFolder ? 230 : 210; base: "#96501f"
+-                    label: !currentFolder ? "Copy to USB" : root.path === "\\" ? "Copy root" : "Folder to USB"
++                    width: currentFolder ? (root.into && !root.full ? 121 : 190) : 210; pixels: currentFolder ? 24 : 28; base: "#96501f"
++                    label: !currentFolder ? "Copy to USB" : root.path === "\\" ? "Copy root" : root.into && !root.full ? "To USB" : "Folder to USB"
+                     onTapped: {
+                         if (currentFolder) root.toUsb("usb", [root.path], true);
+                         else if (root.view) root.toUsb("usb", [root.view.path], false);
+diff --git a/apps/files/src/lan.rs b/apps/files/src/lan.rs
+index 3a233a3..f8a02e7 100644
+--- a/apps/files/src/lan.rs
++++ b/apps/files/src/lan.rs
+@@ -183,6 +183,8 @@ pub fn table(raw: &[u32]) -> Rows {
+ pub struct Links {
+     pub unit: Interface,
+     pub extra: Option<Interface>,
++    pub index: u32,
++    pub usb: bool,
+ }
+
+ impl Links {
+@@ -236,6 +238,10 @@ pub fn adapters(raw: &[u8], base: u32) -> Result<AdapterRows, u32> {
+         adapter = word(header);
+         // Exclude PPP, loopback, SLIP and cellular adapters.
+         let ty = word(&header[TYPE..]);
++        let index = word(&header[TYPE - 4..]);
++        // A CE USB NCM driver can present as ordinary Ethernet. Only match
++        // the whole adapter name, never its free-form description.
++        let ncm = header[8..16].eq_ignore_ascii_case(b"FNCMVA1\0");
+         let link = match ty {
+             23 | 24 | 28 | 243 | 244 => continue,
+             6 => "Ethernet",
+@@ -258,22 +264,33 @@ pub fn adapters(raw: &[u8], base: u32) -> Result<AdapterRows, u32> {
+             };
+             let addr = Interface { ip, mask };
+             if addr.unit_link() && ty == 6 {
+-                unit = Some((record, addr));
++                unit = Some((record, addr, index));
+             }
+             // USB network drivers may report Ethernet or an unspecified
+             // type. Never infer a cable from Wi-Fi, PPP or cellular.
+             if addr.link_host() && matches!(ty, 0 | 1 | 6 | 160) {
+-                extra = Some((record, addr));
++                extra = Some((record, addr, index, ty == 160 || ncm));
+             }
+             out.push(addr);
+         }
+     }
+     let links = match (unit, extra, out.len()) {
+-        (Some((_, unit)), None, 1) => Some(Links { unit, extra: None }),
+-        (Some((u, unit)), Some((e, link)), 2) if u != e => Some(Links {
++        (Some((_, unit, _)), None, 1) => Some(Links {
+             unit,
+-            extra: Some(link),
++            extra: None,
++            index: 0,
++            usb: false,
+         }),
++        (Some((u, unit, ui)), Some((e, link, index, usb)), 2)
++            if u != e && (index == 0 || ui != index) =>
++        {
++            Some(Links {
++                unit,
++                index,
++                usb,
++                extra: Some(link),
++            })
++        }
+         _ => None,
+     };
+     Ok((out, kind, links))
+@@ -420,6 +437,8 @@ mod tests {
+         let different_mask = address("169.254.31.2", "255.255.255.0");
+         let pair = Links {
+             unit,
++            index: 9,
++            usb: false,
+             extra: Some(link),
+         };
+         let table = [unit, link, lo];
+@@ -429,7 +448,13 @@ mod tests {
+         assert!(!pair.confirmed(&[link, lo], &w));
+         assert!(!pair.confirmed(&table, &[different_mask, unit]));
+         assert!(!pair.confirmed(&[unit, link, lo, other], &w));
+-        assert!(!Links { unit, extra: None }.confirmed(&table, &w));
++        assert!(!Links {
++            unit,
++            extra: None,
++            index: 0,
++            usb: false
++        }
++        .confirmed(&table, &w));
+     }
+
+     #[test]
+diff --git a/apps/files/src/lib.rs b/apps/files/src/lib.rs
+index 685e51c..d922b62 100644
+--- a/apps/files/src/lib.rs
++++ b/apps/files/src/lib.rs
+@@ -12,6 +12,7 @@
+ //!   network                      -> private interface choices only
+ //!   share IPv4                   -> start temporary SMB on the chosen address
+ //!   share-usb                    -> start a confirmed link-local trial, never takes an IP
++//!   web IPv4|usb PATH read|inbox -> start Safari for the chosen folder
+ //!   stop
+ //!
+ //! Disk work is never done on the GUI thread, for a sick stick can take seconds. The host calls every function here on that thread.
+@@ -19,6 +20,7 @@
+ extern crate alloc;
+ mod ce;
+ mod network;
++mod web;
+ #[allow(dead_code)] mod files;
+ #[path = "../../slint-showcase/src/unit.rs"] #[allow(dead_code)] mod unit;
+
+@@ -151,13 +153,19 @@ fn reply(j: Json) {
+ fn ask(f: Vec<Wide>) {
+     let is = |s: &str| f[0] == wide(s);
+     if is("share") {
+-        if f.len() == 2 { return start_share(Some(f[1].clone())) }
++        if f.len() == 2 { return start_share(Some(f[1].clone()), None) }
+         return share_end(110002)
+     }
+     if is("share-usb") {
+-        if f.len() == 1 { return start_share(None) }
++        if f.len() == 1 { return start_share(None, None) }
+         return share_end(110007)
+     }
++    if is("web") {
++        if f.len() != 4 || (f[3] != wide("read") && f[3] != wide("inbox")) { return share_end(110008) }
++        let ip = if f[1] == wide("usb") { None } else { Some(f[1].clone()) };
++        let inbox_parent = (f[3] == wide("inbox")).then(|| app(|a| a.own.clone()));
++        return start_share(ip, Some(web::Scope { root: f[2].clone(), inbox_parent }))
++    }
+     if is("tree") {
+         if f.len() != 2 { return ended(What::Tree, &files::Report { error: files::PROTECTED, ..Default::default() }) }
+         return start(What::Tree, Vec::new(), f[1].clone());
+@@ -234,7 +242,7 @@ const DISKS: [(&str, &str, &str); 12] = [
+
+ fn places(d: &Ce, rules: &Rules) -> Json {
+     let mut j = Json::default();
+-    j.raw("{\"is\":\"places\",\"rows\":[");
++    j.raw(concat!("{\"is\":\"places\",\"build\":\"",env!("CARGO_PKG_VERSION"),"-beta\",\"rows\":["));
+     let mut first = true;
+     let mut add = |path: &[u16], name: &str, note: &str, kind: &str| {
+         if !core::mem::take(&mut first) { j.raw(","); }
+@@ -269,16 +277,17 @@ fn share_end(code: u32) {
+     reply(j)
+ }
+
+-fn start_share(ip: Option<Wide>) {
++fn start_share(ip: Option<Wide>, scope: Option<web::Scope>) {
++    let browser = scope.is_some();
+     let cable = ip.is_none();
+     if !network::VISIBLE.load(Acquire) { return share_end(0) }
+     let Some(disk) = app(|a| if a.job.is_none() { a.disk } else { None }) else { return share_end(170) };
+-    let secret = match network::password() { Ok(pw) => pw, Err(e) => return share_end(e) };
++    let secret = match network::password(browser) { Ok(pw) => pw, Err(e) => return share_end(e) };
+     let mut display = Some(secret.clone());
+     network::ACTIVE.store(true, Release);
+     WORKING.store(true, Relaxed);
+     let task = unit::background(move |line| {
+-        let r = network::run(disk, ip.as_deref(), &secret, line);
++        let r = network::run(disk, ip.as_deref(), &secret, line, scope);
+         network::ACTIVE.store(false, Release);
+         WORKING.store(false, Release);
+         r
+@@ -287,6 +296,9 @@ fn start_share(ip: Option<Wide>) {
+             if !network::ACTIVE.load(Acquire) { return }
+             let mut j = Json::default();
+             j.raw(&format!("{{\"is\":\"share\",\"state\":{},\"left\":{}", p/1000, p%1000));
++            if browser {
++                j.raw(&format!(",\"tcp\":{},\"http\":{},\"port\":{}", network::TCP_COUNT.load(Relaxed),network::HTTP_COUNT.load(Relaxed), web::PORT));
++            }
+             // Only once, after bind/listen succeeded. No secret or address in logs.
+             if let Some(pw) = display.take() {
+                 if cable { j.raw(",\"local\":").text(&wide(&network::usb_address())); }
+diff --git a/apps/files/src/network.rs b/apps/files/src/network.rs
+index 5c1ce22..30c893f 100644
+--- a/apps/files/src/network.rs
++++ b/apps/files/src/network.rs
+@@ -1,11 +1,11 @@
+ // SPDX-License-Identifier: MIT
+-//! Optional, foreground-only SMB transport. Nothing is loaded at app startup.
++//! Optional, foreground-only SMB or HTTP transport. Nothing is loaded at app startup.
+ //! Never binds INADDR_ANY, connects out, or modifies a firewall or system share.
+ use crate::{
+     ce::{Ce, DirectoryTree, Names},
+     files::{wide, Json},
+     unit::Line,
+-    GetTickCount,
++    web, GetTickCount,
+ };
+ use alloc::{format, string::String, vec, vec::Vec};
+ use core::{
+@@ -26,6 +26,9 @@ const EXPIRED: u32 = 110003;
+ const ATTEMPTS: u32 = 110004;
+ const LOST: u32 = 110005;
+ const CHECK_CABLE: u32 = 110007;
++const WEB_LIFETIME: u32 = 900_000;
++pub static TCP_COUNT: AtomicU32 = AtomicU32::new(0);
++pub static HTTP_COUNT: AtomicU32 = AtomicU32::new(0);
+ const LIFETIME: u32 = 600_000;
+ const USB_LIFETIME: u32 = 120_000;
+ pub static VISIBLE: AtomicBool = AtomicBool::new(false);
+@@ -182,11 +185,13 @@ fn discover(current: Option<&Winsock>) -> Result<Discovery> {
+     })
+ }
+
+-// A manual check with no extra link must precede one with a new interface.
++// Require a before/after observation unless the separate adapter identifies as USB.
+ // Keep only the short-lived baseline and the single-use candidate in RAM.
+ // Do not expose any address on the error screen or accept a supplied USB IP.
+ static BASE_IP: AtomicU32 = AtomicU32::new(0);
+ static BASE_TIME: AtomicU32 = AtomicU32::new(0);
++static OFFER_INDEX: AtomicU32 = AtomicU32::new(0);
++static IDENTIFIED: AtomicBool = AtomicBool::new(false);
+ static OFFER: AtomicU32 = AtomicU32::new(0);
+ static ACTIVE_USB: AtomicU32 = AtomicU32::new(0);
+
+@@ -201,15 +206,26 @@ fn cable_step(observed: Option<lan::Links>) -> &'static str {
+         BASE_TIME.store(now(), Ordering::Release);
+         return "connect";
+     };
+-    if BASE_IP.load(Ordering::Acquire) != links.unit.ip
++    // A confirmed USB/NCM adapter may have been present before Files opened.
++    // Still require all three APIs and a local tap before opening either server.
++    if links.usb {
++        BASE_IP.store(links.unit.ip, Ordering::Release);
++        BASE_TIME.store(now(), Ordering::Release);
++    } else if BASE_IP.load(Ordering::Acquire) != links.unit.ip
+         || now().wrapping_sub(BASE_TIME.load(Ordering::Acquire)) >= USB_LIFETIME
+         || (earlier != 0 && earlier != link.ip)
+     {
+         BASE_IP.store(0, Ordering::Release);
+         return "disconnect";
+     }
++    OFFER_INDEX.store(links.index, Ordering::Release);
++    IDENTIFIED.store(links.usb, Ordering::Release);
+     OFFER.store(link.ip, Ordering::Release);
+-    "ready"
++    if links.usb {
++        "attached"
++    } else {
++        "ready"
++    }
+ }
+
+ pub fn usb_address() -> String {
+@@ -308,7 +324,13 @@ fn random() -> Result<[u8; 16]> {
+     }
+     Ok(b)
+ }
+-pub fn password() -> Result<Zeroizing<String>> {
++pub fn password(browser: bool) -> Result<Zeroizing<String>> {
++    if browser {
++        return Ok(Zeroizing::new(format!(
++            "{:08}",
++            u64::from_le_bytes(random()?[..8].try_into().unwrap()) % 100_000_000
++        )));
++    }
+     random().map(sensus_share::password)
+ }
+ fn clock() -> Result<u64> {
+@@ -463,17 +485,32 @@ impl Drop for Owned<'_> {
+ struct Client<'a> {
+     sock: Owned<'a>,
+     ip: u32,
+-    session: Session<Names>,
+     last: u32,
+     born: u32,
++    protocol: Protocol<'a>,
++}
++enum Protocol<'a> {
++    Smb(Smb),
++    Http(web::Connection<'a, Ce>),
++}
++impl Protocol<'_> {
++    fn sending(&self) -> bool {
++        match self {
++            Self::Smb(s) => s.sending,
++            Self::Http(h) => h.writing(),
++        }
++    }
++}
++struct Smb {
++    session: Session<Names>,
+     buf: Zeroizing<Vec<u8>>,
+     offset: usize,
+     sending: bool,
+ }
+-impl Client<'_> {
+-    fn step(&mut self, pw: &str, d: &DirectoryTree) -> Result<()> {
++impl Smb {
++    fn step(&mut self, sock: &Owned, last: &mut u32, pw: &str, d: &DirectoryTree) -> Result<()> {
++        let Owned(ws, s) = sock;
+         let Self {
+-            sock: Owned(ws, s),
+             session,
+             buf,
+             offset,
+@@ -497,7 +534,7 @@ impl Client<'_> {
+             Err(e) => return Err(e),
+             Ok(got) => *offset += got,
+         }
+-        self.last = now();
++        *last = now();
+         if *offset < buf.len() {
+             return Ok(());
+         }
+@@ -527,7 +564,42 @@ impl Client<'_> {
+     }
+ }
+
+-pub fn run(d: Ce, ip: Option<&[u16]>, pw: &str, line: &Line) -> Result<()> {
++fn http_step<'d>(
++    sock: &Owned,
++    last: &mut u32,
++    c: &mut web::Connection<'d, Ce>,
++    server: &mut web::Server<'d, Ce>,
++    scratch: &mut [u8],
++) -> bool {
++    let Owned(ws, s) = sock;
++    let sending = c.writing();
++    let rc = if sending {
++        let bytes = &c.output[c.sent..];
++        (ws.send)(*s, bytes.as_ptr(), bytes.len().min(web::CHUNK) as i32, 0)
++    } else {
++        (ws.recv)(*s, scratch.as_mut_ptr(), scratch.len() as i32, 0)
++    };
++    match ws.check(rc) {
++        Ok(0) => false,
++        Err(e) => e == AGAIN,
++        Ok(n) => {
++            *last = now();
++            if sending {
++                return c.advance(server.disk, n);
++            }
++            c.receive(server, &scratch[..n]);
++            true
++        }
++    }
++}
++
++pub fn run(
++    d: Ce,
++    ip: Option<&[u16]>,
++    pw: &str,
++    line: &Line,
++    scope: Option<web::Scope>,
++) -> Result<()> {
+     let offered = OFFER.swap(0, Ordering::AcqRel);
+     let base = BASE_IP.swap(0, Ordering::AcqRel);
+     let snapshot = discover(None)?;
+@@ -546,29 +618,53 @@ pub fn run(d: Ce, ip: Option<&[u16]>, pw: &str, line: &Line) -> Result<()> {
+         let link = links.extra.ok_or(CHECK_CABLE)?;
+         if links.unit.ip != base
+             || link.ip != offered
++            || links.index != OFFER_INDEX.load(Ordering::Acquire)
++            || links.usb != IDENTIFIED.load(Ordering::Acquire)
+             || now().wrapping_sub(BASE_TIME.load(Ordering::Acquire)) >= USB_LIFETIME
+         {
+             return Err(CHECK_CABLE);
+         }
+         (link, Some(links))
+     };
+-    let lifetime = if cable.is_some() {
++    let browser = scope.is_some();
++    if scope.as_ref().is_some_and(|s| !s.valid(&d)) {
++        return Err(110008);
++    }
++    let lifetime = if browser {
++        WEB_LIFETIME
++    } else if cable.is_some() {
+         USB_LIFETIME
+     } else {
+         LIFETIME
+     };
+     let ws = Winsock::load()?;
+     let guid = random()?;
+-    clock()?; // refuse to advertise an unusable endpoint
++    if !browser {
++        clock()?;
++    } // SMB requires the unit clock
+     let active =
+         || ACTIVE.load(Ordering::Acquire) && VISIBLE.load(Ordering::Acquire) && !line.stopped();
++    let cookie = Zeroizing::new(format!("FilesSession={:032x}", u128::from_le_bytes(guid)));
++    let mut web = scope.map(|scope| {
++        web::Server::new(
++            &d,
++            scope,
++            format!("{}:{}", chosen.address(), web::PORT),
++            pw,
++            &cookie,
++            &active,
++        )
++    });
++    let mut scratch = Zeroizing::new(vec![0; if browser { web::CHUNK } else { 0 }]);
++    TCP_COUNT.store(0, Ordering::Relaxed);
++    HTTP_COUNT.store(0, Ordering::Relaxed);
+     if !active() {
+         return Ok(());
+     }
+     let server = ws.nonblocking((ws.socket)(2, 1, 6))?;
+     let local = Address {
+         family: 2,
+-        port: 445u16.to_be(),
++        port: (if browser { web::PORT } else { 445 }).to_be(),
+         ip: chosen.ip,
+         ..Default::default()
+     };
+@@ -607,10 +703,43 @@ pub fn run(d: Ce, ip: Option<&[u16]>, pw: &str, line: &Line) -> Result<()> {
+         }
+         clients.retain(|c| {
+             paired.is_none_or(|ip| ip == c.ip)
+-                && t.wrapping_sub(c.last) < if c.session.closed() { 1500 } else { 120000 }
+-                && (c.session.connected() || t.wrapping_sub(c.born) < 15000)
++                && match &c.protocol {
++                    Protocol::Smb(s) => {
++                        t.wrapping_sub(c.last) < if s.session.closed() { 1500 } else { 120000 }
++                            && (s.session.connected() || t.wrapping_sub(c.born) < 15000)
++                    }
++                    Protocol::Http(h) => {
++                        t.wrapping_sub(c.last) < 15000
++                            && (h.writing() || h.uploading() || t.wrapping_sub(c.born) < 15000)
++                    }
++                }
+         });
+-        let state = if clients.iter().any(|c| c.session.connected()) {
++        let state = if let Some(w) = &web {
++            if clients
++                .iter()
++                .any(|c| matches!(&c.protocol,Protocol::Http(h) if h.downloading()))
++            {
++                6
++            } else if clients
++                .iter()
++                .any(|c| matches!(&c.protocol,Protocol::Http(h) if h.uploading()))
++            {
++                7
++            } else if w.paired {
++                2
++            } else if w.failures > 0 {
++                3
++            } else if w.requests > 0 {
++                5
++            } else if seen {
++                4
++            } else {
++                1
++            }
++        } else if clients
++            .iter()
++            .any(|c| matches!(&c.protocol,Protocol::Smb(s) if s.session.connected()))
++        {
+             2
+         } else if failures > 0 {
+             3
+@@ -625,7 +754,7 @@ pub fn run(d: Ce, ip: Option<&[u16]>, pw: &str, line: &Line) -> Result<()> {
+             rd.push(server.1)
+         }
+         for c in &clients {
+-            if c.sending {
++            if c.protocol.sending() {
+                 wr.push(c.sock.1)
+             } else {
+                 rd.push(c.sock.1)
+@@ -661,16 +790,24 @@ pub fn run(d: Ce, ip: Option<&[u16]>, pw: &str, line: &Line) -> Result<()> {
+                         crate::log("[files] local share: TCP client arrived");
+                         seen = true;
+                     }
++                    TCP_COUNT.fetch_add(1, Ordering::Relaxed);
+                     let t = now();
++                    let protocol = if browser {
++                        Protocol::Http(web::Connection::new())
++                    } else {
++                        Protocol::Smb(Smb {
++                            session: Session::new(guid, random()?, clock()?),
++                            buf: Zeroizing::new(vec![0; 4]),
++                            offset: 0,
++                            sending: false,
++                        })
++                    };
+                     clients.push(Client {
+                         sock,
+                         ip: peer.ip,
+-                        session: Session::new(guid, random()?, clock()?),
+                         born: t,
+                         last: t,
+-                        buf: Zeroizing::new(vec![0; 4]),
+-                        offset: 0,
+-                        sending: false,
++                        protocol,
+                     });
+                 }
+                 Err(e) if e != AGAIN && e != 10054 => return Err(e),
+@@ -684,19 +821,34 @@ pub fn run(d: Ce, ip: Option<&[u16]>, pw: &str, line: &Line) -> Result<()> {
+             if !rd.contains(c.sock.1) && !wr.contains(c.sock.1) {
+                 return true;
+             }
+-            let failed = c.session.failed_login();
+-            let ok = c.step(pw, &tree).is_ok();
+-            if c.session.failed_login() && !failed {
+-                failures += 1
+-            }
+-            if c.session.connected() {
+-                if !connected {
+-                    crate::log("[files] local share: signed session ready");
+-                    connected = true;
++            match &mut c.protocol {
++                Protocol::Smb(s) => {
++                    let failed = s.session.failed_login();
++                    let ok = s.step(&c.sock, &mut c.last, pw, &tree).is_ok();
++                    if s.session.failed_login() && !failed {
++                        failures += 1
++                    }
++                    if s.session.connected() {
++                        if !connected {
++                            crate::log("[files] local share: signed session ready");
++                            connected = true;
++                        }
++                        paired = Some(c.ip)
++                    }
++                    ok
++                }
++                Protocol::Http(h) => {
++                    let Some(server) = &mut web else { return false };
++                    let ok = http_step(&c.sock, &mut c.last, h, server, &mut scratch);
++                    failures = server.failures;
++                    HTTP_COUNT.store(server.requests, Ordering::Relaxed);
++                    if server.paired && paired.is_none() {
++                        crate::log("[files] local share: browser paired");
++                        paired = Some(c.ip);
++                    }
++                    ok
+                 }
+-                paired = Some(c.ip)
+             }
+-            ok
+         });
+     }
+     Ok(())
+diff --git a/apps/files/src/web.html b/apps/files/src/web.html
+new file mode 100644
+index 0000000..2f8734b
+--- /dev/null
++++ b/apps/files/src/web.html
+@@ -0,0 +1,43 @@
++<!doctype html>
++<html lang="pt-BR">
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
++<meta name="color-scheme" content="dark">
++<title>Files · Sensus</title>
++<style>
++*{box-sizing:border-box}
++body{margin:auto;max-width:730px;color:#f7f7fa;background:#101114;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:26px 19px max(26px,env(safe-area-inset-bottom))}
++header,nav,.row,.actions,footer,.mark{display:flex;align-items:center;gap:12px}
++header{font-weight:650;font-size:20px;letter-spacing:-.5px}
++.mark{width:36px;height:28px;border-radius:5px;background:#ff952b;position:relative;margin-top:4px}
++.mark:before{content:"";position:absolute;background:#ff952b;width:17px;height:8px;top:-4px;border-radius:4px}
++.mark:after{content:"";width:20px;height:3px;border-radius:2px;margin:0 auto;background:white}
++small,p,footer{color:#aaaeb9} small{font-size:14px}p{margin:7px 0 18px}
++h1{margin:29px 0 6px;font-size:29px;line-height:1.2;letter-spacing:-.6px;overflow-wrap:anywhere}
++aside{max-width:390px;margin:12vh auto 3em}
++a{color:#ffb463;text-decoration:none}
++input,button,.button{font:inherit;border:0;min-height:46px;padding:10px 14px;border-radius:12px;background:#272a31;color:#f7f7fa}
++button,.button{font-weight:600;cursor:pointer}
++input{width:100%;min-width:0}
++input:focus{outline:2px solid #ff9a39}
++form input,form button{width:100%;margin-top:12px}
++form input{text-align:center;letter-spacing:.26em;font-size:25px;font-variant-numeric:tabular-nums}
++form button,.primary{color:#1c1106;background:#ffa649}
++.actions{margin:20px 0 14px}.actions input{flex:1}
++nav,footer{justify-content:space-between;margin:16px 0;font-size:14px}
++nav a{padding:12px 0}
++.row{padding:13px 4px;min-height:60px;border-bottom:1px solid #2b2d34;color:#f6f6f6}
++.row b{display:block;font-size:16px;font-weight:550;overflow-wrap:anywhere}
++.row span{flex:1;min-width:0}
++.row i{font-style:normal;font-size:23px;color:#ffad58}
++.row>em{width:26px;height:19px;border-radius:4px;background:#ff9e38;position:relative}
++em:before{content:"";width:13px;height:6px;position:absolute;top:-3px;background:inherit;border-radius:3px}
++.row>em.file{border:2px solid #9ba2b4;background:transparent;width:19px;height:24px;margin:0 4px 0 3px}
++.file:before{width:9px;top:8px;left:3px;height:2px;background:#9ba2b4;box-shadow:0 5px #9ba2b4}
++details{margin:16px 0;padding:14px;border:1px solid #35373d;border-radius:14px}
++summary{cursor:pointer;color:#ffb463}details input{margin-bottom:10px}
++output{display:block;color:#ffd19c;margin-top:8px}
++.tag{margin-left:auto;font-size:13px;letter-spacing:.2px;color:#ffbc76;font-weight:500}
++[hidden]{display:none!important}
++</style>
++<header><span class="mark"></span>Files<span class="tag">SENSUS</span></header>
+diff --git a/apps/files/src/web.js b/apps/files/src/web.js
+new file mode 100644
+index 0000000..2a0707c
+--- /dev/null
++++ b/apps/files/src/web.js
+@@ -0,0 +1,30 @@
++// SPDX-License-Identifier: MIT
++// The list, pairing and downloads also work without JavaScript.
++const search = document.querySelector('#search');
++search.oninput = () => {
++    const term = search.value.trim().toLocaleLowerCase();
++    for (const row of document.querySelectorAll('.row'))
++        row.hidden = !row.querySelector('b').textContent.toLocaleLowerCase().includes(term);
++};
++const send = document.querySelector('#send');
++if (send) {
++    const picker = document.querySelector('#file');
++    const result = document.querySelector('output');
++    send.onclick = async () => {
++        const file = picker.files[0];
++        if (!file) { result.textContent = 'Escolha um arquivo.'; return; }
++        send.disabled = true;
++        result.textContent = 'Enviando…';
++        try {
++            const response = await fetch('/inbox/' + encodeURIComponent(file.name), {
++                method: 'POST', headers: {'X-Files-Upload': '1', 'Content-Type': 'application/octet-stream'}, body: file
++            });
++            const errors = {403:'Confira a sessão no carro.',409:'Já existe um arquivo com esse nome.',
++                413:'Limite de envio da sessão atingido.',507:'Espaço insuficiente no carro.'};
++            result.textContent = response.status === 201 ? 'Salvo em My files › Inbox.' :
++                errors[response.status] || 'Envio recusado. Confira o nome e a conexão.';
++            if (response.status === 201) picker.value = '';
++        } catch (_) { result.textContent = 'Envio interrompido. Confira a conexão e a pasta Inbox.'; }
++        send.disabled = false;
++    };
++}
+diff --git a/apps/files/src/web.rs b/apps/files/src/web.rs
+new file mode 100644
+index 0000000..e9b3f40
+--- /dev/null
++++ b/apps/files/src/web.rs
+@@ -0,0 +1,719 @@
++// SPDX-License-Identifier: MIT
++//! HTTP/1.1 for the temporary Safari session. One request per connection.
++//! No default document root. All paths start at a folder selected on the unit.
++use crate::files::{self, join, same, split, wide, Disk, Entry, Wide};
++use alloc::{format, string::String, vec::Vec};
++use core::{fmt::Write, str};
++
++pub const PORT: u16 = 8080;
++pub const CHUNK: usize = 16384;
++const MAX_HEAD: usize = 8192;
++const PAGE: usize = 60;
++const LIMIT: usize = 512 << 20;
++const START: &str = include_str!("web.html");
++const JS: &str = include_str!("web.js");
++type Result<T> = core::result::Result<T, u16>;
++
++pub struct Scope {
++    pub root: Wide,
++    // Set by the unit only. There is no HTTP endpoint for changing scope.
++    pub inbox_parent: Option<Wide>,
++}
++
++fn part(name: &str) -> bool {
++    let stem = name.split('.').next().unwrap_or("").trim_end();
++    !name.is_empty()
++        && !name.ends_with([' ', '.'])
++        && !name.starts_with('$')
++        && !name.to_ascii_lowercase().ends_with(files::PART)
++        && !name
++            .chars()
++            .any(|c| c.is_control() || "\\/:*?\"<>|".contains(c))
++        && !matches!(
++            stem.to_ascii_uppercase().as_str(),
++            "CON" | "PRN" | "AUX" | "NUL" | "CLOCK$"
++        )
++        && !(stem.len() == 4
++            && (stem
++                .get(..3)
++                .is_some_and(|p| p.eq_ignore_ascii_case("COM") || p.eq_ignore_ascii_case("LPT")))
++            && stem.as_bytes()[3].is_ascii_digit())
++}
++fn removable(name: &str) -> bool {
++    name.get(..2).is_some_and(|p| p.eq_ignore_ascii_case("UH"))
++        && name.len() > 2
++        && name.as_bytes()[2..].iter().all(u8::is_ascii_digit)
++}
++
++// Recheck every component and require the actual name, even for guessed URLs.
++// Never follow a reparse point, CE device, removable mount or short-name alias.
++fn inspect(d: &impl Disk, path: &[u16]) -> Result<Entry> {
++    if path == [92] {
++        return Ok(Entry {
++            dir: true,
++            ..Entry::default()
++        });
++    }
++    if split(path).is_none() {
++        return Err(403);
++    }
++    let mut at = 1;
++    for p in path[1..].split(|&c| c == 92) {
++        let name = String::from_utf16(p).map_err(|_| 403u16)?;
++        if !part(&name) || (at == 1 && removable(&name)) {
++            return Err(403);
++        }
++        at += p.len();
++        let e = d.stat(&path[..at]).ok_or(404u16)?;
++        if e.attributes & 0x440 != 0 || !same(&e.name, p) {
++            return Err(403);
++        }
++        if at == path.len() {
++            return Ok(e);
++        }
++        if !e.dir {
++            return Err(404);
++        }
++        at += 1;
++    }
++    Err(403)
++}
++impl Scope {
++    pub fn valid(&self, d: &impl Disk) -> bool {
++        inspect(d, &self.root).is_ok_and(|e| e.dir)
++            && self
++                .inbox_parent
++                .as_ref()
++                .is_none_or(|p| p.len() > 1 && same(p, &self.root))
++    }
++    fn downloads(&self) -> bool {
++        self.root.len() > 1
++    }
++}
++
++fn html(s: &str) -> String {
++    s.replace('&', "&amp;")
++        .replace('<', "&lt;")
++        .replace('>', "&gt;")
++        .replace('"', "&quot;")
++        .replace('\'', "&#39;")
++}
++fn encode(name: &str) -> String {
++    let mut out = String::new();
++    for b in name.bytes() {
++        if b.is_ascii_alphanumeric() || b"._-~".contains(&b) {
++            out.push(b as char)
++        } else {
++            let _ = write!(out, "%{b:02X}");
++        }
++    }
++    out
++}
++fn decode(name: &str) -> Result<String> {
++    let mut bytes = Vec::new();
++    let mut it = name.bytes();
++    while let Some(b) = it.next() {
++        bytes.push(if b == b'%' {
++            let mut digit = || {
++                it.next()
++                    .and_then(|c| (c as char).to_digit(16))
++                    .ok_or(400u16)
++            };
++            (digit()? * 16 + digit()?) as u8
++        } else {
++            b
++        });
++    }
++    let s = String::from_utf8(bytes).map_err(|_| 400u16)?;
++    if !part(&s) {
++        return Err(403);
++    }
++    Ok(s)
++}
++
++fn resolve(root: &[u16], suffix: &str) -> Result<Wide> {
++    let mut path = root.to_vec();
++    if !suffix.is_empty() {
++        for component in suffix.split('/') {
++            path = join(&path, &wide(&decode(component)?));
++            if path.len() > 259 {
++                return Err(414);
++            }
++        }
++    }
++    Ok(path)
++}
++fn link(path: &[u16], root: &[u16]) -> String {
++    let s = String::from_utf16_lossy(&path[root.len()..]);
++    s.trim_start_matches('\\')
++        .split('\\')
++        .map(encode)
++        .collect::<Vec<_>>()
++        .join("/")
++}
++fn size(n: u64) -> String {
++    for (unit, bits) in [("GB", 30), ("MB", 20), ("KB", 10)] {
++        if n >= 1 << bits {
++            return format!(
++                "{}.{:01} {unit}",
++                n >> bits,
++                ((n & ((1 << bits) - 1)) * 10) >> bits
++            );
++        }
++    }
++    format!("{n} B")
++}
++
++fn listing<D: Disk>(server: &Server<D>, path: &[u16], offset: usize) -> Result<String> {
++    let d = server.disk;
++    let scope = &server.scope;
++    if !inspect(d, path)?.dir {
++        return Err(404);
++    }
++    if path.len() > 257 {
++        return Err(414);
++    }
++    let root = &scope.root;
++    let here = link(path, root);
++    let mut out = String::from(START);
++    let title = if path == scope.inbox_parent.as_deref().unwrap_or_default() {
++        "My files".into()
++    } else {
++        split(path).map_or_else(
++            || "Sensus".into(),
++            |(_, n)| html(&String::from_utf16_lossy(n)),
++        )
++    };
++    let scope_label = if scope.downloads() {
++        "Pasta compartilhada · toque para baixar"
++    } else {
++        "Só metadados · para baixar, abra uma pasta no carro e toque em Safari"
++    };
++    let _ = write!(
++        out,
++        r#"<h1>{title}</h1><small>{scope_label}</small><nav><a href="/">Início</a>"#
++    );
++    if path != root.as_slice() {
++        let (parent, _) = split(path).ok_or(403u16)?;
++        let _ = write!(
++            out,
++            r#"<a href="/dir/{}">↑ Voltar uma pasta</a>"#,
++            link(parent, root)
++        );
++    }
++    out.push_str(r#"<a href="">Atualizar</a></nav>"#);
++    if scope.inbox_parent.is_some() {
++        out.push_str(r#"<details><summary>Enviar para My files › Inbox</summary><p>Até 512 MB por sessão. Arquivos existentes são preservados.</p><input type=file id=file><button class=primary id=send>Enviar</button><output role=status></output></details>"#);
++    }
++    out.push_str(r#"<div class=actions><input type=search id=search placeholder="Filtrar esta página" aria-label="Filtrar esta página"></div><main>"#);
++    let mut count = 0;
++    let mut entries = Vec::new();
++    d.list(path, &mut |e| {
++        if !(server.active)() {
++            return false;
++        }
++        if e.attributes & 0x440 != 0
++            || path.len() + e.name.len() + usize::from(path.len() > 1) > 259
++        {
++            return true;
++        }
++        let Ok(name) = String::from_utf16(&e.name) else {
++            return true;
++        };
++        if !part(&name) || (path.len() == 1 && removable(&name)) {
++            return true;
++        }
++        count += 1;
++        if count > offset {
++            entries.push((e, name));
++        }
++        entries.len() <= PAGE
++    })
++    .map_err(|_| 403u16)?;
++    let more = entries.len() > PAGE;
++    entries.truncate(PAGE);
++    entries.sort_by(|(a, an), (b, bn)| b.dir.cmp(&a.dir).then_with(|| an.cmp(bn)));
++    if entries.is_empty() {
++        out.push_str("<p>Nenhum item nesta página.</p>")
++    }
++    for (e, name) in entries {
++        let url = link(&join(path, &e.name), root);
++        let (element, icon, label, symbol) = if e.dir {
++            (
++                format!(r#"a href="/dir/{url}""#),
++                "folder",
++                "Pasta".into(),
++                "›",
++            )
++        } else if scope.downloads() {
++            (
++                format!(r#"a download href="/file/{url}""#),
++                "file",
++                size(e.size),
++                "↓",
++            )
++        } else {
++            ("div".into(), "file", size(e.size), "")
++        };
++        let date = files::date(e.time);
++        let stamp = if date.is_empty() {
++            String::new()
++        } else {
++            format!(" · {date} UTC")
++        };
++        let end = if element == "div" { "div" } else { "a" };
++        let _ = write!(
++            out,
++            r#"<{element} class=row><em class={icon}></em><span><b dir=auto>{}</b><small>{label}{stamp}</small></span><i>{symbol}</i></{end}>"#,
++            html(&name)
++        );
++    }
++    out.push_str("</main><nav>");
++    if offset > 0 {
++        let _ = write!(
++            out,
++            r#"<a href="/dir/{here}?offset={}">← Anterior</a>"#,
++            offset - PAGE
++        );
++    }
++    let _ = write!(out, "<small>Página {}</small>", offset / PAGE + 1);
++    if more {
++        let _ = write!(
++            out,
++            r#"<a href="/dir/{here}?offset={}">Próxima →</a>"#,
++            offset + PAGE
++        );
++    }
++    out.push_str(r#"</nav><footer>Encerre a sessão no carro ao terminar.</footer><script src="/files.js"></script>"#);
++    Ok(out)
++}
++fn login(wrong: bool) -> String {
++    let msg = if wrong {
++        "PIN incorreto. Confira os oito dígitos no carro."
++    } else {
++        "Digite o PIN de oito dígitos que aparece na tela do carro."
++    };
++    format!(
++        r#"{START}<aside><h1>Conectar ao Files</h1><p>{msg}</p><form action="/pair" method=post autocomplete=off><input required name=pin aria-label="PIN" type=password inputmode=numeric pattern="[0-9]{{8}}" maxlength=8 placeholder="••••••••" autocomplete=off><button>Conectar</button></form><p><small>Mantenha o Files aberto. Use uma rede de confiança. O HTTP não criptografa os dados.</small></p></aside>"#
++    )
++}
++
++fn header(status: u16, mime: &str, n: u64, extra: &str) -> Vec<u8> {
++    let reason = match status {
++        200 => "OK",
++        201 => "Created",
++        303 => "See Other",
++        400 => "Bad Request",
++        401 => "Unauthorized",
++        403 => "Forbidden",
++        404 => "Not Found",
++        405 => "Method Not Allowed",
++        409 => "Conflict",
++        413 => "Content Too Large",
++        414 => "URI Too Long",
++        431 => "Request Header Fields Too Large",
++        507 => "Insufficient Storage",
++        _ => "Error",
++    };
++    // A no-referrer form may send Origin: null. Preserve it on local POSTs.
++    format!("HTTP/1.1 {status} {reason}\r\nContent-Type: {mime}\r\nContent-Length: {n}\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: same-origin\r\nX-Frame-Options: DENY\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'\r\n{extra}\r\n").into_bytes()
++}
++
++struct Request<'a> {
++    method: &'a str,
++    path: &'a str,
++    len: usize,
++    authenticated: bool,
++    upload: bool,
++}
++
++fn parse<'a>(bytes: &'a [u8], host: &str, cookie: &str) -> Result<Request<'a>> {
++    let mut lines = str::from_utf8(bytes).map_err(|_| 400u16)?.split("\r\n");
++    let mut line = lines.next().ok_or(400u16)?.split(' ');
++    let method = line.next().ok_or(400u16)?;
++    let path = line.next().ok_or(400u16)?;
++    if line.next() != Some("HTTP/1.1")
++        || line.next().is_some()
++        || !path.starts_with('/')
++        || !path.bytes().all(|c| c.is_ascii_graphic())
++        || path.contains('#')
++    {
++        return Err(400);
++    }
++    let (mut found, mut authenticated, mut origin, mut upload, mut length) =
++        (false, false, false, false, None);
++    for line in lines {
++        let (key, value) = line.split_once(':').ok_or(400u16)?;
++        if key.is_empty()
++            || !key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
++            || value.contains(['\r', '\n', '\0'])
++        {
++            return Err(400);
++        }
++        let v = value.trim_matches([' ', '\t']);
++        match key.to_ascii_lowercase().as_str() {
++            "host" if !found && v == host => found = true,
++            "origin" if !origin && v.strip_prefix("http://") == Some(host) => origin = true,
++            "origin" | "host" => return Err(403),
++            "sec-fetch-site" if !matches!(v, "same-origin" | "none") => return Err(403),
++            "content-length" if length.is_none() && v.bytes().all(|c| c.is_ascii_digit()) => {
++                length = Some(v.parse().map_err(|_| 400u16)?)
++            }
++            "content-length" | "transfer-encoding" | "expect" => return Err(400),
++            "cookie" => authenticated |= v.split(';').any(|c| c.trim() == cookie),
++            "x-files-upload" => upload = v == "1",
++            _ => (),
++        }
++    }
++    if !found {
++        return Err(403);
++    }
++    let len = length.unwrap_or(0);
++    match method {
++        "POST" if length.is_some() && origin => (),
++        "POST" => return Err(403),
++        "GET" | "HEAD" if len == 0 => (),
++        _ => return Err(405),
++    }
++    Ok(Request {
++        method,
++        path,
++        len,
++        authenticated,
++        upload,
++    })
++}
++
++pub struct Server<'d, D: Disk> {
++    pub disk: &'d D,
++    pub scope: Scope,
++    pub host: String,
++    pub pin: &'d str,
++    pub cookie: &'d str,
++    pub paired: bool,
++    pub failures: u32,
++    pub requests: u32,
++    active: &'d dyn Fn() -> bool,
++    remaining: usize,
++    available: u64,
++    slots: u32,
++}
++impl<'d, D: Disk> Server<'d, D> {
++    pub fn new(
++        disk: &'d D,
++        scope: Scope,
++        host: String,
++        pin: &'d str,
++        cookie: &'d str,
++        active: &'d dyn Fn() -> bool,
++    ) -> Self {
++        // Reserve the aggregate announced sizes as well as checking current
++        // free space on each open. Several requests may overlap.
++        let available = scope
++            .inbox_parent
++            .as_ref()
++            .and_then(|dir| disk.space(dir))
++            .map_or(0, |(n, _)| n.saturating_sub(files::RESERVE));
++        Self {
++            active,
++            available,
++            disk,
++            scope,
++            host,
++            pin,
++            cookie,
++            paired: false,
++            failures: 0,
++            requests: 0,
++            remaining: LIMIT,
++            slots: 64,
++        }
++    }
++}
++
++// A non-resumable, create-only upload. A single basename under the app's
++// private Inbox, even when the viewer is in a different subfolder.
++struct Upload<'d, D: Disk> {
++    d: &'d D,
++    temp: Wide,
++    destination: Wide,
++    file: Option<D::File>,
++    left: usize,
++}
++impl<D: Disk> Drop for Upload<'_, D> {
++    fn drop(&mut self) {
++        drop(self.file.take());
++        if !self.temp.is_empty() {
++            let _ = self.d.unlink(&self.temp);
++        }
++    }
++}
++impl<'d, D: Disk> Upload<'d, D> {
++    fn start(server: &mut Server<'d, D>, encoded: &str, len: usize) -> Result<Self> {
++        let d = server.disk;
++        let own = server.scope.inbox_parent.as_ref().ok_or(403u16)?;
++        if !server.scope.valid(d) {
++            return Err(403);
++        }
++        if len > server.remaining || server.slots == 0 {
++            return Err(413);
++        }
++        let name = decode(encoded)?;
++        if name.starts_with('.') {
++            return Err(403);
++        }
++        let dir = join(own, &wide("Inbox"));
++        let destination = join(&dir, &wide(&name));
++        let mut temp = destination.clone();
++        temp.extend(wide(files::PART));
++        if temp.len() > 259 {
++            return Err(414);
++        }
++        if len as u64 > server.available
++            || !d
++                .space(own)
++                .is_some_and(|(free, _)| free >= files::RESERVE + len as u64)
++        {
++            return Err(507);
++        }
++        if d.stat(&dir).is_none() {
++            d.mkdir(&dir).map_err(|_| 403u16)?;
++        }
++        if !inspect(d, &dir)?.dir {
++            return Err(403);
++        }
++        if d.stat(&destination).is_some() {
++            return Err(409);
++        }
++        let file = d
++            .create(&temp)
++            .map_err(|e| if e == files::EXISTS { 409u16 } else { 507 })?;
++        server.slots -= 1;
++        server.remaining -= len;
++        server.available -= len as u64;
++        Ok(Self {
++            d,
++            temp,
++            destination,
++            file: Some(file),
++            left: len,
++        })
++    }
++    fn push(&mut self, chunk: &[u8]) -> Result<bool> {
++        if chunk.len() > self.left {
++            return Err(400);
++        }
++        if !chunk.is_empty() {
++            self.d
++                .write(self.file.as_mut().ok_or(400u16)?, chunk)
++                .map_err(|_| 507u16)?;
++            self.left -= chunk.len();
++        }
++        if self.left != 0 {
++            return Ok(false);
++        }
++        self.d
++            .finish(self.file.take().ok_or(400u16)?, 0)
++            .map_err(|_| 507u16)?;
++        self.d
++            .rename(&self.temp, &self.destination)
++            .map_err(|_| 409u16)?;
++        self.temp.clear();
++        Ok(true)
++    }
++}
++
++pub struct Connection<'d, D: Disk> {
++    input: Vec<u8>,
++    pub output: Vec<u8>,
++    pub sent: usize,
++    download: Option<(D::File, u64)>,
++    upload: Option<Upload<'d, D>>,
++}
++
++impl<'d, D: Disk> Connection<'d, D> {
++    pub fn new() -> Self {
++        Self {
++            input: Vec::new(),
++            output: Vec::new(),
++            sent: 0,
++            download: None,
++            upload: None,
++        }
++    }
++    pub fn writing(&self) -> bool {
++        !self.output.is_empty()
++    }
++    pub fn downloading(&self) -> bool {
++        self.download.is_some()
++    }
++    pub fn uploading(&self) -> bool {
++        self.upload.is_some()
++    }
++    pub fn receive(&mut self, server: &mut Server<'d, D>, data: &[u8]) {
++        if let Err(code) = self.feed(server, data) {
++            self.upload = None;
++            self.download = None;
++            self.output = header(code, "text/plain", 0, "");
++        }
++    }
++    fn page(&mut self, status: u16, body: &str, head: bool) {
++        self.output = header(status, "text/html; charset=utf-8", body.len() as u64, "");
++        if !head {
++            self.output.extend_from_slice(body.as_bytes())
++        }
++    }
++    fn save(&mut self, data: &[u8]) -> Result<()> {
++        if self.upload.as_mut().ok_or(400u16)?.push(data)? {
++            self.upload = None;
++            self.output = header(201, "text/plain", 0, "");
++        }
++        Ok(())
++    }
++    fn feed(&mut self, s: &mut Server<'d, D>, data: &[u8]) -> Result<()> {
++        if self.upload.is_some() {
++            return self.save(data);
++        }
++        self.input.extend_from_slice(data);
++        let Some(end) = self.input.windows(4).position(|b| b == b"\r\n\r\n") else {
++            return if self.input.len() > MAX_HEAD {
++                Err(431)
++            } else {
++                Ok(())
++            };
++        };
++        if end > MAX_HEAD {
++            return Err(431);
++        }
++        let bytes = core::mem::take(&mut self.input);
++        let r = parse(&bytes[..end], &s.host, s.cookie)?;
++        let body = &bytes[end + 4..];
++        if body.len() > r.len {
++            return Err(400);
++        }
++        let head = r.method == "HEAD";
++        let post = r.method == "POST";
++        if post && r.path == "/pair" && r.len == 12 && body.len() < 12 {
++            self.input = bytes;
++            return Ok(());
++        }
++        s.requests = s.requests.saturating_add(1);
++        if post && r.path == "/pair" {
++            if s.paired || s.failures >= 5 {
++                return Err(403);
++            }
++            if r.len != 12 || body.strip_prefix(b"pin=") != Some(s.pin.as_bytes()) {
++                s.failures += 1;
++                self.page(403, &login(true), false);
++            } else {
++                s.paired = true;
++                self.output = header(
++                    303,
++                    "text/plain",
++                    0,
++                    &format!(
++                        "Location: /\r\nSet-Cookie: {}; Path=/; HttpOnly; SameSite=Strict\r\n",
++                        s.cookie
++                    ),
++                );
++            }
++            return Ok(());
++        }
++        if !s.paired || !r.authenticated {
++            if !post && r.path == "/" && !s.paired {
++                self.page(200, &login(false), head);
++                return Ok(());
++            }
++            return Err(403);
++        }
++        if post {
++            if !r.upload {
++                return Err(403);
++            }
++            let name = r.path.strip_prefix("/inbox/").ok_or(405u16)?;
++            self.upload = Some(Upload::start(s, name, r.len)?);
++            return self.save(body);
++        }
++        if r.path == "/files.js" {
++            self.output = header(200, "text/javascript; charset=utf-8", JS.len() as u64, "");
++            if !head {
++                self.output.extend_from_slice(JS.as_bytes())
++            }
++            return Ok(());
++        }
++        let root = &s.scope.root;
++        if let Some(suffix) = r.path.strip_prefix("/file/") {
++            if !s.scope.downloads() || suffix.is_empty() {
++                return Err(403);
++            }
++            let path = resolve(root, suffix)?;
++            let e = inspect(s.disk, &path)?;
++            if e.dir {
++                return Err(403);
++            }
++            let name = String::from_utf16(&e.name).map_err(|_| 403u16)?;
++            let fallback: String = name
++                .chars()
++                .map(|c| {
++                    if c.is_ascii_alphanumeric() || " ._-".contains(c) {
++                        c
++                    } else {
++                        '_'
++                    }
++                })
++                .collect();
++            let cd = format!(
++                "Content-Disposition: attachment; filename=\"{fallback}\"; filename*=UTF-8''{}\r\n",
++                encode(&name)
++            );
++            if !head {
++                self.download = Some((s.disk.open(&path).map_err(|_| 403u16)?, e.size));
++            }
++            self.output = header(200, "application/octet-stream", e.size, &cd);
++            return Ok(());
++        }
++        let suffix = if r.path == "/" {
++            ""
++        } else {
++            r.path.strip_prefix("/dir/").ok_or(404u16)?
++        };
++        let (dir, offset) = if let Some((dir, n)) = suffix.split_once("?offset=") {
++            let n = n.parse::<usize>().map_err(|_| 400u16)?;
++            if n % PAGE != 0 || n > 1_000_000 {
++                return Err(400);
++            }
++            (dir, n)
++        } else {
++            (suffix, 0)
++        };
++        let path = resolve(root, dir)?;
++        let page = listing(s, &path, offset)?;
++        self.page(200, &page, head);
++        Ok(())
++    }
++    // At most one chunk per socket turn. A short file closes the connection
++    // before Content-Length is reached, so Safari sees an incomplete transfer.
++    pub fn advance(&mut self, d: &D, written: usize) -> bool {
++        self.sent += written;
++        if self.sent < self.output.len() {
++            return true;
++        }
++        let Some((f, left)) = self.download.as_mut() else {
++            return false;
++        };
++        if *left == 0 {
++            return false;
++        }
++        self.output.resize((*left).min(CHUNK as u64) as usize, 0);
++        let Ok(n) = d.read(f, &mut self.output) else {
++            return false;
++        };
++        if n == 0 || n > self.output.len() {
++            return false;
++        }
++        *left -= n as u64;
++        self.output.truncate(n);
++        self.sent = 0;
++        true
++    }
++}
+diff --git a/apps/files/tests/files.rs b/apps/files/tests/files.rs
+index be6c057..77c86bb 100644
+--- a/apps/files/tests/files.rs
++++ b/apps/files/tests/files.rs
+@@ -2,6 +2,8 @@
+ //! src/files.rs on a PC, in a folder of its own that plays the unit: \UH10, \UH20, \HDD3\Qt\app\data\files, \SD.
+ extern crate alloc;
+ #[path = "../src/lan.rs"] mod lan;
++#[path = "../src/web.rs"] #[allow(dead_code)] mod web;
++#[path = "web_checks.rs"] mod web_checks;
+ #[path = "../src/files.rs"] #[allow(dead_code)] mod files;
+ use files::*;
+ use std::{cell::{Cell, RefCell}, fs, io::{Read, Write}, path::PathBuf};
+diff --git a/apps/files/tests/run.py b/apps/files/tests/run.py
+index a3870cd..f71b447 100644
+--- a/apps/files/tests/run.py
++++ b/apps/files/tests/run.py
+@@ -35,6 +35,12 @@ def cable_scene(mode, expected, action='share-usb'):
+     return (f'--net {mode} --share-loopback {checks} --signal 3,asked,{action} --exit-after 5',0,expected)
+
+ SCENES = {
++    'web-index': (r'--net usb-index --share-loopback --state 0.3,3 --signal 1,asked,network --signal 2,asked,web|usb|\SD|read --exit-after 4',0,['"cable":"attached"', '"error":110007']),
++    'web-drop': cable_scene('usb-drop', ['"cable":"ready"', 'sim: HTTP loopback port', '"error":110005'], r'web|usb|\SD|read'),
++    'web-expiry': (r'--net share-expiry --share-loopback --state 0.3,3 --signal 1,asked,web|192.168.50.8|\SD|read --exit-after 4',0,['sim: HTTP loopback port', '"error":110003']),
++    'web-hidden': (r'--share-loopback --state 0.3,3 --signal 1,asked,web|192.168.50.8|\SD|read --state 3,2 --state 4,3 --exit-after 6',0,['sim: HTTP loopback port', '[host] hidden', '"is":"share","end":true,"error":0']),
++    'web-blocked': (r'--net blocked --share-loopback --state 0.3,3 --signal 1,asked,web|192.168.50.8|\SD|read --exit-after 4',0,['"error":10013']),
++    'web-random': (r'--fail random --share-loopback --state 0.3,3 --signal 1,asked,web|192.168.50.8|\SD|read --exit-after 4',0,['"error":110001']),
+     'usb-drop': cable_scene('usb-drop', ['"cable":"connect"', '"cable":"ready","comparison":"same"', 'local share: listening', '"error":110005']),
+     'usb-expiry': cable_scene('usb-expiry', ['local share: listening','"error":110003']),
+     'usb-existing': cable_scene('usb-existing', ['"cable":"disconnect"','"error":110007']),
+@@ -89,14 +95,14 @@ def scene(name):
+     log = p.stdout + p.stderr
+     (out / name / 'log.txt').write_text(re.sub(r'"password":"[^"]+"', '"password":"[hidden]"', log))
+     bad = [ln for ln in log.splitlines() if re.search('PROBLEM|ERROR|NOT |panick', ln)] + [f'exit code {p.returncode}'] * (p.returncode != code)
+-    if name in ('no-address','no-random','no-sockets','no-mask','no-lan','restricted','phone-ap','car-ap','other-ip','ws-lan') and ('"password"' in log or 'local share: listening' in log): bad.append('unexpected listener')
++    if name in ('web-index','web-blocked','web-random','no-address','no-random','no-sockets','no-mask','no-lan','restricted','phone-ap','car-ap','other-ip','ws-lan') and ('"password"' in log or 'local share: listening' in log): bad.append('unexpected listener')
+     if name.startswith('usb-'):
+         if name not in ('usb-drop','usb-expiry') and ('"password"' in log or 'local share: listening' in log):
+             bad.append('unconfirmed link started sharing')
+         if any('198.18.' in ln or '169.254.' in ln for ln in log.splitlines() if '"is":"network"' in ln):
+             bad.append('address included in diagnostics')
+     if any(s in log for s in ['203.0.113.5','100.64.0.20','169.254.90.5']): bad.append('private diagnostic data')
+-    if name == 'hidden-share' and log.count('local share: listening') != 1: bad.append('restarted without permission')
++    if name in ('hidden-share','web-hidden') and log.count('local share: listening') != 1: bad.append('restarted without permission')
+     bad += [f'no {t!r} in the log' for t in want if t not in log]
+     if name in ('a9', 'a15') and ((root / 'UH10/a.txt').read_text() != 'secret-name' or (root / 'UH10/marked').exists() or (root / 'UH10/deep/b').read_bytes() != b'b' * 5000): bad.append('the copy differs')
+     if name in ('a9', 'a15') and int((root / 'UH10/a.txt').stat().st_mtime) != int((root / 'SD/a.txt').stat().st_mtime): bad.append('the copy has another date')
+@@ -235,6 +241,9 @@ def page():
+         full(); shot('full-places')
+         tap('shareTree')
+         panel = find('shareSheet')
++        expect('native build',panel.property('build'),'0.1.7-beta')
++        expect('protocol picker',panel.property('mode'),'protocol')
++        tap('pickSmb')
+         until('initial loopback', lambda: panel.property('mode') == 'error')
+         expect('no misleading Wi-Fi message', 'loopback' in panel.property('problem'), True)
+         expect('no IP or secret disclosed', panel.property('password'), '')
+@@ -270,14 +279,38 @@ def page():
+         expect('selection after refresh', panel.property('selected'), '192.168.50.8')
+         tap('shareCancel')
+         expect('stayed private', (panel.isVisible(), asks[-1]), (False, 'network'))
+-        tap('shareTree')
++        tap('shareTree'); tap('pickSmb')
+         until('choose IP again', lambda: panel.property('mode') == 'choose')
+         tap('shareStart')
+         until('port refused', lambda: panel.property('mode') == 'error')
+         expect('no password or fallback after bind failure', (panel.property('password'), '10013' in panel.property('problem')), ('', True))
+         tap('shareCancel')
++        tap('shareTree'); tap('pickSafari')
++        until('Safari address', lambda: panel.property('mode')=='choose')
++        expect('tree only', (panel.property('folder'),seen(find('enableInbox'))), ('\\',False))
++        tap('shareStart')
++        until('HTTP denied', lambda: panel.property('mode')=='error')
++        expect('web request',asks[-1],'web\n192.168.50.8\n\\\nread')
++        expect('HTTP reason',('8080' in panel.property('problem'),panel.property('password')), (True,''))
++        tap('shareCancel')
++        place('My files')
++        shot('tile-my-files')
++        tap('shareFolder')
++        until('folder share',lambda: panel.property('mode')=='choose')
++        expect('Inbox opt-in',panel.property('inbox'),False)
++        tap('enableInbox'); shot('tile-inbox')
++        tap('shareStart')
++        until('Inbox denied', lambda: panel.property('mode')=='error' and ready())
++        expect('My files request',asks[-2],'web\n192.168.50.8\n\\'+OWN.replace('/','\\')+'\ninbox')
++        tap('shareCancel'); tap('back')
++        place('Settings of the unit')
++        tap('shareFolder')
++        until('folder IP',lambda: panel.property('mode')=='choose')
++        expect('shared folder', (panel.property('folder'),seen(find('enableInbox'))), ('\\SD',False))
++        tap('shareCancel'); tap('back')
+         full()
+         place('USB stick')
++        expect('USB cannot be shared',seen(find('shareFolder')),False)
+         txt = next(n for n in rows() if n.endswith('.txt'))
+         # The host mirrors its own log to a connected stick on a timer.
+         contents = [n for n in rows() if n != 'Files.log']
+diff --git a/apps/files/tests/shots.py b/apps/files/tests/shots.py
+index 63502ae..9c62815 100644
+--- a/apps/files/tests/shots.py
++++ b/apps/files/tests/shots.py
+@@ -102,6 +102,9 @@ view.show()
+ until(lambda: replies)
+ shot('files-tile', 0); shot('files-places', 1)
+ sheet = page.findChild(object, 'shareSheet')
++sheet.pick()
++shot('files-share-menu',0)
++sheet.reset()
+ for i in range(7):
+     sheet.begin()
+     until(lambda: sheet.property('mode') == 'error')
+@@ -126,6 +129,16 @@ sheet.setProperty('mode', 'starting')
+ page.setProperty('reply', json.dumps(dict(is_='share', state=1, password='exampleonly45678', left=592)).replace('is_', 'is'))
+ shot('files-connect', 1); shot('files-connect-tile', 0)
+ sheet.reset()
++sheet.openFolder('\\SD\\Qt',False)
++until(lambda:sheet.property('mode')=='choose')
++shot('files-web-folder',0)
++sheet.setProperty('mode','starting')
++page.setProperty('reply',json.dumps({'is':'share','state':5,'tcp':1,'http':1,'port':8080,'password':'12345678','left':896}))
++shot('files-web',0)
++page.setProperty('reply',json.dumps({'is':'share','state':2,'tcp':4,'http':4,'port':8080,'left':875}))
++assert sheet.property('password')==''
++shot('files-web-paired',0)
++sheet.reset()
+ page.toUsb('usb', ['\\'], True)
+ shot('files-root', 0)
+ page.setProperty('usbRequest', None)
+diff --git a/apps/files/tests/web.py b/apps/files/tests/web.py
+new file mode 100644
+index 0000000..94cc414
+--- /dev/null
++++ b/apps/files/tests/web.py
+@@ -0,0 +1,204 @@
++#!/usr/bin/env python3
++# SPDX-License-Identifier: MIT
++"""HTTP over loopback with the actual ARM executable. No LAN listener."""
++import http.client
++import json
++import queue
++import socket
++import subprocess
++import tempfile
++import threading
++from pathlib import Path
++from urllib.parse import quote
++
++APP = Path(__file__).resolve().parents[1]
++SIM = APP.parents[1] / "sim/ihu-tile-sim.py"
++OWN = r'\HDD3\Qt\0x000000BA\data\files'
++
++
++def check(root, mode):
++    cable = mode.startswith('usb-')
++    local = '169.254.31.2' if cable else '192.168.50.8'
++    host = local + ':8080'
++    sd = root / 'SD' / 'Qt'
++    sd.mkdir(parents=True)
++    own = root.joinpath(*OWN.split('\\')[1:])
++    own.mkdir(parents=True)
++    (root / 'UH10').mkdir()
++    (root / '$device').mkdir()
++    (sd / 'empty').mkdir()
++    name = 'café & 🚗 #1.txt'
++    data = bytes(range(256)) * 307 + b'\x00end'
++    (sd / name).write_bytes(data)
++    (sd / 'zero.txt').touch()
++    (root / 'SD' / 'sibling').write_text("outside shared subtree")
++    proc = subprocess.Popen([str(SIM), str(APP / 'build/pkg/files.exe'), '--id', '0xBA', '--root', str(root),
++                             '--net', mode, '--state', '0,3', '--share-loopback', '--live', 'asked', '--exit-after', '140'],
++                            text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
++    lines = queue.Queue()
++    def hear():
++        for line in proc.stdout:
++            lines.put(line)
++        lines.put(None)
++    threading.Thread(target=hear, daemon=True).start()
++    ports = []
++    def until(predicate):
++        while True:
++            line = lines.get(timeout=30)
++            assert line is not None, 'unexpected simulator exit'
++            if 'sim: HTTP loopback port' in line:
++                ports.append(int(line.split()[-1]))
++            assert not any(s in line for s in ['PROBLEM', 'ERROR', 'sim: SMB loopback', 'panicked']), line
++            if line.startswith('sim: main.qml gets reply '):
++                reply = json.loads(line[25:])
++                if predicate(reply):
++                    return reply
++    def ask(message):
++        proc.stdin.write(json.dumps(message) + '\n')
++        proc.stdin.flush()
++    def end(code=0):
++        r = until(lambda r: r['is']=='share' and r.get('end'))
++        assert r['error']==code, r['error']
++    def start(path, access='read'):
++        ask('web\n' + ('usb' if cable else local) + '\n' + path + '\n' + access)
++        r = until(lambda r: r['is']=='share' and ('password' in r or r.get('end')))
++        assert not r.get('end'), r.get('error')
++        assert r['port']==8080 and 0<r['left']<=900 and r['tcp']==r['http']==0
++        assert r.get('local', local)==local and len(r['password'])==8 and r['password'].isdigit()
++        return r['password']
++    def request(method, path, expected, cookie='', body=None, **more):
++        h = {'Host':host, 'User-Agent':'test client'}
++        if cookie:
++            h['Cookie']=cookie
++        if method=='POST':
++            h['Origin']='http://'+host
++        h.update(more)
++        client = http.client.HTTPConnection('127.0.0.1', ports[-1], timeout=25)
++        try:
++            client.request(method,path,body,h)
++            resp = client.getresponse()
++            assert resp.status==expected, (resp.status,expected,path)
++            assert resp.getheader('Cache-Control')=='no-store'
++            return resp.headers,resp.read()
++        finally:
++            client.close()
++    def pair(pin):
++        headers,_ = request('POST','/pair',303,body='pin='+pin)
++        val = headers['Set-Cookie']
++        assert headers['Location']=='/' and 'HttpOnly' in val and 'SameSite=Strict' in val
++        return val.split(';')[0]
++    def stop():
++        ask('stop')
++        end()
++        with socket.socket() as s:
++            s.settimeout(1)
++            assert s.connect_ex(('127.0.0.1',ports[-1]))!=0
++    try:
++        assert until(lambda r:r['is']=='places')['build']=='0.1.7-beta'
++        ask('network')
++        network = until(lambda r:r['is']=='network')
++        if mode=='usb-link':
++            assert network['cable']=='connect'
++            ask('network')
++            network=until(lambda r:r['is']=='network')
++            assert network['cable']=='ready'
++        elif mode=='usb-ncm':
++            assert network['cable']=='attached'
++        else:
++            assert local in network['ips']
++            for bad in ['0.0.0.0','198.18.21.2','169.254.31.2']:
++                ask('web\n'+bad+'\n\\\nread')
++                end(110002)
++            for folder,access in [('\\UH10','read'),('\\SD','inbox'),('\\SD\\..','read'),('\\SD','write')]:
++                ask('web\n'+local+'\n'+folder+'\n'+access)
++                end(110008)
++        assert not ports
++        pin=start(r'\SD\Qt')
++        with socket.create_connection(('127.0.0.1',ports[-1])) as other:
++            other.sendall(b'GET / HT')
++            until(lambda r:r.get('state')==4 and r['tcp']>0 and r['http']==0)
++            _, login=request('GET','/',200)
++            assert b'/pair' in login and b'zero.txt' not in login and pin.encode() not in login
++            until(lambda r:r.get('state')==5 and r['http']>0)
++            request('GET','/file/zero.txt',403)
++            request('GET','/',403,Host='other.invalid')
++            request('POST','/pair',403,body='pin='+pin,Origin='http://other.invalid')
++            request('POST','/pair',403,body='pin='+str((int(pin)+1)%100000000).zfill(8))
++            until(lambda r:r.get('state')==3)
++            cookie=pair(pin)
++            until(lambda r:r.get('state')==2)
++        request('POST','/pair',403,body='pin='+pin)
++        request('GET','/',403,'FilesSession=bad')
++        _, page=request('GET','/',200,cookie)
++        assert b'caf' in page and b'&amp;' in page and quote(name).encode() in page
++        assert b'sibling' not in page and b'id=send' not in page
++        assert b'search.oninput' in request('GET','/files.js',200,cookie)[1]
++        assert b'Nenhum' in request('GET','/dir/empty',200,cookie)[1]
++        url='/file/'+quote(name)
++        headers,body=request('HEAD',url,200,cookie)
++        assert int(headers['Content-Length'])==len(data) and not body
++        headers,body=request('GET',url,200,cookie)
++        assert body==data and quote(name) in headers['Content-Disposition']
++        assert request('GET','/file/zero.txt',200,cookie)[1]==b''
++        for bad in ['%2e%2e/sibling','..%5csibling','%2f','%00','AUX','x:stream','*','%24device','..%20']:
++            request('GET','/file/'+bad,403,cookie)
++        request('POST','/inbox/new.txt',403,cookie,b'test',**{'X-Files-Upload':'1'})
++        request('DELETE',url,405,cookie)
++        assert (sd / name).read_bytes()==data
++        stop()
++        print('PASS',mode,'ARM HTTP pairing, scope, idle socket, HEAD, streamed download, stop',flush=True)
++        if cable:
++            ask('web\nusb\n\\\nread')
++            end(110007)
++            assert len(ports)==1
++            return
++        again=start('\\')
++        request('GET','/dir/SD',403,cookie)
++        second=pair(again)
++        assert cookie!=second
++        page=request('GET','/',200,second)[1]
++        assert b'SD' in page and b'UH10' not in page and b'$device' not in page
++        assert b'sibling' in request('GET','/dir/SD',200,second)[1]
++        request('GET','/file/SD/sibling',403,second)
++        stop()
++        print('PASS root metadata, cookie rotation and removable drive exclusion',flush=True)
++        upload_cookie=pair(start(OWN,'inbox'))
++        assert b'id=send' in request('GET','/',200,upload_cookie)[1]
++        send='/inbox/'+quote(name)
++        def upload(url,status,content):
++            request('POST',url,status,upload_cookie,content,**{'X-Files-Upload':'1'})
++        upload(send,201,data)
++        upload(send,409,b'changed')
++        upload('/inbox/..%5cno',403,b'x')
++        assert (own/'Inbox'/name).read_bytes()==data
++        with socket.create_connection(('127.0.0.1',ports[-1])) as partial:
++            partial.sendall((f'POST /inbox/partial HTTP/1.1\r\nHost: {host}\r\nOrigin: http://{host}\r\n'
++                             f'Cookie: {upload_cookie}\r\nX-Files-Upload: 1\r\nContent-Length: 24000\r\n\r\nx').encode())
++            until(lambda r:r.get('state')==7 and r['http']>=6)
++            assert list(own.rglob('*.ihupart'))
++            stop()
++        assert not list(own.rglob('*.ihupart')) and not (own/'Inbox/partial').exists()
++        print('PASS opt-in Inbox, create-only upload and cleanup on stop',flush=True)
++        last=start('\\')
++        bad='pin='+str((int(last)+1)%100000000).zfill(8)
++        for _ in range(4):
++            request('POST','/pair',403,body=bad)
++        try:
++            request('POST','/pair',403,body=bad)
++        except (http.client.RemoteDisconnected,ConnectionResetError):
++            pass
++        end(110004)
++        for log in root.rglob('*.log'):
++            content=log.read_bytes()
++            for secret in (cookie,second,upload_cookie,pin,last,name,local):
++                assert secret.encode() not in content
++        print('PASS attempt limit and private logs',flush=True)
++    finally:
++        proc.terminate()
++        proc.wait(timeout=10)
++
++
++if __name__=='__main__':
++    for mode in ('unit','usb-link','usb-ncm'):
++        with tempfile.TemporaryDirectory() as tmp:
++            check(Path(tmp),mode)
+diff --git a/apps/files/tests/web_checks.rs b/apps/files/tests/web_checks.rs
+new file mode 100644
+index 0000000..08fa316
+--- /dev/null
++++ b/apps/files/tests/web_checks.rs
+@@ -0,0 +1,145 @@
++// SPDX-License-Identifier: MIT
++use super::{
++    rules,
++    web::{Connection, Scope, Server},
++    wide, Pc, RESERVE,
++};
++
++fn server<'d>(pc: &'d Pc, path: &str, inbox: bool) -> Server<'d, Pc> {
++    Server::new(
++        pc,
++        Scope {
++            root: wide(path),
++            inbox_parent: inbox.then(|| rules().own),
++        },
++        "192.168.0.4:8080".into(),
++        "01234567",
++        "FilesSession=client",
++        &|| true,
++    )
++}
++
++fn req(s: &mut Server<Pc>, text: &str) -> String {
++    let mut c = Connection::new();
++    c.receive(s, text.as_bytes());
++    String::from_utf8(c.output.clone()).unwrap()
++}
++fn get(s: &mut Server<Pc>, suffix: &str) -> String {
++    req(s,&format!("GET {suffix} HTTP/1.1\r\nHost: 192.168.0.4:8080\r\nCookie: FilesSession=client\r\n\r\n"))
++}
++fn upload(name: &str, len: usize, data: &str) -> String {
++    format!("POST /inbox/{name} HTTP/1.1\r\nHost: 192.168.0.4:8080\r\nCookie: FilesSession=client\r\nOrigin: http://192.168.0.4:8080\r\nX-Files-Upload: 1\r\nContent-Length: {len}\r\n\r\n{data}")
++}
++
++#[test]
++fn fragmented_form_must_pair_before_listing() {
++    let pc = Pc::new("form");
++    pc.put("\\SD\\private.txt", "secret");
++    let mut s = server(&pc, "\\SD", false);
++    let page = get(&mut s, "/");
++    assert!(page.contains("Referrer-Policy: same-origin") && !page.contains("private.txt"));
++    assert!(get(&mut s, "/file/private.txt").starts_with("HTTP/1.1 403"));
++    let mut c = Connection::new();
++    for &b in b"POST /pair HTTP/1.1\r\nHost: 192.168.0.4:8080\r\nOrigin: http://192.168.0.4:8080\r\nContent-Length: 12\r\n\r\npin=0123456"{
++        c.receive(&mut s,&[b]);
++        assert!(!c.writing() && !s.paired);
++    }
++    c.receive(&mut s, b"7");
++    assert!(s.paired && c.output.starts_with(b"HTTP/1.1 303"));
++    let list = get(&mut s, "/");
++    assert!(list.contains("private.txt") && !list.contains("secret"));
++    assert_eq!(pc.opened.get(), 0);
++}
++
++#[test]
++fn only_same_origin_fixed_length_requests() {
++    let pc = Pc::new("headers");
++    let mut s = server(&pc, "\\SD", false);
++    for head in [
++        "Host: x",
++        "Origin: null",
++        "Origin: http://192.168.0.4:8080.other",
++        "Sec-Fetch-Site: cross-site",
++        "Content-Length: 12",
++        "Transfer-Encoding: chunked",
++        "Content-Length : 12",
++    ] {
++        let reply=req(&mut s,&format!("POST /pair HTTP/1.1\r\nHost: 192.168.0.4:8080\r\nOrigin: http://192.168.0.4:8080\r\n{head}\r\nContent-Length: 12\r\n\r\npin=01234567"));
++        assert!(reply.starts_with("HTTP/1.1 4") && !s.paired);
++    }
++    assert!(req(&mut s, &"x".repeat(8193)).starts_with("HTTP/1.1 431"));
++    assert!(get(&mut s, "/dir/SD").starts_with("HTTP/1.1 403"));
++    assert_eq!((pc.opened.get(), pc.changes.get()), (0, 0));
++}
++
++#[test]
++fn listing_pages_and_paths_are_bounded() {
++    let pc = Pc::new("list-pages");
++    for i in 0..73 {
++        pc.put(&format!("\\SD\\Qt\\entry {i}"), "data")
++    }
++    let mut s = server(&pc, "\\SD", false);
++    s.paired = true;
++    let first = get(&mut s, "/dir/Qt");
++    let second = get(&mut s, "/dir/Qt?offset=60");
++    assert_eq!(first.matches("class=row").count(), 60);
++    assert!(first.contains("/dir/Qt?offset=60") && !first.contains("Anterior"));
++    assert_eq!(second.matches("class=row").count(), 13);
++    assert!(second.contains("Anterior") && !second.contains("Próxima"));
++    for suffix in [
++        "/dir/Qt?offset=1",
++        "/dir/Qt?offset=99999999999",
++        "/dir/%",
++        "/dir/%ff",
++        "/dir/%2E.",
++        "/dir/%5C",
++        "/dir/Qt//x",
++        "/dir/Qt/..",
++        "/dir/x.",
++        "/file/Qt",
++        "/file/Qt/%00a",
++        "/file/Qt/.%20",
++        "/file/Qt/COM1.dat",
++    ] {
++        assert!(get(&mut s, suffix).starts_with("HTTP/1.1 4"), "{suffix}");
++    }
++    assert_eq!(pc.opened.get(), 0);
++}
++
++#[test]
++fn file_names_are_text_and_never_response_headers() {
++    let pc = Pc::new("text-paths");
++    pc.put("\\SD\\#100% & ação'.txt", "real bytes");
++    pc.put("\\SD\\a.ihupart", "uncommitted");
++    pc.put("\\SD\\<script>.html", "invalid");
++    let mut s = server(&pc, "\\SD", false);
++    s.paired = true;
++    let list = get(&mut s, "/");
++    assert!(list.contains("#100% &amp; ação&#39;.txt"));
++    assert!(!list.contains("<script>") && !list.contains("ihupart"));
++    assert!(list.contains("%23100%25%20%26%20a%C3%A7%C3%A3o%27.txt"));
++    assert!(get(&mut s, "/file/%0d%0aheader").starts_with("HTTP/1.1 403"));
++    assert!(get(&mut s, "/file/a.ihupart").starts_with("HTTP/1.1 403"));
++}
++#[test]
++fn reserve_quota_and_upload_failures_preserve_existing_files() {
++    let pc = Pc::new("inbox");
++    let own = r"\HDD3\Qt\app\data\files";
++    let mut s = server(&pc, own, true);
++    s.paired = true;
++    assert!(req(&mut s, &upload("huge", (512 << 20) + 1, "")).starts_with("HTTP/1.1 413"));
++    pc.free.set(RESERVE);
++    assert!(req(&mut s, &upload("large", 1, "a")).starts_with("HTTP/1.1 507"));
++    pc.free.set(RESERVE + 5000);
++    pc.fail_flush.set(true);
++    assert!(req(&mut s, &upload("lost", 1, "x")).starts_with("HTTP/1.1 507"));
++    pc.fail_flush.set(false);
++    pc.bad_write.set(Some((0, 112)));
++    assert!(req(&mut s, &upload("full", 1, "x")).starts_with("HTTP/1.1 507"));
++    assert_eq!(pc.tree(own), ["Inbox"]);
++    pc.put(&format!("{own}\\Inbox\\keep"), "first");
++    assert!(req(&mut s, &upload("keep", 1, "x")).starts_with("HTTP/1.1 409"));
++    assert_eq!(pc.get(&format!("{own}\\Inbox\\keep")).unwrap(), b"first");
++    assert!(req(&mut s, &upload("empty", 0, "")).starts_with("HTTP/1.1 201"));
++    assert_eq!(pc.get(&format!("{own}\\Inbox\\empty")).unwrap(), b"");
++}
+diff --git a/sim/ihu-tile-sim.py b/sim/ihu-tile-sim.py
+index 0a61ff3..f97044f 100755
+--- a/sim/ihu-tile-sim.py
++++ b/sim/ihu-tile-sim.py
+@@ -380,7 +380,7 @@ class TileSim(S.Sim):
+         if net.startswith('usb-') or (net == 'renew' and self.ip_queries in (5,6,7)):
+             q = self.ip_queries - (4 if net == 'renew' else 0)
+             self.cable_rows = [('198.18.21.2', '255.255.0.0')]
+-            if (q > 1 or net == 'usb-existing') and not (net == 'usb-drop' and hasattr(self,'local_ip')):
++            if (q > 1 or net in ('usb-existing','usb-ncm','usb-index')) and not (net == 'usb-drop' and hasattr(self,'local_ip')):
+                 ip = '169.254.88.3' if net == 'usb-change' and q >= 3 else '169.254.31.2'
+                 self.cable_rows.append((ip,'255.255.0.0'))
+             if net == 'usb-old' and q == 2: self.o.uptime += 125
+@@ -409,6 +409,9 @@ class TileSim(S.Sim):
+             if self.r32(n) < len(data): self.w32(n,len(data)); return 111
+             for i,(ip,mask) in enumerate(self.cable_rows):
+                 if i: struct.pack_into('<I',data,0,p+640)
++                index = 7 if i and net=='usb-index' and self.ip_queries>1 else i+1
++                struct.pack_into('<I',data,i*640+412,index)
++                if i and net in ('usb-ncm','usb-index'): data[648:656]=b'FNCMVA1\0'
+                 struct.pack_into('<I',data,i*640+416,6 if not i else 71 if net == 'usb-wlan' else 1)
+                 struct.pack_into('<I16s16sI',data,i*640+428,0,ip.encode(),mask.encode(),0)
+             self.wr(p,bytes(data)); self.w32(n,len(data))
+@@ -460,18 +463,20 @@ class TileSim(S.Sim):
+     def n_bind(self, s, a, n, *_):
+         ip = socket.inet_ntoa(self.rd(a + 4, 4))
+         allowed = ['192.168.50.8', '10.20.30.40', '172.20.10.2', '192.168.43.1']
+-        if self.o.net in ('renew','usb-link','usb-drop','usb-expiry') and len(self.cable_rows) == 2:
++        if self.o.net in ('renew','usb-link','usb-drop','usb-expiry','usb-ncm') and len(self.cable_rows) == 2:
+             allowed.append('169.254.31.2')
+-        if n != 16 or ip not in allowed or self.rd(a + 2, 2) != struct.pack('>H', 445):
+-            self.problem('invalid SMB bind'); return self.fail(10049)
++        port = struct.unpack('>H',self.rd(a+2,2))[0]
++        if n != 16 or ip not in allowed or port not in (445,8080):
++            self.problem('invalid Files bind'); return self.fail(10049)
+         if not self.o.share_loopback or self.o.net == 'blocked': return self.fail(10013)
+         self.socks[s].bind(('127.0.0.1', 0))
+         self.local_ip = ip
++        self.share_port = port
+         return 0
+
+     def n_listen(self, s, backlog, *_):
+         self.socks[s].listen(backlog)
+-        print('sim: SMB loopback port', self.socks[s].getsockname()[1], flush=True)
++        print('sim: HTTP loopback port' if self.share_port==8080 else 'sim: SMB loopback port', self.socks[s].getsockname()[1], flush=True)
+         return 0
+
+     def n_accept(self, s, a, n, *_):
+@@ -524,7 +529,7 @@ class TileSim(S.Sim):
+         got = self.away(lambda: select.select(*sets, self.r32(t) + self.r32(t + 4) / 1e6))
+         if self.o.net in ('share-expiry', 'lost-ip', 'ws-lost','usb-drop','usb-expiry') and hasattr(self, 'local_ip') and not getattr(self, 'jumped', False):
+             self.jumped = True
+-            self.o.uptime += 601 if self.o.net == 'share-expiry' else 121 if self.o.net == 'usb-expiry' else 6
++            self.o.uptime += 901 if self.o.net == 'share-expiry' else 121 if self.o.net == 'usb-expiry' else 6
+         for p, g in zip((r, w, x), got):
+             if p: self.wr(p, struct.pack(f'<{len(g) + 1}I', len(g), *g))
+         return sum(map(len, got))
+@@ -1144,7 +1149,7 @@ def main():
+     ap.add_argument('--free', type=int, default=8000, metavar='MB', help='what every volume says is free')
+     ap.add_argument('--without', action='append', default=[], metavar='DLL', help='a DLL that cannot be loaded')
+     ap.add_argument('--share-loopback', action='store_true', help='map the Files test listener to an ephemeral 127.0.0.1 port')
+-    ap.add_argument('--net', choices=('unit', 'blocked', 'offline', 'share-expiry', 'lost-ip', 'phone-ap', 'car-ap', 'renew', 'no-mask', 'no-lan', 'other-ip', 'ws-lan', 'ws-lost', 'usb-link', 'usb-change', 'usb-conflict', 'usb-drop', 'usb-wlan', 'usb-existing', 'usb-expiry', 'usb-old', 'restricted', 'wrong', 'silent', 'wide', 'names', 'half', 'slow', 'cut'), default='unit',
++    ap.add_argument('--net', choices=('unit', 'blocked', 'offline', 'share-expiry', 'lost-ip', 'phone-ap', 'car-ap', 'renew', 'no-mask', 'no-lan', 'other-ip', 'ws-lan', 'ws-lost', 'usb-link', 'usb-change', 'usb-conflict', 'usb-drop', 'usb-wlan', 'usb-existing', 'usb-ncm', 'usb-index', 'usb-expiry', 'usb-old', 'restricted', 'wrong', 'silent', 'wide', 'names', 'half', 'slow', 'cut'), default='unit',
+                     help='unit: connections pass once the app has asked as the unit wants it. blocked: never. offline: no names. wrong: another server answers. silent: nothing comes back. '
+                     'wide: a firewall rule for one program does not count. names: nor for the lookup. half: the first address is refused, the second is dead, until all programs may. slow: names take a minute. cut: the line breaks after the first part of the answer')
+     ap.add_argument('--fail', action='append', default=[], choices=('memory', 'disk', 'paint', 'signal', 'message', 'thread', 'random', 'full', 'move', 'list', 'slow'),
